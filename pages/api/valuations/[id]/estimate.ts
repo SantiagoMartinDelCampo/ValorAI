@@ -1,0 +1,223 @@
+/**
+ * /api/valuations/[id]/estimate
+ *
+ * POST — Genera estimación de precio con Gemini 2.5 Flash.
+ *
+ * SEGURIDAD:
+ * - Requiere sesión NextAuth válida
+ * - Verifica ownership de la valuación (user_id)
+ * - Verifica límite de uso del plan ANTES de llamar a Gemini (checkAndIncrementUsage)
+ * - Incremento atómico del contador — protegido contra race conditions
+ */
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
+import { getServiceClient } from '@/lib/supabase';
+import { checkAndIncrementUsage } from '@/lib/usage';
+import { getValuationModel } from '@/lib/gemini';
+
+// ─── Prompt: Valuación de VENTA ───────────────────────────────────────────────
+const PROMPT_VENTA = `Eres un experto tasador inmobiliario en México con 20 años de experiencia.
+Analiza los datos de la propiedad y devuelve una valuación de VENTA en formato JSON.
+
+INSTRUCCIONES:
+- Considera las condiciones del mercado inmobiliario mexicano actual (2026)
+- Responde ÚNICAMENTE con JSON válido siguiendo el esquema exacto
+- Sé conservador pero realista con los precios
+
+REFERENCIAS DE PRECIOS DE VENTA (CDMX, 2026):
+- Zonas premium (Polanco, Santa Fe, Lomas): $80,000-$150,000/m²
+- Zonas altas (Condesa, Roma, Del Valle): $50,000-$80,000/m²
+- Zonas medias (Coyoacán, Tlalpan, Naucalpan): $25,000-$50,000/m²
+- Zonas populares: $10,000-$25,000/m²
+Para otras ciudades aplica descuento/premium según corresponda.
+
+ESQUEMA DE RESPUESTA (JSON):
+{
+  "price_estimate": <número entero en MXN — precio de venta total>,
+  "price_low": <número entero en MXN — precio mínimo de venta>,
+  "price_high": <número entero en MXN — precio máximo de venta>,
+  "price_per_sqm": <número entero en MXN por m²>,
+  "annual_yield_pct": null,
+  "confidence": <número 0-100>,
+  "market_trend": <"alza" | "estable" | "baja">,
+  "rationale": <string 2-3 oraciones explicando el precio>,
+  "ai_description": <string 3-4 oraciones en español optimizado para listing de VENTA>
+}`;
+
+// ─── Prompt: Valuación de RENTA ───────────────────────────────────────────────
+const PROMPT_RENTA = `Eres un experto en arrendamiento inmobiliario en México con 20 años de experiencia.
+Analiza los datos de la propiedad y devuelve una estimación de PRECIO DE RENTA MENSUAL en formato JSON.
+
+INSTRUCCIONES:
+- Considera el mercado de rentas mexicano actual (2026)
+- Responde ÚNICAMENTE con JSON válido siguiendo el esquema exacto
+- price_estimate, price_low, price_high son la RENTA MENSUAL en MXN (no el precio de venta)
+- price_per_sqm es la renta mensual por m² construido
+- annual_yield_pct es el rendimiento bruto anual estimado si el propietario compró la propiedad
+  (fórmula: renta_anual / valor_estimado_propiedad × 100)
+
+REFERENCIAS DE RENTAS MENSUALES (CDMX, 2026):
+- Zonas premium (Polanco, Lomas, Santa Fe): $350-$600/m²/mes construido
+- Zonas altas (Condesa, Roma, Del Valle, Nápoles): $200-$350/m²/mes
+- Zonas medias (Coyoacán, Naucalpan, Satélite): $100-$200/m²/mes
+- Zonas populares: $50-$100/m²/mes
+Para otras ciudades como GDL, MTY, QRO aplica factores según mercado local.
+Rentas de locales y oficinas son 20-40% más altas por m² que departamentos.
+
+ESQUEMA DE RESPUESTA (JSON):
+{
+  "price_estimate": <número entero en MXN — renta mensual recomendada>,
+  "price_low": <número entero en MXN — renta mínima viable>,
+  "price_high": <número entero en MXN — renta máxima posible>,
+  "price_per_sqm": <número entero en MXN por m² al mes>,
+  "annual_yield_pct": <número decimal — rendimiento bruto anual en % si se conoce el valor de compra, sino estimar>,
+  "confidence": <número 0-100>,
+  "market_trend": <"alza" | "estable" | "baja">,
+  "rationale": <string 2-3 oraciones explicando el precio de renta y el rendimiento>,
+  "ai_description": <string 3-4 oraciones en español optimizado para anuncio de RENTA — menciona precio/mes, características y beneficios para el inquilino>
+}`;
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Método no permitido' });
+  }
+
+  // ── Autenticación ──────────────────────────────────────────────────────────
+  const session = await getServerSession(req, res, authOptions);
+  if (!session?.user?.id) {
+    return res.status(401).json({ error: 'No autenticado' });
+  }
+
+  const { id } = req.query as { id: string };
+  if (!id || typeof id !== 'string') {
+    return res.status(400).json({ error: 'ID inválido' });
+  }
+
+  // ── Verificar límite de uso ANTES de llamar a la IA ──────────────────────
+  let usageResult;
+  try {
+    usageResult = await checkAndIncrementUsage(session.user.id, 'valuations');
+  } catch (err) {
+    console.error('[estimate] Usage check error:', err);
+    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+  }
+
+  if (!usageResult.allowed) {
+    const msgs: Record<string, string> = {
+      trial: 'Has agotado tus 5 valuaciones del trial. Activa un plan para continuar.',
+      starter: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
+      pro: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
+      agencia: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
+    };
+    return res.status(429).json({
+      error: msgs[usageResult.plan] ?? 'Límite de uso alcanzado',
+      plan: usageResult.plan,
+      limit: usageResult.limit,
+      resetAt: usageResult.resetAt,
+      upgrade: true,
+    });
+  }
+
+  const db = getServiceClient();
+
+  // ── Obtener y verificar la valuación ──────────────────────────────────────
+  const { data: valuation, error: fetchError } = await db
+    .from('valuations')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', session.user.id)
+    .single();
+
+  if (fetchError || !valuation) {
+    return res.status(404).json({ error: 'Valuación no encontrada' });
+  }
+
+  // ── Llamar a Gemini 2.5 Flash ─────────────────────────────────────────────
+  const isRenta = valuation.operation_type === 'renta';
+  const prompt  = isRenta ? PROMPT_RENTA : PROMPT_VENTA;
+  const verb    = isRenta ? 'Calcula el precio de renta para esta propiedad' : 'Valúa esta propiedad';
+  const propertyDesc = buildPropertyDescription(valuation);
+
+  try {
+    const model = getValuationModel();
+    const result = await model.generateContent(
+      `${prompt}\n\n${verb}:\n\n${propertyDesc}`
+    );
+
+    const raw = result.response.text();
+
+    let estimate: Record<string, unknown>;
+    try {
+      const jsonMatch = raw.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('No JSON en respuesta');
+      estimate = JSON.parse(jsonMatch[0]);
+    } catch {
+      console.error('[estimate] JSON parse error:', raw);
+      return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
+    }
+
+    if (!estimate.price_estimate || !estimate.price_low || !estimate.price_high) {
+      return res.status(502).json({ error: 'Respuesta de IA incompleta. Intenta de nuevo.' });
+    }
+
+    // ── Guardar en DB ──────────────────────────────────────────────────────
+    const { data: updated, error: updateError } = await db
+      .from('valuations')
+      .update({
+        price_estimate:    Number(estimate.price_estimate),
+        price_low:         Number(estimate.price_low),
+        price_high:        Number(estimate.price_high),
+        price_per_sqm:     Number(estimate.price_per_sqm),
+        annual_yield_pct:  estimate.annual_yield_pct != null ? Number(estimate.annual_yield_pct) : null,
+        confidence:        Number(estimate.confidence),
+        market_trend:      String(estimate.market_trend ?? 'estable'),
+        ai_description:    String(estimate.ai_description ?? ''),
+        notes:             valuation.notes
+          ? valuation.notes + '\n\n[IA]: ' + String(estimate.rationale ?? '')
+          : String(estimate.rationale ?? ''),
+        status: 'complete',
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (updateError) {
+      console.error('[estimate] DB update error:', updateError.message);
+      return res.status(500).json({ error: 'Error al guardar valuación' });
+    }
+
+    return res.status(200).json({
+      ok: true,
+      data: updated,
+      usage: {
+        remaining: usageResult.remaining,
+        limit: usageResult.limit,
+        resetAt: usageResult.resetAt,
+      },
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Error desconocido';
+    console.error('[estimate] Gemini error:', msg);
+    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+  }
+}
+
+// ─── Helper ───────────────────────────────────────────────────────────────────
+function buildPropertyDescription(v: Record<string, unknown>): string {
+  const parts: string[] = [
+    `Tipo: ${v.property_type}`,
+    `Dirección: ${v.address}, ${v.city}, ${v.state}`,
+    `Superficie total: ${v.sqm_total} m²`,
+  ];
+  if (v.sqm_built)         parts.push(`Superficie construida: ${v.sqm_built} m²`);
+  if (v.bedrooms != null)  parts.push(`Recámaras: ${v.bedrooms}`);
+  if (v.bathrooms != null) parts.push(`Baños: ${v.bathrooms}`);
+  if (v.parking)           parts.push(`Cajones de estacionamiento: ${v.parking}`);
+  if (v.age_years != null) parts.push(`Antigüedad: ${v.age_years} años`);
+  parts.push(`Condición: ${v.condition}`);
+  const amenities = v.amenities as string[];
+  if (amenities?.length)   parts.push(`Amenidades: ${amenities.join(', ')}`);
+  if (v.notes)             parts.push(`Notas: ${v.notes}`);
+  return parts.join('\n');
+}

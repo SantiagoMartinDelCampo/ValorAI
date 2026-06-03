@@ -1,0 +1,694 @@
+/**
+ * /crm — CRM Kanban
+ * Board con 6 columnas: Nuevo · Contactado · Visita · Oferta · Cerrado · Perdido
+ * Drag & drop nativo entre columnas (HTML5 DnD API, sin librerías extra)
+ * Modal para crear / editar leads
+ */
+import { useState, useEffect, useRef, FormEvent } from 'react';
+import { getSession, useSession } from 'next-auth/react';
+import type { GetServerSideProps } from 'next';
+import AppLayout from '@/components/layout/AppLayout';
+import Button from '@/components/ui/Button';
+import Input from '@/components/ui/Input';
+import Skeleton from '@/components/ui/Skeleton';
+import { cn } from '@/lib/utils';
+import type { Lead, LeadStatus, PropertyType } from '@/lib/types';
+import Link from 'next/link';
+import { Users } from 'lucide-react';
+
+// ─── Config de columnas ───────────────────────────────────────────────────────
+const COLUMNS: { status: LeadStatus; label: string; color: string; dot: string }[] = [
+  { status: 'nuevo',      label: 'Nuevo',       color: 'bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60',       dot: 'bg-blue-400' },
+  { status: 'contactado', label: 'Contactado',   color: 'bg-yellow-50 border-yellow-200 dark:bg-yellow-950/30 dark:border-yellow-900/60', dot: 'bg-yellow-400' },
+  { status: 'visita',     label: 'Visita',       color: 'bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-900/60', dot: 'bg-purple-400' },
+  { status: 'oferta',     label: 'Oferta',       color: 'bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-900/60', dot: 'bg-orange-400' },
+  { status: 'cerrado',    label: 'Cerrado ✓',    color: 'bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900/60',     dot: 'bg-green-500' },
+  { status: 'perdido',    label: 'Perdido',      color: 'bg-gray-100 border-gray-200 dark:bg-gray-800/40 dark:border-gray-700/60',       dot: 'bg-gray-400' },
+];
+
+const SOURCES = ['manual', 'whatsapp', 'web', 'referido'] as const;
+const PROPERTY_TYPES: { value: PropertyType; label: string }[] = [
+  { value: 'casa',    label: 'Casa' },
+  { value: 'depto',   label: 'Departamento' },
+  { value: 'local',   label: 'Local' },
+  { value: 'terreno', label: 'Terreno' },
+  { value: 'oficina', label: 'Oficina' },
+];
+
+// ─── Tipos del formulario ─────────────────────────────────────────────────────
+interface LeadFormState {
+  name: string;
+  email: string;
+  phone: string;
+  source: string;
+  status: LeadStatus;
+  budget_min: string;
+  budget_max: string;
+  property_type: PropertyType | '';
+  notes: string;
+  score: string;
+}
+
+const EMPTY_FORM: LeadFormState = {
+  name: '', email: '', phone: '', source: 'manual',
+  status: 'nuevo', budget_min: '', budget_max: '',
+  property_type: '', notes: '', score: '0',
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function fmtBudget(min?: number | null, max?: number | null): string {
+  if (!min && !max) return '';
+  const fmt = (n: number) =>
+    n >= 1_000_000
+      ? `$${(n / 1_000_000).toFixed(1)}M`
+      : `$${(n / 1_000).toFixed(0)}K`;
+  if (min && max) return `${fmt(min)} – ${fmt(max)}`;
+  if (min) return `desde ${fmt(min)}`;
+  if (max) return `hasta ${fmt(max)}`;
+  return '';
+}
+
+function initials(name: string) {
+  return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+// ─── Componente principal ─────────────────────────────────────────────────────
+export default function CRMPage() {
+  const { data: session } = useSession();
+  const isTrial = (session?.user as any)?.plan === 'trial' || !(session?.user as any)?.plan;
+
+  const [leads, setLeads]           = useState<Lead[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [modalOpen, setModalOpen]   = useState(false);
+  const [editLead, setEditLead]     = useState<Lead | null>(null);
+  const [form, setForm]             = useState<LeadFormState>(EMPTY_FORM);
+  const [formErrors, setFormErrors] = useState<Partial<Record<keyof LeadFormState, string>>>({});
+  const [saving, setSaving]         = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+
+  // DnD state
+  const dragId = useRef<string | null>(null);
+
+  // ── Carga inicial ───────────────────────────────────────────────────────────
+  useEffect(() => { fetchLeads(); }, []);
+
+  async function fetchLeads() {
+    setLoading(true);
+    try {
+      const res  = await fetch('/api/leads');
+      const json = await res.json();
+      if (json.ok) setLeads(json.data ?? []);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // ── Abrir modal ─────────────────────────────────────────────────────────────
+  function openCreate(defaultStatus: LeadStatus = 'nuevo') {
+    setEditLead(null);
+    setForm({ ...EMPTY_FORM, status: defaultStatus });
+    setFormErrors({});
+    setDeleteConfirm(false);
+    setModalOpen(true);
+  }
+
+  function openEdit(lead: Lead) {
+    setEditLead(lead);
+    setForm({
+      name:          lead.name,
+      email:         lead.email ?? '',
+      phone:         lead.phone ?? '',
+      source:        lead.source,
+      status:        lead.status,
+      budget_min:    lead.budget_min?.toString() ?? '',
+      budget_max:    lead.budget_max?.toString() ?? '',
+      property_type: (lead.property_type as PropertyType) ?? '',
+      notes:         lead.notes ?? '',
+      score:         lead.score?.toString() ?? '0',
+    });
+    setFormErrors({});
+    setDeleteConfirm(false);
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    setModalOpen(false);
+    setEditLead(null);
+    setDeleteConfirm(false);
+  }
+
+  function setField(key: keyof LeadFormState, val: string) {
+    setForm(p => ({ ...p, [key]: val }));
+    setFormErrors(p => ({ ...p, [key]: undefined }));
+  }
+
+  // ── Validación ──────────────────────────────────────────────────────────────
+  function validate(): boolean {
+    const errs: Partial<Record<keyof LeadFormState, string>> = {};
+    if (form.name.trim().length < 2) errs.name = 'Nombre requerido';
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email inválido';
+    if (form.budget_min && isNaN(Number(form.budget_min))) errs.budget_min = 'Número inválido';
+    if (form.budget_max && isNaN(Number(form.budget_max))) errs.budget_max = 'Número inválido';
+    setFormErrors(errs);
+    return Object.keys(errs).length === 0;
+  }
+
+  // ── Guardar ─────────────────────────────────────────────────────────────────
+  async function handleSave(e: FormEvent) {
+    e.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
+
+    const payload = {
+      name:          form.name.trim(),
+      email:         form.email.trim() || null,
+      phone:         form.phone.trim() || null,
+      source:        form.source,
+      status:        form.status,
+      budget_min:    form.budget_min ? Number(form.budget_min) : null,
+      budget_max:    form.budget_max ? Number(form.budget_max) : null,
+      property_type: form.property_type || null,
+      notes:         form.notes.trim() || null,
+      score:         Number(form.score) || 0,
+    };
+
+    try {
+      const url    = editLead ? `/api/leads/${editLead.id}` : '/api/leads';
+      const method = editLead ? 'PATCH' : 'POST';
+      const res    = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+
+      if (editLead) {
+        setLeads(prev => prev.map(l => l.id === editLead.id ? json.data : l));
+      } else {
+        setLeads(prev => [json.data, ...prev]);
+      }
+      closeModal();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ── Eliminar ────────────────────────────────────────────────────────────────
+  async function handleDelete(id: string) {
+    await fetch(`/api/leads/${id}`, { method: 'DELETE' });
+    setLeads(prev => prev.filter(l => l.id !== id));
+    closeModal();
+  }
+
+  // ── Drag & Drop ─────────────────────────────────────────────────────────────
+  function onDragStart(leadId: string) {
+    dragId.current = leadId;
+  }
+
+  async function onDrop(targetStatus: LeadStatus) {
+    const id = dragId.current;
+    if (!id) return;
+    dragId.current = null;
+
+    const lead = leads.find(l => l.id === id);
+    if (!lead || lead.status === targetStatus) return;
+
+    // Optimistic update
+    setLeads(prev => prev.map(l => l.id === id ? { ...l, status: targetStatus } : l));
+
+    try {
+      await fetch(`/api/leads/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: targetStatus }),
+      });
+    } catch {
+      // Revert on error
+      setLeads(prev => prev.map(l => l.id === id ? { ...l, status: lead.status } : l));
+    }
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+  const totalLeads  = leads.length;
+  const closedLeads = leads.filter(l => l.status === 'cerrado').length;
+
+  if (isTrial) {
+    return (
+      <AppLayout title="CRM">
+        <div className="max-w-xl mx-auto mt-20 text-center">
+          <Users className="w-12 h-12 text-muted mx-auto mb-5 opacity-40" />
+          <h2 className="text-2xl font-bold text-ink mb-3">CRM disponible en planes de pago</h2>
+          <p className="text-muted text-sm mb-8 leading-relaxed">
+            El CRM con Kanban, seguimiento de leads y pipeline de ventas está disponible
+            a partir del plan Starter. Activa tu plan para empezar a gestionar tus clientes.
+          </p>
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-2 bg-green text-white font-semibold px-7 py-3 rounded-full hover:bg-green-deep transition-colors"
+          >
+            Ver planes →
+          </Link>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout title="CRM">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-ink tracking-tight">CRM</h2>
+          <p className="text-muted text-sm mt-0.5">
+            {loading ? (
+              <Skeleton className="h-3 w-40 inline-block" />
+            ) : (
+              `${totalLeads} lead${totalLeads !== 1 ? 's' : ''} · ${closedLeads} cerrado${closedLeads !== 1 ? 's' : ''}`
+            )}
+          </p>
+        </div>
+        <Button onClick={() => openCreate()} className="gap-2">
+          <span className="text-lg leading-none">+</span> Nuevo lead
+        </Button>
+      </div>
+
+      {/* Board */}
+      {loading ? (
+        <div className="flex flex-col gap-3 md:flex-row md:gap-4 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
+          {COLUMNS.map(col => (
+            <div
+              key={col.status}
+              className={cn('w-full md:flex-shrink-0 md:w-64 rounded-2xl border flex flex-col', col.color)}
+            >
+              <div className="flex items-center gap-2 px-4 py-3 border-b border-inherit">
+                <span className={cn('w-2 h-2 rounded-full', col.dot)} />
+                <span className="text-sm font-semibold text-ink">{col.label}</span>
+              </div>
+              <div className="flex flex-col gap-2 p-3">
+                {[0, 1].map(i => (
+                  <div key={i} className="bg-white dark:bg-card rounded-xl border border-line p-3">
+                    <div className="flex items-start gap-2">
+                      <Skeleton className="w-8 h-8 rounded-full flex-shrink-0" />
+                      <div className="flex-1 flex flex-col gap-1.5">
+                        <Skeleton className="h-3 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 md:flex-row md:gap-4 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
+          {COLUMNS.map(col => {
+            const colLeads = leads.filter(l => l.status === col.status);
+            return (
+              <KanbanColumn
+                key={col.status}
+                col={col}
+                leads={colLeads}
+                onDrop={onDrop}
+                onDragStart={onDragStart}
+                onEdit={openEdit}
+                onAddClick={() => openCreate(col.status)}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal */}
+      {modalOpen && (
+        <LeadModal
+          form={form}
+          errors={formErrors}
+          saving={saving}
+          isEdit={!!editLead}
+          deleteConfirm={deleteConfirm}
+          editLeadId={editLead?.id ?? null}
+          setField={setField}
+          onSave={handleSave}
+          onClose={closeModal}
+          onDeleteRequest={() => setDeleteConfirm(true)}
+          onDeleteConfirm={() => editLead && handleDelete(editLead.id)}
+          onDeleteCancel={() => setDeleteConfirm(false)}
+        />
+      )}
+    </AppLayout>
+  );
+}
+
+// ─── KanbanColumn ─────────────────────────────────────────────────────────────
+function KanbanColumn({
+  col, leads, onDrop, onDragStart, onEdit, onAddClick,
+}: {
+  col: typeof COLUMNS[number];
+  leads: Lead[];
+  onDrop: (s: LeadStatus) => void;
+  onDragStart: (id: string) => void;
+  onEdit: (l: Lead) => void;
+  onAddClick: () => void;
+}) {
+  const [dragOver, setDragOver] = useState(false);
+
+  return (
+    <div
+      className={cn(
+        'w-full md:flex-shrink-0 md:w-64 rounded-2xl border flex flex-col',
+        col.color,
+        dragOver && 'ring-2 ring-green/50'
+      )}
+      onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+      onDragLeave={() => setDragOver(false)}
+      onDrop={() => { setDragOver(false); onDrop(col.status); }}
+    >
+      {/* Column header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-inherit">
+        <div className="flex items-center gap-2">
+          <span className={cn('w-2 h-2 rounded-full', col.dot)} />
+          <span className="text-sm font-semibold text-ink">{col.label}</span>
+          <span className="text-xs text-muted bg-white/60 dark:bg-white/10 rounded-full px-1.5 py-0.5 font-medium">
+            {leads.length}
+          </span>
+        </div>
+        <button
+          onClick={onAddClick}
+          className="w-6 h-6 flex items-center justify-center text-muted hover:text-green hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-lg leading-none"
+          title="Agregar lead"
+        >
+          +
+        </button>
+      </div>
+
+      {/* Cards */}
+      <div className="flex flex-col gap-2 p-3 flex-1 min-h-[120px]">
+        {leads.map(lead => (
+          <LeadCard key={lead.id} lead={lead} onDragStart={onDragStart} onEdit={onEdit} />
+        ))}
+        {leads.length === 0 && (
+          <div className="flex-1 flex items-center justify-center text-xs text-muted py-4">
+            Sin leads
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── LeadCard ─────────────────────────────────────────────────────────────────
+function LeadCard({
+  lead, onDragStart, onEdit,
+}: {
+  lead: Lead;
+  onDragStart: (id: string) => void;
+  onEdit: (l: Lead) => void;
+}) {
+  const budget = fmtBudget(lead.budget_min, lead.budget_max);
+
+  return (
+    <div
+      draggable
+      onDragStart={() => onDragStart(lead.id)}
+      onClick={() => onEdit(lead)}
+      className="bg-white dark:bg-card rounded-xl border border-line p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md hover:border-green/40 transition-all select-none"
+    >
+      <div className="flex items-start gap-2">
+        {/* Avatar */}
+        <div className="w-8 h-8 rounded-full bg-green-soft flex items-center justify-center text-xs font-bold text-green-deep flex-shrink-0">
+          {initials(lead.name)}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold text-ink truncate">{lead.name}</p>
+          {lead.phone && (
+            <p className="text-xs text-muted truncate">{lead.phone}</p>
+          )}
+          {lead.email && !lead.phone && (
+            <p className="text-xs text-muted truncate">{lead.email}</p>
+          )}
+        </div>
+      </div>
+
+      {/* Budget + property type */}
+      {(budget || lead.property_type) && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {lead.property_type && (
+            <span className="text-xs bg-gray-100 dark:bg-gray-800 text-muted rounded-full px-2 py-0.5 capitalize">
+              {lead.property_type}
+            </span>
+          )}
+          {budget && (
+            <span className="text-xs bg-green-soft text-green-deep rounded-full px-2 py-0.5 font-medium">
+              {budget}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Score bar */}
+      {lead.score > 0 && (
+        <div className="mt-2 flex items-center gap-1">
+          <div className="flex-1 h-1 rounded-full bg-gray-100 dark:bg-gray-700">
+            <div
+              className="h-1 rounded-full bg-green transition-all"
+              style={{ width: `${lead.score}%` }}
+            />
+          </div>
+          <span className="text-xs text-muted">{lead.score}</span>
+        </div>
+      )}
+
+      {/* Source badge */}
+      <div className="mt-2">
+        <span className="text-[10px] text-muted uppercase tracking-wide">{lead.source}</span>
+      </div>
+    </div>
+  );
+}
+
+// ─── LeadModal ────────────────────────────────────────────────────────────────
+function LeadModal({
+  form, errors, saving, isEdit, deleteConfirm, editLeadId,
+  setField, onSave, onClose,
+  onDeleteRequest, onDeleteConfirm, onDeleteCancel,
+}: {
+  form: LeadFormState;
+  errors: Partial<Record<keyof LeadFormState, string>>;
+  saving: boolean;
+  isEdit: boolean;
+  deleteConfirm: boolean;
+  editLeadId: string | null;
+  setField: (k: keyof LeadFormState, v: string) => void;
+  onSave: (e: FormEvent) => void;
+  onClose: () => void;
+  onDeleteRequest: () => void;
+  onDeleteConfirm: () => void;
+  onDeleteCancel: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div className="bg-white dark:bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        {/* Modal header */}
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-white dark:bg-card rounded-t-2xl z-10">
+          <h3 className="font-bold text-ink text-lg">
+            {isEdit ? 'Editar lead' : 'Nuevo lead'}
+          </h3>
+          <button
+            onClick={onClose}
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xl leading-none"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={onSave} className="p-6 flex flex-col gap-4">
+          {/* Nombre */}
+          <Input
+            label="Nombre *"
+            type="text"
+            placeholder="Juan García"
+            value={form.name}
+            onChange={e => setField('name', e.target.value)}
+            error={errors.name}
+            required
+          />
+
+          {/* Email + Teléfono */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Email"
+              type="email"
+              placeholder="juan@email.com"
+              value={form.email}
+              onChange={e => setField('email', e.target.value)}
+              error={errors.email}
+            />
+            <Input
+              label="Teléfono"
+              type="tel"
+              placeholder="+52 55 1234 5678"
+              value={form.phone}
+              onChange={e => setField('phone', e.target.value)}
+            />
+          </div>
+
+          {/* Fuente + Status */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-ink">Fuente</label>
+              <select
+                value={form.source}
+                onChange={e => setField('source', e.target.value)}
+                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+              >
+                {SOURCES.map(s => (
+                  <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-ink">Estado</label>
+              <select
+                value={form.status}
+                onChange={e => setField('status', e.target.value as LeadStatus)}
+                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+              >
+                {COLUMNS.map(c => (
+                  <option key={c.status} value={c.status}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Presupuesto */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Presupuesto mínimo (MXN)"
+              type="number"
+              placeholder="1500000"
+              value={form.budget_min}
+              onChange={e => setField('budget_min', e.target.value)}
+              error={errors.budget_min}
+            />
+            <Input
+              label="Presupuesto máximo (MXN)"
+              type="number"
+              placeholder="3000000"
+              value={form.budget_max}
+              onChange={e => setField('budget_max', e.target.value)}
+              error={errors.budget_max}
+            />
+          </div>
+
+          {/* Tipo de propiedad */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink">Tipo de propiedad</label>
+            <select
+              value={form.property_type}
+              onChange={e => setField('property_type', e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+            >
+              <option value="">Sin especificar</option>
+              {PROPERTY_TYPES.map(pt => (
+                <option key={pt.value} value={pt.value}>{pt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Lead score */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink">
+              Lead score: <span className="text-green font-bold">{form.score}</span>/100
+            </label>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              step="5"
+              value={form.score}
+              onChange={e => setField('score', e.target.value)}
+              className="w-full accent-green"
+            />
+          </div>
+
+          {/* Notas */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-ink">Notas</label>
+            <textarea
+              placeholder="Interesado en zona norte, busca propiedad con jardín..."
+              value={form.notes}
+              onChange={e => setField('notes', e.target.value)}
+              rows={3}
+              maxLength={3000}
+              className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none transition-colors"
+            />
+          </div>
+
+          {/* Acciones */}
+          <div className="flex items-center gap-3 pt-2">
+            <Button type="submit" loading={saving} className="flex-1">
+              {isEdit ? 'Guardar cambios' : 'Crear lead'}
+            </Button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 text-sm text-muted hover:text-ink transition-colors"
+            >
+              Cancelar
+            </button>
+          </div>
+
+          {/* Eliminar */}
+          {isEdit && (
+            <div className="border-t border-line pt-4">
+              {deleteConfirm ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-sm text-red-600 flex-1">¿Eliminar este lead?</span>
+                  <button
+                    type="button"
+                    onClick={onDeleteConfirm}
+                    className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                  >
+                    Eliminar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDeleteCancel}
+                    className="px-4 py-2 text-sm text-muted hover:text-ink transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onDeleteRequest}
+                  className="text-sm text-red-500 hover:text-red-700 transition-colors"
+                >
+                  Eliminar lead
+                </button>
+              )}
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export const getServerSideProps: GetServerSideProps = async (ctx) => {
+  const session = await getSession(ctx);
+  if (!session) {
+    return { redirect: { destination: '/auth/login', permanent: false } };
+  }
+  return { props: {} };
+};

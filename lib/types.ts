@@ -1,0 +1,122 @@
+// ─── Tipos globales de ValorAI ────────────────────────────────────────────────
+
+export type UserRole = 'agent' | 'admin';
+export type UserPlan = 'trial' | 'starter' | 'pro' | 'agencia';
+export type PropertyType = 'casa' | 'depto' | 'local' | 'terreno' | 'oficina';
+export type PropertyCondition = 'nuevo' | 'excelente' | 'bueno' | 'regular' | 'malo';
+export type MarketTrend = 'alza' | 'estable' | 'baja';
+export type LeadStatus = 'nuevo' | 'contactado' | 'visita' | 'oferta' | 'cerrado' | 'perdido';
+export type ValuationStatus = 'draft' | 'complete' | 'shared';
+export type OperationType = 'venta' | 'renta';
+
+export interface User {
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  role: UserRole;
+  plan: UserPlan;
+  phone: string | null;
+  company: string | null;
+  city: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  stripe_subscription_status: string | null;
+  valuations_used: number;
+  descriptions_used: number;
+  usage_reset_at: string | null;
+  created_at: string;
+}
+
+export interface Valuation {
+  id: string;
+  user_id: string;
+  address: string;
+  city: string;
+  state: string;
+  property_type: PropertyType;
+  sqm_total: number;
+  sqm_built: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  parking: number;
+  age_years: number | null;
+  condition: PropertyCondition;
+  amenities: string[];
+  operation_type: OperationType;   // 'venta' | 'renta'
+  price_estimate: number | null;   // venta: precio MXN | renta: mensual MXN
+  price_low: number | null;
+  price_high: number | null;
+  price_per_sqm: number | null;    // venta: MXN/m² | renta: MXN/m²/mes
+  annual_yield_pct: number | null; // solo renta: rendimiento bruto anual %
+  confidence: number | null;
+  market_trend: MarketTrend;
+  status: ValuationStatus;
+  notes: string | null;
+  ai_description: string | null;
+  photos: string[];                // URLs públicas de Supabase Storage
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Lead {
+  id: string;
+  user_id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  source: string;
+  status: LeadStatus;
+  budget_min: number | null;
+  budget_max: number | null;
+  property_type: PropertyType | null;
+  notes: string | null;
+  score: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ─── API Response types ───────────────────────────────────────────────────────
+
+export interface ApiSuccess<T> {
+  ok: true;
+  data: T;
+}
+
+export interface ApiError {
+  ok: false;
+  error: string;
+}
+
+export type ApiResponse<T> = ApiSuccess<T> | ApiError;
+
+// ─── Formularios ──────────────────────────────────────────────────────────────
+
+export interface SignupFormData {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+}
+
+export interface LoginFormData {
+  email: string;
+  password: string;
+}
+
+export interface ValuationFormData {
+  address: string;
+  city: string;
+  state: string;
+  operation_type: OperationType;
+  property_type: PropertyType;
+  sqm_total: number;
+  sqm_built?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  parking: number;
+  age_years?: number;
+  condition: PropertyCondition;
+  amenities: string[];
+  notes?: string;
+}
