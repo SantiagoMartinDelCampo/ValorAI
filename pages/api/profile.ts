@@ -1,0 +1,74 @@
+/**
+ * /api/profile
+ * GET  → devuelve el perfil completo del usuario autenticado
+ * PATCH → actualiza campos editables del perfil
+ */
+import type { NextApiRequest, NextApiResponse } from 'next';
+import { getServerSession } from 'next-auth/next';
+import { z } from 'zod';
+import { authOptions } from '@/lib/auth';
+import { getServiceClient } from '@/lib/supabase';
+
+// Campos que el usuario puede actualizar
+const PatchSchema = z.object({
+  name:                  z.string().min(1).max(100).optional(),
+  phone:                 z.string().max(30).optional().nullable(),
+  company:               z.string().max(100).optional().nullable(),
+  city:                  z.string().max(100).optional().nullable(),
+  onboarding_dismissed:  z.boolean().optional(),
+}).strict();
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const session = await getServerSession(req, res, authOptions);
+  if (!session?.user?.id) {
+    return res.status(401).json({ ok: false, error: 'No autenticado' });
+  }
+
+  const db = getServiceClient();
+  const userId = session.user.id;
+
+  // ── GET: Obtener perfil ───────────────────────────────────────────────────
+  if (req.method === 'GET') {
+    const { data, error } = await db
+      .from('users')
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, created_at')
+      .eq('id', userId)
+      .single();
+
+    if (error || !data) {
+      console.error('[profile:GET]', error?.message);
+      return res.status(500).json({ ok: false, error: 'Error al obtener perfil' });
+    }
+
+    return res.status(200).json({ ok: true, data });
+  }
+
+  // ── PATCH: Actualizar perfil ──────────────────────────────────────────────
+  if (req.method === 'PATCH') {
+    const parsed = PatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ ok: false, error: parsed.error.errors[0]?.message ?? 'Datos inválidos' });
+    }
+
+    const updates = parsed.data;
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ ok: false, error: 'No hay campos para actualizar' });
+    }
+
+    const { data, error } = await db
+      .from('users')
+      .update({ ...updates, updated_at: new Date().toISOString() })
+      .eq('id', userId)
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed')
+      .single();
+
+    if (error || !data) {
+      console.error('[profile:PATCH]', error?.message);
+      return res.status(500).json({ ok: false, error: 'Error al actualizar perfil' });
+    }
+
+    return res.status(200).json({ ok: true, data });
+  }
+
+  return res.status(405).json({ ok: false, error: 'Método no permitido' });
+}

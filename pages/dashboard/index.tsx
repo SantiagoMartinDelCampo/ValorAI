@@ -1,3 +1,11 @@
+/**
+ * /dashboard — Panel principal
+ *
+ * Cambios 2026-06-04:
+ * - Reemplazado localStorage por API /api/profile (onboarding_dismissed en Supabase)
+ * - Añadido 4º KPI: Descripciones generadas
+ * - Añadida gráfica semanal SVG de valuaciones (últimas 8 semanas)
+ */
 import { GetServerSideProps } from 'next';
 import { getSession, useSession } from 'next-auth/react';
 import { useState, useEffect } from 'react';
@@ -5,7 +13,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN } from '@/lib/utils';
 import Link from 'next/link';
-import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap } from 'lucide-react';
+import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap, FileImage } from 'lucide-react';
 import type { Valuation, Lead } from '@/lib/types';
 
 function getGreeting(): string {
@@ -44,22 +52,53 @@ interface DashboardStats {
   leads_activos: number;
   valuaciones_total: number;
   valuacion_promedio: number;
+  descripciones_total: number;
+}
+
+interface WeekPoint {
+  week: string;
+  venta: number;
+  renta: number;
 }
 
 export default function DashboardPage() {
   const { data: session } = useSession();
   const firstName = session?.user?.name?.split(' ')[0] ?? '';
   const greeting = getGreeting();
+
+  // Onboarding — cargado desde Supabase vía /api/profile
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingLoaded, setOnboardingLoaded] = useState(false);
+
+  // Stats
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loadingStats, setLoadingStats] = useState(true);
   const [recentValuations, setRecentValuations] = useState<Valuation[]>([]);
 
+  // Gráfica semanal
+  const [weeklyData, setWeeklyData] = useState<WeekPoint[]>([]);
+  const [loadingChart, setLoadingChart] = useState(true);
+
+  // ── Cargar estado de onboarding desde Supabase ────────────────────────────
   useEffect(() => {
-    const dismissed = localStorage.getItem('onboarding_dismissed');
-    if (!dismissed) setShowOnboarding(true);
+    async function loadOnboarding() {
+      try {
+        const res = await fetch('/api/profile');
+        const json = await res.json();
+        if (json.ok && !json.data.onboarding_dismissed) {
+          setShowOnboarding(true);
+        }
+      } catch {
+        // Si falla el fetch, mostramos el banner por defecto
+        setShowOnboarding(true);
+      } finally {
+        setOnboardingLoaded(true);
+      }
+    }
+    loadOnboarding();
   }, []);
 
+  // ── Cargar stats principales ──────────────────────────────────────────────
   useEffect(() => {
     async function fetchStats() {
       setLoadingStats(true);
@@ -84,16 +123,25 @@ export default function DashboardPage() {
           ? completed.reduce((sum, v) => sum + (v.price_estimate ?? 0), 0) / completed.length
           : 0;
 
+        const descriptions = valuations.filter(v => v.ai_description).length;
+
         setStats({
           valuaciones_mes: thisMonthValuations.length,
           leads_activos: leads.length,
           valuaciones_total: valuations.length,
           valuacion_promedio: avgPrice,
+          descripciones_total: descriptions,
         });
         setRecentValuations(valuations.slice(0, 5));
       } catch (e) {
         console.error(e);
-        setStats({ valuaciones_mes: 0, leads_activos: 0, valuaciones_total: 0, valuacion_promedio: 0 });
+        setStats({
+          valuaciones_mes: 0,
+          leads_activos: 0,
+          valuaciones_total: 0,
+          valuacion_promedio: 0,
+          descripciones_total: 0,
+        });
       } finally {
         setLoadingStats(false);
       }
@@ -101,9 +149,44 @@ export default function DashboardPage() {
     fetchStats();
   }, []);
 
-  function dismissOnboarding() {
-    localStorage.setItem('onboarding_dismissed', '1');
+  // ── Cargar datos semanales ────────────────────────────────────────────────
+  useEffect(() => {
+    async function fetchWeekly() {
+      setLoadingChart(true);
+      try {
+        const res = await fetch('/api/valuations/stats');
+        const json = await res.json();
+        if (json.ok) {
+          setWeeklyData(json.data.weekly ?? []);
+          // Actualizar el contador de descripciones con el valor preciso del servidor
+          if (json.data.descriptions_total != null) {
+            setStats(prev => prev
+              ? { ...prev, descripciones_total: json.data.descriptions_total }
+              : prev
+            );
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoadingChart(false);
+      }
+    }
+    fetchWeekly();
+  }, []);
+
+  // ── Descartar onboarding → guardar en Supabase ────────────────────────────
+  async function dismissOnboarding() {
     setShowOnboarding(false);
+    try {
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ onboarding_dismissed: true }),
+      });
+    } catch (e) {
+      console.error('[dismissOnboarding]', e);
+    }
   }
 
   return (
@@ -119,8 +202,8 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Banner de onboarding */}
-        {showOnboarding && (
+        {/* Banner de onboarding — solo visible hasta que el usuario lo descarte */}
+        {onboardingLoaded && showOnboarding && (
           <div className="bg-green-soft border border-green-line rounded-2xl p-6 mb-6 relative">
             <button
               onClick={dismissOnboarding}
@@ -153,10 +236,11 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        {/* KPI Cards — 4 métricas */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           {loadingStats ? (
             <>
+              <StatCardSkeleton />
               <StatCardSkeleton />
               <StatCardSkeleton />
               <StatCardSkeleton />
@@ -166,23 +250,56 @@ export default function DashboardPage() {
               <StatCard
                 label="Valuaciones este mes"
                 value={stats!.valuaciones_mes === 0 ? '—' : String(stats!.valuaciones_mes)}
-                hint={stats!.valuaciones_mes === 0 ? 'Empieza valuando propiedades' : `${stats!.valuaciones_total} total`}
+                hint={stats!.valuaciones_mes === 0 ? 'Empieza ahora' : `${stats!.valuaciones_total} total`}
                 href="/valuations/new"
-                cta="Nueva valuación →"
+                cta="Nueva →"
               />
               <StatCard
                 label="Leads activos"
                 value={stats!.leads_activos === 0 ? '—' : String(stats!.leads_activos)}
-                hint={stats!.leads_activos === 0 ? 'Agrega tus primeros leads' : undefined}
+                hint={stats!.leads_activos === 0 ? 'Agrega leads' : undefined}
                 href="/crm"
                 cta="Ir al CRM →"
               />
               <StatCard
                 label="Valuación promedio"
                 value={stats!.valuacion_promedio === 0 ? '—' : formatMXN(stats!.valuacion_promedio)}
-                hint={stats!.valuacion_promedio === 0 ? 'Aparece al hacer valuaciones' : undefined}
+                hint={stats!.valuacion_promedio === 0 ? 'Al hacer valuaciones' : undefined}
+              />
+              <StatCard
+                label="Descripciones IA"
+                value={stats!.descripciones_total === 0 ? '—' : String(stats!.descripciones_total)}
+                hint={stats!.descripciones_total === 0 ? 'Sube fotos a una valuación' : 'generadas con IA'}
               />
             </>
+          )}
+        </div>
+
+        {/* Gráfica semanal */}
+        <div className="bg-card border border-line rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-ink text-sm">Valuaciones por semana</h3>
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-green inline-block" />
+                Venta
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />
+                Renta
+              </span>
+            </div>
+          </div>
+          {loadingChart ? (
+            <div className="flex items-end gap-2 h-24">
+              {[4, 7, 3, 6, 5, 8, 4, 6].map((h, i) => (
+                <div key={i} className="flex-1 flex flex-col gap-1">
+                  <Skeleton className={`w-full rounded-sm h-${h * 2}`} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <WeeklyChart data={weeklyData} />
           )}
         </div>
 
@@ -295,6 +412,86 @@ export default function DashboardPage() {
     </AppLayout>
   );
 }
+
+// ─── Gráfica semanal SVG ──────────────────────────────────────────────────────
+
+function WeeklyChart({ data }: { data: WeekPoint[] }) {
+  if (data.length === 0) {
+    return (
+      <div className="h-24 flex items-center justify-center text-muted text-sm">
+        Sin datos aún
+      </div>
+    );
+  }
+
+  const maxVal = Math.max(...data.map(d => d.venta + d.renta), 1);
+  const chartH  = 96; // px
+  const barW    = 20;
+  const gap     = 8;
+  const groupW  = barW * 2 + gap;
+  const groupGap = 12;
+  const totalW  = data.length * (groupW + groupGap) - groupGap;
+
+  function barH(v: number) {
+    return Math.max(2, (v / maxVal) * chartH);
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${totalW} ${chartH + 20}`}
+        className="w-full"
+        style={{ minWidth: `${totalW}px`, maxHeight: '120px' }}
+        aria-label="Valuaciones por semana"
+      >
+        {data.map((d, i) => {
+          const x = i * (groupW + groupGap);
+          const hVenta = barH(d.venta);
+          const hRenta = barH(d.renta);
+          const labelX = x + groupW / 2;
+
+          return (
+            <g key={d.week}>
+              {/* Barra venta */}
+              <rect
+                x={x}
+                y={chartH - hVenta}
+                width={barW}
+                height={hVenta}
+                rx={3}
+                className="fill-green"
+                opacity={0.85}
+              />
+              {/* Barra renta */}
+              <rect
+                x={x + barW + gap}
+                y={chartH - hRenta}
+                width={barW}
+                height={hRenta}
+                rx={3}
+                fill="#60a5fa"
+                opacity={0.85}
+              />
+              {/* Etiqueta semana */}
+              <text
+                x={labelX}
+                y={chartH + 14}
+                textAnchor="middle"
+                fontSize={9}
+                className="fill-muted"
+                style={{ fill: 'var(--color-muted, #9ca3af)', fontFamily: 'inherit' }}
+              >
+                {d.week}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+// ─── Subcomponentes ───────────────────────────────────────────────────────────
 
 function StatCard({
   label, value, hint, href, cta

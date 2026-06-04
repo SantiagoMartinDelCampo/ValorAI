@@ -1,5 +1,5 @@
 # Standup Diario — ValorAI MVP
-**Fecha:** 3 de junio 2026
+**Fecha:** 4 de junio 2026
 
 ---
 
@@ -32,28 +32,25 @@
 - Página de precios pública `/pricing`
 - 4 planes: Trial / Starter / Pro / Agencia
 
-### Módulo 7 — PDF Export (100%) ← CONSTRUIDO HOY
+### Módulo 7 — PDF Export (100%)
+- GET `/api/valuations/[id]/pdf` → genera y descarga PDF con @react-pdf/renderer
+- Botón "↓ Descargar PDF" en página de detalle
+
+### Módulo 8 — Dashboard Analytics + Fixes (100%) ← CONSTRUIDO HOY
 
 | Archivo | Descripción |
 |---|---|
-| `pages/api/valuations/[id]/pdf.ts` | GET → genera y devuelve PDF de la valuación |
-| `pages/valuations/[id].tsx` | Botón "↓ Descargar PDF" en acciones |
+| `pages/api/profile.ts` | GET/PATCH perfil del usuario (name, phone, company, city, onboarding_dismissed) |
+| `pages/api/valuations/stats.ts` | GET estadísticas semanales (últimas 8 semanas, split venta/renta) + total descripciones |
+| `pages/dashboard/index.tsx` | 4º KPI "Descripciones IA" + gráfica semanal SVG + fix localStorage → Supabase |
+| `pages/settings/index.tsx` | handleSave ahora guarda en Supabase vía /api/profile (antes era setTimeout fake) |
+| `supabase/migration_profile.sql` | ALTER TABLE users ADD COLUMN onboarding_dismissed BOOLEAN |
 
-**Flujo:**
-1. Agente abre valuación completada → ve botón "↓ Descargar PDF"
-2. Click → fetch `GET /api/valuations/[id]/pdf`
-3. Servidor verifica sesión + ownership, genera PDF con @react-pdf/renderer
-4. PDF descargado como `ValorAI_casa_CDMX_abc12345.pdf`
-
-**Contenido del PDF:**
-- Header verde con branding ValorAI y tipo de operación
-- Precio estimado grande con rango mínimo/máximo
-- Métricas: precio/m², rendimiento anual (renta), confianza IA, tendencia
-- Datos completos de la propiedad en grid
-- Amenidades como pills verdes
-- Descripción IA (si existe) con label "◈ Generado con IA"
-- Notas del agente (si existen)
-- Footer con disclaimer y fecha
+**Cambios principales:**
+1. **Fix localStorage** — El flag `onboarding_dismissed` ya no usa localStorage sino el campo `onboarding_dismissed` en la tabla `users`, gestionado por `/api/profile`. Cumple la regla "No uses localStorage".
+2. **Settings funcional** — El formulario de perfil (nombre, teléfono, empresa, ciudad) ahora carga desde Supabase al montar y guarda con PATCH `/api/profile`. Antes era un `setTimeout` falso.
+3. **4º KPI: Descripciones IA** — El dashboard ahora muestra 4 tarjetas KPI (2×2 en móvil, 4 columnas en desktop). El contador de descripciones viene de `/api/valuations/stats`.
+4. **Gráfica semanal** — Bar chart SVG nativo (sin dependencias nuevas) con barras por tipo de operación (verde=venta, azul=renta), últimas 8 semanas.
 
 ---
 
@@ -61,12 +58,14 @@
 
 ```
 CREADOS:
-  pages/api/valuations/[id]/pdf.ts   ← API route: genera PDF server-side
+  pages/api/profile.ts                    ← GET/PATCH perfil usuario
+  pages/api/valuations/stats.ts           ← Estadísticas semanales
+  supabase/migration_profile.sql          ← Agrega onboarding_dismissed a users
 
 MODIFICADOS:
-  pages/valuations/[id].tsx          ← Botón "↓ Descargar PDF" + handler
-  package.json                       ← @react-pdf/renderer@4.5.1
-  STANDUP.md                         ← este archivo
+  pages/dashboard/index.tsx               ← 4 KPIs + gráfica + fix localStorage
+  pages/settings/index.tsx                ← handleSave conectado a Supabase
+  STANDUP.md                              ← este archivo
 ```
 
 ---
@@ -110,6 +109,7 @@ NEXT_PUBLIC_GOOGLE_PLACES_API_KEY=
 | Google Places Autocomplete | ✅ |
 | Stripe Payments | ✅ |
 | PDF Export | ✅ |
+| Dashboard Analytics + API Perfil | ✅ |
 
 **MVP al 100% — listo para deploy.**
 
@@ -118,21 +118,31 @@ NEXT_PUBLIC_GOOGLE_PLACES_API_KEY=
 ## 🎯 Lo que sigue mañana
 
 ### Prioridad 1 — Deploy a Vercel (BLOQUEANTE — requiere acción de Nathan)
-1. `git push` a GitHub (crear repo si no existe)
-2. Conectar en https://vercel.com/new
-3. Agregar variables de entorno en Vercel (copiar de `.env.local`)
-4. Configurar webhook de Stripe con URL de producción
-5. Ejecutar migraciones SQL en Supabase SQL Editor:
+
+**Antes de deployar, ejecutar en Supabase SQL Editor:**
+```sql
+-- supabase/migration_profile.sql
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS onboarding_dismissed BOOLEAN NOT NULL DEFAULT FALSE;
+```
+
+Pasos completos:
+1. Ejecutar migraciones SQL en Supabase SQL Editor (en orden):
    - `supabase/schema.sql`
    - `supabase/migration_stripe.sql`
    - `supabase/migration_renta.sql`
    - `supabase/migration_usage_limits.sql`
+   - `supabase/migration_profile.sql`  ← nueva
+2. `git push` a GitHub (crear repo si no existe)
+3. Conectar en https://vercel.com/new
+4. Agregar variables de entorno en Vercel (copiar de `.env.local`)
+5. Configurar webhook de Stripe con URL de producción
 
-### Prioridad 2 (después del deploy) — Dashboard analytics
-- Contadores: valuaciones del mes, leads activos, descripciones generadas
-- Gráfica de valuaciones por semana
-- Cards de resumen mejoradas en `/dashboard`
+### Prioridad 2 — Usage bar en dashboard
+- Mostrar en el dashboard cuántas valuaciones y descripciones lleva el usuario este mes
+- Barra de progreso vs límite del plan
+- Conectar con `session.user.valuations_used` y `descriptions_used`
 
-### Prioridad 3 — Onboarding flow
-- Modal de bienvenida para usuarios nuevos
-- Guía de 3 pasos: crear valuación → subir fotos → descargar PDF
+### Prioridad 3 — Email de bienvenida al completar primera valuación
+- Enviar email via Resend cuando status cambia a 'complete' por primera vez
+- Template HTML con branding ValorAI y CTA a la valuación

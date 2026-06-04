@@ -70,7 +70,7 @@ export default function SignupPage() {
       setErrors({ general: 'Cuenta creada. Por favor inicia sesión.' });
       router.push('/auth/login');
     } else {
-      router.push('/dashboard');
+      router.push('/pricing?welcome=1');
     }
   }
 

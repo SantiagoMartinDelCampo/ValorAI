@@ -526,7 +526,7 @@ function Hero() {
             Valuaciones en segundos, lead scoring automático, matching inteligente, OCR de documentos y análisis de mercado — todo en una sola plataforma de IA para agentes inmobiliarios en México.
           </p>
           <div style={{ marginTop: 36, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <a href="#cta" className="btn btn-primary" style={{ padding: '15px 28px' }}>Prueba gratis</a>
+            <a href="#precios" className="btn btn-primary" style={{ padding: '15px 28px' }}>Ver planes →</a>
             <a href="#funciones" className="btn btn-outline" style={{ padding: '15px 26px' }}>Ver todas las funciones →</a>
           </div>
           <div style={{ marginTop: 28, fontSize: 13, color: 'var(--muted)', display: 'flex', gap: 24, flexWrap: 'wrap' }}>
@@ -761,7 +761,7 @@ function Pricing() {
       sub: 'sin tarjeta de crédito',
       blurb: 'Conoce la plataforma sin compromiso.',
       features: [{ t: '3 valuaciones totales', on: true }, { t: 'Valuación con IA', on: true }, { t: '3 descripciones con fotos', on: true }, { t: 'Sin acceso al CRM', on: false }, { t: 'Soporte por email', on: false }, { t: 'Acceso a todas las funciones', on: false }],
-      cta: { text: 'Empezar gratis', kind: 'outline' },
+      cta: { text: 'Empezar gratis', kind: 'outline', plan: 'trial' },
       highlight: false,
     },
     {
@@ -771,7 +771,7 @@ function Pricing() {
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Perfecto para el agente independiente.',
       features: [{ t: '10 valuaciones / mes', on: true }, { t: 'Valuación con IA', on: true }, { t: '5 descripciones con fotos', on: true }, { t: 'Google Places en direcciones', on: true }, { t: 'CRM hasta 30 leads', on: true }, { t: 'Soporte por email', on: true }],
-      cta: { text: 'Comenzar ahora', kind: 'outline' },
+      cta: { text: 'Comenzar ahora', kind: 'outline', plan: 'starter' },
       highlight: false,
     },
     {
@@ -781,7 +781,7 @@ function Pricing() {
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para el agente activo que cierra más.',
       features: [{ t: '25 valuaciones / mes', on: true }, { t: '20 descripciones con fotos', on: true }, { t: 'CRM ilimitado + Kanban', on: true }, { t: 'WhatsApp automático de leads', on: true }, { t: 'Google Places integrado', on: true }, { t: 'Soporte prioritario + PDF', on: true }],
-      cta: { text: 'Comenzar prueba', kind: 'primary' },
+      cta: { text: 'Comenzar ahora', kind: 'primary', plan: 'pro' },
       highlight: true,
     },
     {
@@ -791,7 +791,7 @@ function Pricing() {
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para equipos y agencias inmobiliarias.',
       features: [{ t: '80 valuaciones / mes', on: true }, { t: '60 descripciones con fotos', on: true }, { t: 'Hasta 5 usuarios incluidos', on: true }, { t: 'WhatsApp 24/7 + bot de leads', on: true }, { t: 'Soporte dedicado', on: true }, { t: 'Reportes avanzados + BI', on: true }],
-      cta: { text: 'Agendar demo', kind: 'outline' },
+      cta: { text: 'Agendar demo', kind: 'outline', plan: 'agencia' },
       highlight: false,
     },
   ];
@@ -840,7 +840,7 @@ function Pricing() {
                   </li>
                 ))}
               </ul>
-              <a href="#cta" className={`btn btn-${p.cta.kind}`} style={{ width: '100%' }}>{p.cta.text}</a>
+              <a href={p.cta.plan === 'agencia' ? 'mailto:valoraimx@gmail.com?subject=Demo%20Plan%20Agencia' : '/auth/signup'} className={`btn btn-${p.cta.kind}`} style={{ width: '100%' }}>{p.cta.text}</a>
             </div>
           ))}
         </div>
@@ -857,6 +857,104 @@ function Pricing() {
     </section>
   );
 }
+
+// ─── PRICING TABLE ───────────────────────────────────────────────────────────
+function PricingTable() {
+  const ref = useReveal();
+
+  const CHECK = <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8 L6.5 11.5 L13 5" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  const DASH  = <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 8 L12 8" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" /></svg>;
+
+  const plans = ['Trial', 'Starter', 'Pro', 'Agencia'];
+  const isPro = (i) => i === 2;
+
+  const rows = [
+    { group: 'Valuaciones', items: [
+      { label: 'Valuaciones de venta / mes', values: ['3 total', '10', '25', '80'] },
+      { label: 'Valuaciones de renta / mes', values: [DASH, '10', '25', '80'] },
+      { label: 'Valuación predictiva (6/12 meses)', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Valuación por foto con IA', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Reporte PDF para el cliente', values: [DASH, DASH, CHECK, CHECK] },
+    ]},
+    { group: 'CRM y Leads', items: [
+      { label: 'CRM de leads', values: [DASH, '30 leads', 'Ilimitado', 'Ilimitado'] },
+      { label: 'Lead scoring automático', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Follow-up automático (WhatsApp / email)', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Matching lead ↔ propiedad', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Bot WhatsApp 24/7', values: [DASH, DASH, CHECK, CHECK] },
+    ]},
+    { group: 'Contenido e inteligencia', items: [
+      { label: 'Descripciones IA / mes', values: ['3 total', '5', '20', '60'] },
+      { label: 'Posts para redes sociales', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Análisis de mercado por zona', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'OCR de documentos (escrituras / predial)', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Detección de oportunidades de mercado', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Google Places en direcciones', values: [DASH, CHECK, CHECK, CHECK] },
+    ]},
+    { group: 'Funciones Premium', items: [
+      { label: 'Asistente de negociación con datos', values: [DASH, DASH, DASH, CHECK] },
+      { label: 'Tour virtual con narración IA', values: [DASH, DASH, DASH, CHECK] },
+      { label: 'Usuarios del equipo', values: ['1', '1', '1', 'Hasta 5'] },
+      { label: 'Reportes avanzados + BI', values: [DASH, DASH, DASH, CHECK] },
+    ]},
+    { group: 'Soporte', items: [
+      { label: 'Soporte por email', values: [DASH, CHECK, CHECK, CHECK] },
+      { label: 'Soporte prioritario', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Soporte dedicado + onboarding', values: [DASH, DASH, DASH, CHECK] },
+    ]},
+  ];
+
+  const COL_W = 'minmax(0, 1.4fr)';
+  const FEAT_W = 'minmax(0, 2fr)';
+
+  return (
+    <section ref={ref} style={{ paddingBottom: 80 }}>
+      <div className="container">
+        <div className="reveal" style={{ overflowX: 'auto' }}>
+          <div style={{ minWidth: 640 }}>
+
+            {/* Sticky header */}
+            <div style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, gap: 0, position: 'sticky', top: 72, zIndex: 10, background: 'var(--bg)', borderBottom: '2px solid var(--line)', paddingBottom: 12, marginBottom: 0 }}>
+              <div />
+              {plans.map((p, i) => (
+                <div key={p} style={{ textAlign: 'center', padding: '12px 8px', background: isPro(i) ? 'var(--green-soft)' : 'transparent', borderRadius: isPro(i) ? '12px 12px 0 0' : 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: isPro(i) ? 'var(--green-deep)' : 'var(--ink)' }}>{p}</div>
+                  {isPro(i) && <div style={{ fontSize: 10, color: 'var(--green-deep)', fontWeight: 600, letterSpacing: 0.4 }}>MÁS POPULAR</div>}
+                </div>
+              ))}
+            </div>
+
+            {/* Rows by group */}
+            {rows.map((group) => (
+              <div key={group.group}>
+                {/* Group header */}
+                <div style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: 'var(--soft)', padding: '10px 0' }}>
+                  <div style={{ paddingLeft: 4, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--muted)' }}>{group.group}</div>
+                  {plans.map((p, i) => (
+                    <div key={p} style={{ background: isPro(i) ? 'var(--green-soft)' : 'transparent' }} />
+                  ))}
+                </div>
+                {/* Feature rows */}
+                {group.items.map((row, ri) => (
+                  <div key={row.label} style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: ri % 2 === 0 ? 'var(--bg)' : 'var(--soft)' }}>
+                    <div style={{ padding: '13px 4px', fontSize: 13.5, color: 'var(--ink)' }}>{row.label}</div>
+                    {row.values.map((v, i) => (
+                      <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '13px 8px', background: isPro(i) ? 'rgba(16,185,129,0.05)' : 'transparent', fontSize: 13, fontWeight: typeof v === 'string' ? 500 : 400, color: typeof v === 'string' ? 'var(--ink)' : undefined, textAlign: 'center' }}>
+                        {v}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 
 // ─── TESTIMONIALS ────────────────────────────────────────────────────────────
 // Sección vacía temporalmente — se llenará con testimonios reales después del beta
@@ -1349,10 +1447,10 @@ function PowerFeatures() {
         </div>
 
         <div className="reveal" style={{ textAlign: 'center', marginTop: 48 }}>
-          <a href="/auth/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--green)', color: '#fff', padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', transition: 'background 0.2s' }}
+          <a href="#precios" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--green)', color: '#fff', padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', transition: 'background 0.2s' }}
             onMouseEnter={e => (e.currentTarget.style.background = 'var(--green-deep)')}
             onMouseLeave={e => (e.currentTarget.style.background = 'var(--green)')}>
-            Probar gratis — sin tarjeta
+            Ver planes →
           </a>
           <p style={{ marginTop: 14, fontSize: 13, color: 'var(--muted)' }}>14 días gratis · Sin permanencia · Cancela cuando quieras</p>
         </div>
@@ -1374,6 +1472,7 @@ function App() {
         <Features />
         <PowerFeatures />
         <Pricing />
+        <PricingTable />
         <Testimonials />
         <FinalCTA />
       </main>

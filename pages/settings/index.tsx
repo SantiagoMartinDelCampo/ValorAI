@@ -23,6 +23,7 @@ export default function SettingsPage() {
   const [city, setCity] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [portalLoading, setPortalLoading] = useState(false);
   const [portalError, setPortalError] = useState('');
 
@@ -38,6 +39,25 @@ export default function SettingsPage() {
     }
   }, [upgraded]);
 
+  // Cargar perfil actual desde Supabase al montar
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const res = await fetch('/api/profile');
+        const json = await res.json();
+        if (json.ok) {
+          setName(json.data.name ?? '');
+          setPhone(json.data.phone ?? '');
+          setCompany(json.data.company ?? '');
+          setCity(json.data.city ?? '');
+        }
+      } catch (e) {
+        console.error('[settings:loadProfile]', e);
+      }
+    }
+    loadProfile();
+  }, []);
+
   const userPlan = ((session?.user as any)?.plan ?? 'trial') as PlanKey;
   const planConfig = PLANS.find(p => p.key === userPlan) ?? PLANS[0];
 
@@ -47,10 +67,31 @@ export default function SettingsPage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 800));
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
+    setSaveError('');
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name:    name.trim() || undefined,
+          phone:   phone.trim() || null,
+          company: company.trim() || null,
+          city:    city.trim() || null,
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error ?? 'Error al guardar');
+      // Actualizar el nombre en la sesión de NextAuth
+      if (name.trim()) {
+        await update({ name: name.trim() });
+      }
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch (err: unknown) {
+      setSaveError(err instanceof Error ? err.message : 'Error al guardar');
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function handleManageBilling() {
@@ -228,6 +269,9 @@ export default function SettingsPage() {
               </Button>
               {saved && (
                 <span className="text-xs text-green font-medium">✓ Guardado correctamente</span>
+              )}
+              {saveError && (
+                <span className="text-xs text-red-600">{saveError}</span>
               )}
             </div>
           </form>
