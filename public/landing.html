@@ -1242,6 +1242,125 @@ function Footer() {
   );
 }
 
+// ─── POWER FEATURES ──────────────────────────────────────────────────────────
+function PowerFeatures() {
+  const ref = useReveal();
+
+  const features = [
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
+      title: 'Valuación predictiva',
+      desc: 'Proyección del valor a 6 y 12 meses basada en tendencias reales de la zona. Llega a tu cita con datos que ningún competidor puede generar.',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>,
+      title: 'Valuación por foto',
+      desc: 'Sube fotos del interior y la IA detecta acabados, estado de conservación y ajusta el precio. "Esta cocina con granito sube el valor un 8%."',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+      title: 'Lead scoring automático',
+      desc: 'La IA analiza el comportamiento de cada lead y te dice "este tiene 85% de probabilidad de cerrar esta semana — llámalo hoy."',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
+      title: 'Follow-up automático',
+      desc: 'Genera el mensaje de WhatsApp o email personalizado según el contexto del lead. El agente solo aprueba y envía — ValorAI hace el redactado.',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>,
+      title: 'Matching inteligente',
+      desc: 'Sube una propiedad y la IA cruza contra todos tus leads: "Tienes 3 clientes que buscan exactamente esto." O al revés: llega un lead y te sugiere las 5 propiedades perfectas.',
+      badge: 'Nuevo', badgeColor: '#6366F1',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>,
+      title: 'Generación de contenido',
+      desc: 'Sube 10 fotos y en 30 segundos tienes descripción profesional + posts para redes sociales con copy optimizado. Listo para copiar a Inmuebles24.',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>,
+      title: 'Análisis de mercado por zona',
+      desc: '"En Colonia Roma, los deptos de 2 rec. subieron 12% este trimestre. Tiempo promedio de venta: 28 días." Datos accionables que nadie tiene sin investigar.',
+      badge: 'Nuevo', badgeColor: '#6366F1',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+      title: 'Reportes PDF profesionales',
+      desc: 'Reporte con valuación, comparables, análisis de zona, recomendaciones de mejora y proyección de tiempo de venta. El agente llega a la cita armado.',
+      badge: 'Pro', badgeColor: '#10B981',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>,
+      title: 'Asistente de negociación',
+      desc: 'El comprador ofrece 10% menos. La IA responde: "Margen promedio en esta zona: 7%. Sugiero contra-oferta al 5% con estos argumentos…" con datos reales.',
+      badge: 'Próximamente', badgeColor: '#A1A1AA',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6M9 17h4"/></svg>,
+      title: 'OCR de documentos',
+      desc: 'Sube escrituras, prediales o contratos y la IA extrae automáticamente superficies, linderos, valor catastral y adeudos. Cero captura manual.',
+      badge: 'Nuevo', badgeColor: '#6366F1',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>,
+      title: 'Tour virtual con narración IA',
+      desc: 'Las fotos de la propiedad se convierten en un recorrido narrado compartible por WhatsApp como video o link interactivo. Impacta desde el primer mensaje.',
+      badge: 'Próximamente', badgeColor: '#A1A1AA',
+    },
+    {
+      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>,
+      title: 'Detección de oportunidades',
+      desc: 'La IA monitorea el mercado y te alerta: "Hay una propiedad en tu zona que bajó precio 15% y lleva 90 días. Contacta al dueño — puede necesitar un agente nuevo."',
+      badge: 'Nuevo', badgeColor: '#6366F1',
+    },
+  ];
+
+  return (
+    <section id="funciones" className="section" ref={ref}>
+      <div className="container">
+        <div className="section-head reveal">
+          <div className="eyebrow">Plataforma completa</div>
+          <h2>Cada herramienta que necesita<br/>un agente top.</h2>
+          <p>Más allá de la valuación. ValorAI cubre todo el ciclo: captación, negociación, cierre y seguimiento — con IA en cada paso.</p>
+        </div>
+
+        <div className="reveal" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+          {features.map((f) => (
+            <div key={f.title} className="card" style={{ padding: '28px 24px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--green-soft)', color: 'var(--green-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  {f.icon}
+                </div>
+                <span style={{ fontSize: 11, fontWeight: 600, color: f.badgeColor === '#10B981' ? 'var(--green-deep)' : f.badgeColor === '#6366F1' ? '#6366F1' : 'var(--muted)', background: f.badgeColor === '#10B981' ? 'var(--green-soft)' : f.badgeColor === '#6366F1' ? 'rgba(99,102,241,0.08)' : 'var(--soft)', border: `1px solid ${f.badgeColor === '#10B981' ? 'var(--green-line)' : f.badgeColor === '#6366F1' ? 'rgba(99,102,241,0.2)' : 'var(--line)'}`, padding: '3px 9px', borderRadius: 999, letterSpacing: 0.2 }}>
+                  {f.badge}
+                </span>
+              </div>
+              <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 10, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{f.title}</h3>
+              <p style={{ color: 'var(--muted)', fontSize: 14, lineHeight: 1.65 }}>{f.desc}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="reveal" style={{ textAlign: 'center', marginTop: 48 }}>
+          <a href="/auth/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--green)', color: '#fff', padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', transition: 'background 0.2s' }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'var(--green-deep)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'var(--green)')}>
+            Probar gratis — sin tarjeta
+          </a>
+          <p style={{ marginTop: 14, fontSize: 13, color: 'var(--muted)' }}>14 días gratis · Sin permanencia · Cancela cuando quieras</p>
+        </div>
+      </div>
+      <style>{`@media (max-width: 900px) { #funciones .reveal > div { grid-template-columns: 1fr 1fr !important; } } @media (max-width: 600px) { #funciones .reveal > div { grid-template-columns: 1fr !important; } }`}</style>
+    </section>
+  );
+}
+
 // ─── APP ─────────────────────────────────────────────────────────────────────
 function App() {
   return (
@@ -1252,6 +1371,7 @@ function App() {
         <Problem />
         <Solution />
         <Features />
+        <PowerFeatures />
         <Pricing />
         <Testimonials />
         <FinalCTA />

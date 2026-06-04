@@ -5,7 +5,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN } from '@/lib/utils';
 import Link from 'next/link';
-import { Building2, Users } from 'lucide-react';
+import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap } from 'lucide-react';
 import type { Valuation, Lead } from '@/lib/types';
 
 function getGreeting(): string {
@@ -189,7 +189,7 @@ export default function DashboardPage() {
         {/* Acciones rápidas */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-6">
           <h3 className="font-semibold text-ink mb-4 text-sm">Acciones rápidas</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <QuickAction
               href="/valuations/new"
               icon={Building2}
@@ -201,6 +201,30 @@ export default function DashboardPage() {
               icon={Users}
               title="Agregar lead"
               desc="Registra un nuevo cliente potencial"
+            />
+            <QuickAction
+              href="/matching"
+              icon={ArrowLeftRight}
+              title="Matching IA"
+              desc="Cruza leads con tu inventario"
+            />
+            <QuickAction
+              href="/market"
+              icon={TrendingUp}
+              title="Análisis de zona"
+              desc="Tendencias y precios por colonia"
+            />
+            <QuickAction
+              href="/documents"
+              icon={FileSearch}
+              title="Subir documento"
+              desc="OCR de escrituras y prediales"
+            />
+            <QuickAction
+              href="/opportunities"
+              icon={Zap}
+              title="Oportunidades"
+              desc="Propiedades con potencial de captación"
             />
           </div>
         </div>
