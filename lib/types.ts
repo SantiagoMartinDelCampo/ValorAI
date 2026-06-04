@@ -42,6 +42,9 @@ export interface PredictiveData {
   confidence: number;
   months_6: PredictiveMonth;
   months_12: PredictiveMonth;
+  years_2: PredictiveMonth;
+  years_3: PredictiveMonth;
+  years_5: PredictiveMonth | null;
   risk_factors: string[];
   catalysts: string[];
   recommendation: string;

@@ -13,7 +13,7 @@ import Button from '@/components/ui/Button';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
 import { getServiceClient } from '@/lib/supabase';
-import type { Valuation, PredictiveData, PhotoAnalysis } from '@/lib/types';
+import type { Valuation, PredictiveData, PredictiveMonth, PhotoAnalysis } from '@/lib/types';
 import AIRationale from '@/components/ui/AIRationale';
 
 interface Props {
@@ -735,49 +735,84 @@ function confidenceLabel(c: number | null): string {
 }
 
 // ─── Panel de valuación predictiva ───────────────────────────────────────────
+const TREND_ICONS: Record<string, string> = { alza: '↗', estable: '→', baja: '↘' };
+
+function HorizonCard({ label, month, isRenta, muted = false }: {
+  label: string;
+  month: PredictiveMonth;
+  isRenta: boolean;
+  muted?: boolean;
+}) {
+  const isPositive = month.change_pct >= 0;
+  return (
+    <div className={cn('rounded-xl p-4', muted ? 'bg-soft/60 border border-dashed border-line' : 'bg-soft')}>
+      <div className="flex items-center justify-between mb-2">
+        <p className="text-xs text-muted font-medium">{label}</p>
+        <span className={cn(
+          'text-xs font-bold px-2 py-0.5 rounded-full',
+          isPositive ? 'bg-green-soft text-green-deep' : 'bg-red-50 text-red-700'
+        )}>
+          {isPositive ? '+' : ''}{month.change_pct.toFixed(1)}% {TREND_ICONS[month.trend]}
+        </span>
+      </div>
+      <p className={cn('font-bold text-lg', muted ? 'text-muted' : 'text-ink')}>
+        {formatMXN(month.mid)}
+        {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+      </p>
+      <p className="text-xs text-muted mt-1">
+        {formatMXN(month.low)} – {formatMXN(month.high)}
+      </p>
+    </div>
+  );
+}
+
 function PredictivePanel({ data, basePrice, isRenta }: {
   data: PredictiveData;
   basePrice: number;
   isRenta: boolean;
 }) {
-  const TREND_ICONS: Record<string, string> = { alza: '↗', estable: '→', baja: '↘' };
-
   return (
     <div className="space-y-4">
-      {/* Proyecciones */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {[
-          { label: '6 meses', month: data.months_6 },
-          { label: '12 meses', month: data.months_12 },
-        ].map(({ label, month }) => {
-          const isPositive = month.change_pct >= 0;
-          return (
-            <div key={label} className="bg-soft rounded-xl p-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-muted font-medium">{label}</p>
-                <span className={cn(
-                  'text-xs font-bold px-2 py-0.5 rounded-full',
-                  isPositive ? 'bg-green-soft text-green-deep' : 'bg-red-50 text-red-700'
-                )}>
-                  {isPositive ? '+' : ''}{month.change_pct.toFixed(1)}% {TREND_ICONS[month.trend]}
-                </span>
-              </div>
-              <p className="font-bold text-ink text-lg">
-                {formatMXN(month.mid)}
-                {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
-              </p>
-              <p className="text-xs text-muted mt-1">
-                {formatMXN(month.low)} – {formatMXN(month.high)}
-              </p>
-            </div>
-          );
-        })}
+      {/* Corto plazo */}
+      <div>
+        <p className="text-xs text-muted mb-2 font-medium">Corto plazo</p>
+        <div className="grid grid-cols-2 gap-3">
+          <HorizonCard label="6 meses"  month={data.months_6}  isRenta={isRenta} />
+          <HorizonCard label="12 meses" month={data.months_12} isRenta={isRenta} />
+        </div>
       </div>
 
+      {/* Mediano plazo */}
+      {(data.years_2 || data.years_3) && (
+        <div>
+          <p className="text-xs text-muted mb-2 font-medium">Mediano plazo</p>
+          <div className="grid grid-cols-2 gap-3">
+            {data.years_2 && <HorizonCard label="2 años" month={data.years_2} isRenta={isRenta} />}
+            {data.years_3 && <HorizonCard label="3 años" month={data.years_3} isRenta={isRenta} />}
+          </div>
+        </div>
+      )}
+
+      {/* Largo plazo — 5 años */}
+      {data.years_5 && (
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <p className="text-xs text-muted font-medium">Largo plazo</p>
+            <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full font-medium">
+              referencial
+            </span>
+          </div>
+          <HorizonCard label="5 años" month={data.years_5} isRenta={isRenta} muted />
+          <p className="text-xs text-muted mt-2 leading-relaxed">
+            Proyección referencial. Ciclos económicos, tasas Banxico y cambios regulatorios pueden alterar significativamente estos valores.
+          </p>
+        </div>
+      )}
+
       {/* Confianza y recomendación */}
-      <div className="bg-soft rounded-xl p-4 space-y-3">
+      <div className="bg-soft rounded-xl p-4 space-y-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">Confianza de proyección:</span>
+          <span className="text-xs text-muted">Confianza (corto plazo):</span>
           <span className="text-xs font-bold text-ink">{data.confidence}%</span>
         </div>
         <p className="text-sm text-ink leading-relaxed">{data.recommendation}</p>
@@ -815,8 +850,8 @@ function PredictivePanel({ data, basePrice, isRenta }: {
 
       {data.rationale && <AIRationale text={data.rationale} label="Ver metodología y supuestos" />}
 
-      <p className="text-xs text-muted mt-3">
-        Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en precio de {formatMXN(basePrice)}
+      <p className="text-xs text-muted">
+        Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en {formatMXN(basePrice)}
       </p>
     </div>
   );

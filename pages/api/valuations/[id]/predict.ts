@@ -33,6 +33,11 @@ INSTRUCCIONES:
 - Responde ÚNICAMENTE con JSON válido siguiendo el esquema exacto
 - No uses markdown, no uses backticks, solo JSON puro
 
+HORIZONTES DE PROYECCIÓN:
+- Corto plazo (6-12 meses): alta confiabilidad, basado en tendencias actuales
+- Mediano plazo (2-3 años): confiabilidad media, considera ciclos inmobiliarios
+- Largo plazo (5 años): baja confiabilidad, escenario referencial con rango amplio
+
 ESQUEMA DE RESPUESTA:
 {
   "months_6": {
@@ -43,13 +48,34 @@ ESQUEMA DE RESPUESTA:
     "trend": <"alza" | "estable" | "baja">
   },
   "months_12": {
-    "low": <integer MXN — valor conservador a 12 meses>,
-    "mid": <integer MXN — valor más probable a 12 meses>,
-    "high": <integer MXN — valor optimista a 12 meses>,
-    "change_pct": <decimal — variación % respecto al precio actual>,
+    "low": <integer MXN>,
+    "mid": <integer MXN>,
+    "high": <integer MXN>,
+    "change_pct": <decimal>,
     "trend": <"alza" | "estable" | "baja">
   },
-  "confidence": <integer 0-100 — qué tan confiable es esta proyección>,
+  "years_2": {
+    "low": <integer MXN — acumulado a 2 años>,
+    "mid": <integer MXN>,
+    "high": <integer MXN>,
+    "change_pct": <decimal — variación % total acumulada desde el precio actual>,
+    "trend": <"alza" | "estable" | "baja">
+  },
+  "years_3": {
+    "low": <integer MXN — acumulado a 3 años>,
+    "mid": <integer MXN>,
+    "high": <integer MXN>,
+    "change_pct": <decimal — variación % total acumulada>,
+    "trend": <"alza" | "estable" | "baja">
+  },
+  "years_5": {
+    "low": <integer MXN — acumulado a 5 años, rango amplio por incertidumbre>,
+    "mid": <integer MXN>,
+    "high": <integer MXN>,
+    "change_pct": <decimal — variación % total acumulada>,
+    "trend": <"alza" | "estable" | "baja">
+  },
+  "confidence": <integer 0-100 — confianza GENERAL de la proyección corto plazo>,
   "risk_factors": [<string — hasta 3 riesgos principales>],
   "catalysts": [<string — hasta 3 factores positivos>],
   "recommendation": <string — 2-3 oraciones con recomendación estratégica para el agente>,
