@@ -224,9 +224,9 @@ export default function PricingPage() {
                   >
                     {loading === plan.key
                       ? 'Redirigiendo…'
-                      : plan.priceId
-                        ? 'Activar plan'
-                        : isWelcome ? 'Entrar con Trial gratuito' : 'Empezar gratis'}
+                      : plan.key === 'trial'
+                        ? isWelcome ? 'Entrar con Trial gratuito' : 'Empezar gratis'
+                        : 'Comenzar ahora'}
                   </button>
                 )}
               </div>
