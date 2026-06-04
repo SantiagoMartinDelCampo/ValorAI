@@ -9,7 +9,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, cn } from '@/lib/utils';
 import { ArrowLeftRight } from 'lucide-react';
-import type { MatchResult } from '@/pages/api/matching';
+import type { MatchResult } from '@/lib/types';
 
 const SCORE_COLOR = (score: number) => {
   if (score >= 80) return 'text-green-deep bg-green-soft border-green-line';

@@ -14,26 +14,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
-
-export interface MatchResult {
-  lead_id: string;
-  lead_name: string;
-  lead_status: string;
-  lead_phone: string | null;
-  lead_email: string | null;
-  lead_budget_min: number | null;
-  lead_budget_max: number | null;
-  lead_property_type: string | null;
-  valuation_id: string;
-  valuation_address: string;
-  valuation_city: string;
-  valuation_property_type: string;
-  valuation_operation_type: string;
-  valuation_price: number;
-  valuation_confidence: number | null;
-  compatibility_score: number;
-  match_reasons: string[];
-}
+import type { MatchResult } from '@/lib/types';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== 'GET') {
