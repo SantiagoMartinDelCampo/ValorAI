@@ -13,7 +13,7 @@ import Button from '@/components/ui/Button';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
 import { getServiceClient } from '@/lib/supabase';
-import type { Valuation } from '@/lib/types';
+import type { Valuation, PredictiveData, PhotoAnalysis } from '@/lib/types';
 
 interface Props {
   valuation: Valuation;
@@ -80,6 +80,20 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [deleteValuationModal, setDeleteValuationModal] = useState(false);
   const [deletePhotoModal, setDeletePhotoModal] = useState<string | null>(null);
+
+  // Valuación predictiva
+  const [predicting, setPredicting] = useState(false);
+  const [predictError, setPredictError] = useState<string | null>(null);
+  const [predictiveData, setPredictiveData] = useState<PredictiveData | null>(
+    valuation.predictive_data ?? null
+  );
+
+  // Análisis por fotos
+  const [analyzingPhotos, setAnalyzingPhotos] = useState(false);
+  const [photoAnalysisError, setPhotoAnalysisError] = useState<string | null>(null);
+  const [photoAnalysis, setPhotoAnalysis] = useState<PhotoAnalysis | null>(
+    valuation.photo_analysis ?? null
+  );
 
   // Módulo 3 — Fotos y descripción
   const [uploading, setUploading] = useState(false);
@@ -167,6 +181,42 @@ Generado por ValorAI — valorai.mx`;
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
+  }
+
+  // ─── Valuación predictiva ──────────────────────────────────────────────────
+  async function handlePredict() {
+    setPredicting(true);
+    setPredictError(null);
+    try {
+      const res = await fetch(`/api/valuations/${valuation.id}/predict`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setPredictiveData(data.data);
+        setValuation(prev => ({ ...prev, predictive_data: data.data }));
+      } else {
+        setPredictError(data.error ?? 'Error al generar proyección');
+      }
+    } finally {
+      setPredicting(false);
+    }
+  }
+
+  // ─── Análisis por fotos ───────────────────────────────────────────────────
+  async function handleAnalyzePhotos() {
+    setAnalyzingPhotos(true);
+    setPhotoAnalysisError(null);
+    try {
+      const res = await fetch(`/api/valuations/${valuation.id}/analyze-photos`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        setPhotoAnalysis(data.data);
+        setValuation(prev => ({ ...prev, photo_analysis: data.data }));
+      } else {
+        setPhotoAnalysisError(data.error ?? 'Error al analizar fotos');
+      }
+    } finally {
+      setAnalyzingPhotos(false);
+    }
   }
 
   // ─── Copiar solo la descripción ─────────────────────────────────────────────
@@ -385,6 +435,41 @@ Generado por ValorAI — valorai.mx`;
           </div>
         )}
 
+        {/* ── Valuación predictiva ─────────────────────────────────────── */}
+        {isComplete && (
+          <div className="bg-card border border-line rounded-2xl p-6 mb-4">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-xs font-semibold text-muted uppercase tracking-widest">Proyección predictiva</p>
+                <p className="text-xs text-muted mt-0.5">Análisis de valor a 6 y 12 meses · Gemini 3.5</p>
+              </div>
+              <Button
+                onClick={handlePredict}
+                loading={predicting}
+                size="sm"
+                variant="outline"
+                disabled={predicting}
+              >
+                {predictiveData ? '↺ Regenerar' : '◈ Generar proyección'}
+              </Button>
+            </div>
+
+            {predictError && (
+              <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-3">{predictError}</p>
+            )}
+
+            {predictiveData ? (
+              <PredictivePanel data={predictiveData} basePrice={valuation.price_estimate!} isRenta={isRenta} />
+            ) : !predicting ? (
+              <div className="border border-dashed border-line rounded-xl p-6 text-center">
+                <p className="text-sm text-muted">
+                  Proyecta cómo evolucionará el valor de esta propiedad en los próximos 6 y 12 meses.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        )}
+
         {/* ── MÓDULO 3: Galería de fotos ─────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-4">
           <div className="flex items-center justify-between mb-4">
@@ -395,15 +480,28 @@ Generado por ValorAI — valorai.mx`;
               )}
             </div>
             {photos.length > 0 && (
-              <Button
-                onClick={handleDescribe}
-                loading={describing}
-                size="sm"
-                variant="outline"
-                disabled={describing}
-              >
-                {valuation.ai_description ? '↺ Regenerar descripción' : '✦ Generar descripción IA'}
-              </Button>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+                {isComplete && (
+                  <Button
+                    onClick={handleAnalyzePhotos}
+                    loading={analyzingPhotos}
+                    size="sm"
+                    variant="outline"
+                    disabled={analyzingPhotos}
+                  >
+                    {photoAnalysis ? '↺ Re-analizar precio' : '◈ Analizar precio con fotos'}
+                  </Button>
+                )}
+                <Button
+                  onClick={handleDescribe}
+                  loading={describing}
+                  size="sm"
+                  variant="outline"
+                  disabled={describing}
+                >
+                  {valuation.ai_description ? '↺ Regenerar descripción' : '✦ Generar descripción IA'}
+                </Button>
+              </div>
             )}
           </div>
 
@@ -486,6 +584,17 @@ Generado por ValorAI — valorai.mx`;
 
           {describeError && (
             <p className="text-xs text-red-600 mt-2 bg-red-50 rounded-lg px-3 py-2">{describeError}</p>
+          )}
+
+          {photoAnalysisError && (
+            <p className="text-xs text-red-600 mt-2 bg-red-50 rounded-lg px-3 py-2">{photoAnalysisError}</p>
+          )}
+
+          {/* Resultado del análisis de fotos */}
+          {photoAnalysis && (
+            <div className="mt-4 pt-4 border-t border-line">
+              <PhotoAnalysisPanel analysis={photoAnalysis} />
+            </div>
           )}
         </div>
 
@@ -622,6 +731,162 @@ function confidenceLabel(c: number | null): string {
   if (c >= 85) return 'Alta confianza';
   if (c >= 65) return 'Confianza media';
   return 'Datos limitados';
+}
+
+// ─── Panel de valuación predictiva ───────────────────────────────────────────
+function PredictivePanel({ data, basePrice, isRenta }: {
+  data: PredictiveData;
+  basePrice: number;
+  isRenta: boolean;
+}) {
+  const TREND_ICONS: Record<string, string> = { alza: '↗', estable: '→', baja: '↘' };
+
+  return (
+    <div className="space-y-4">
+      {/* Proyecciones */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {[
+          { label: '6 meses', month: data.months_6 },
+          { label: '12 meses', month: data.months_12 },
+        ].map(({ label, month }) => {
+          const isPositive = month.change_pct >= 0;
+          return (
+            <div key={label} className="bg-soft rounded-xl p-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs text-muted font-medium">{label}</p>
+                <span className={cn(
+                  'text-xs font-bold px-2 py-0.5 rounded-full',
+                  isPositive ? 'bg-green-soft text-green-deep' : 'bg-red-50 text-red-700'
+                )}>
+                  {isPositive ? '+' : ''}{month.change_pct.toFixed(1)}% {TREND_ICONS[month.trend]}
+                </span>
+              </div>
+              <p className="font-bold text-ink text-lg">
+                {formatMXN(month.mid)}
+                {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+              </p>
+              <p className="text-xs text-muted mt-1">
+                {formatMXN(month.low)} – {formatMXN(month.high)}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Confianza y recomendación */}
+      <div className="bg-soft rounded-xl p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted">Confianza de proyección:</span>
+          <span className="text-xs font-bold text-ink">{data.confidence}%</span>
+        </div>
+        <p className="text-sm text-ink leading-relaxed">{data.recommendation}</p>
+      </div>
+
+      {/* Riesgos y catalizadores */}
+      {(data.risk_factors?.length > 0 || data.catalysts?.length > 0) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {data.risk_factors?.length > 0 && (
+            <div className="bg-red-50 dark:bg-red-950/20 rounded-xl p-4 border border-red-100 dark:border-red-900/40">
+              <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2">Factores de riesgo</p>
+              <ul className="space-y-1">
+                {data.risk_factors.map(r => (
+                  <li key={r} className="text-xs text-red-700 dark:text-red-400 flex gap-1.5">
+                    <span className="flex-shrink-0">↘</span>{r}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {data.catalysts?.length > 0 && (
+            <div className="bg-green-soft rounded-xl p-4 border border-green-line">
+              <p className="text-xs font-semibold text-green-deep mb-2">Catalizadores</p>
+              <ul className="space-y-1">
+                {data.catalysts.map(c => (
+                  <li key={c} className="text-xs text-green-deep flex gap-1.5">
+                    <span className="flex-shrink-0">↗</span>{c}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+
+      <p className="text-xs text-muted">
+        Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en precio de {formatMXN(basePrice)}
+      </p>
+    </div>
+  );
+}
+
+// ─── Panel de análisis por fotos ──────────────────────────────────────────────
+function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
+  const adjustSign = a.adjustment_pct > 0 ? '+' : '';
+  const hasAdjustment = Math.abs(a.adjustment_pct) >= 0.5;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-xs font-semibold text-muted uppercase tracking-wide">Valuación visual</span>
+        <span className="text-xs text-green font-medium">◈ Gemini Vision</span>
+      </div>
+
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="bg-soft rounded-lg px-3 py-2">
+          <p className="text-xs text-muted">Condición real</p>
+          <p className="font-semibold text-ink capitalize">{a.condition_assessed}</p>
+        </div>
+        {hasAdjustment ? (
+          <div className={cn(
+            'rounded-lg px-3 py-2',
+            a.adjustment_pct > 0 ? 'bg-green-soft' : 'bg-red-50 dark:bg-red-950/20'
+          )}>
+            <p className="text-xs text-muted">Ajuste sugerido</p>
+            <p className={cn('font-bold', a.adjustment_pct > 0 ? 'text-green-deep' : 'text-red-700')}>
+              {adjustSign}{a.adjustment_pct.toFixed(1)}% → {formatMXN(a.price_adjusted)}
+            </p>
+          </div>
+        ) : (
+          <div className="bg-soft rounded-lg px-3 py-2">
+            <p className="text-xs text-muted">Precio validado</p>
+            <p className="font-semibold text-green-deep">{formatMXN(a.base_price)}</p>
+          </div>
+        )}
+        <div className="bg-soft rounded-lg px-3 py-2">
+          <p className="text-xs text-muted">Confianza</p>
+          <p className="font-semibold text-ink">{a.confidence}%</p>
+        </div>
+      </div>
+
+      <p className="text-xs text-ink leading-relaxed">{a.rationale}</p>
+
+      {a.observations?.length > 0 && (
+        <div>
+          <p className="text-xs text-green-deep font-medium mb-1">Aspectos positivos detectados</p>
+          <div className="flex flex-wrap gap-1.5">
+            {a.observations.map(o => (
+              <span key={o} className="text-xs bg-green-soft text-green-deep px-2 py-0.5 rounded-full">{o}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {a.concerns?.length > 0 && (
+        <div>
+          <p className="text-xs text-amber-700 font-medium mb-1">Observaciones</p>
+          <div className="flex flex-wrap gap-1.5">
+            {a.concerns.map(c => (
+              <span key={c} className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">{c}</span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <p className="text-xs text-muted">
+        Analizadas {a.photos_analyzed} foto{a.photos_analyzed !== 1 ? 's' : ''} · {new Date(a.analyzed_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+      </p>
+    </div>
+  );
 }
 
 // ─── SSR ──────────────────────────────────────────────────────────────────────

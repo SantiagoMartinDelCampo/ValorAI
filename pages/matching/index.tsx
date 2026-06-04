@@ -1,31 +1,248 @@
+/**
+ * /matching — Matching inteligente de leads con valuaciones
+ */
+import { useState, useEffect } from 'react';
 import { GetServerSideProps } from 'next';
 import { getSession } from 'next-auth/react';
+import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
+import Skeleton from '@/components/ui/Skeleton';
+import { formatMXN, cn } from '@/lib/utils';
 import { ArrowLeftRight } from 'lucide-react';
+import type { MatchResult } from '@/pages/api/matching';
+
+const SCORE_COLOR = (score: number) => {
+  if (score >= 80) return 'text-green-deep bg-green-soft border-green-line';
+  if (score >= 60) return 'text-blue-700 bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900';
+  if (score >= 40) return 'text-amber-700 bg-amber-50 border-amber-200';
+  return 'text-muted bg-soft border-line';
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  nuevo: 'Nuevo', contactado: 'Contactado', visita: 'Visita',
+  oferta: 'Oferta', cerrado: 'Cerrado', perdido: 'Perdido',
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  casa: 'Casa', depto: 'Depto', local: 'Local', terreno: 'Terreno', oficina: 'Oficina',
+};
 
 export default function MatchingPage() {
+  const [matches, setMatches] = useState<MatchResult[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [meta, setMeta] = useState<{ leads_count: number; valuations_count: number; matches_count: number; has_data: boolean } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { fetchMatches(); }, []);
+
+  async function fetchMatches() {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/matching');
+      const json = await res.json();
+      if (json.ok) {
+        setMatches(json.data ?? []);
+        setMeta(json.meta ?? null);
+      } else {
+        setError(json.error ?? 'Error al cargar matches');
+      }
+    } catch {
+      setError('Error de red');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const noLeads      = meta && meta.leads_count === 0;
+  const noValuations = meta && meta.valuations_count === 0;
+  const hasData      = meta?.has_data;
+
   return (
     <AppLayout title="Matching IA">
       <div className="max-w-5xl mx-auto">
 
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-ink tracking-tight">Matching inteligente</h2>
-          <p className="text-muted text-sm mt-1">La IA cruza tus leads con tu inventario y detecta los pares perfectos.</p>
-        </div>
-
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-green-soft flex items-center justify-center mb-5">
-            <ArrowLeftRight className="w-7 h-7 text-green-deep" />
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">Matching inteligente</h2>
+            <p className="text-muted text-sm mt-1">
+              {loading ? (
+                <Skeleton className="h-3 w-48 inline-block" />
+              ) : meta?.has_data ? (
+                `${meta.matches_count} compatibilidades encontradas entre ${meta.leads_count} leads y ${meta.valuations_count} valuaciones`
+              ) : (
+                'La IA cruza tus leads con tu inventario y detecta los pares perfectos.'
+              )}
+            </p>
           </div>
-          <h3 className="text-lg font-semibold text-ink mb-2">Sin matches todavía</h3>
-          <p className="text-muted text-sm max-w-sm leading-relaxed">
-            Agrega leads a tu CRM y registra valuaciones en el sistema.
-            Una vez que tengas ambos, la IA los cruzará automáticamente y te mostrará los pares con mayor compatibilidad.
-          </p>
+          {!loading && hasData && (
+            <button
+              onClick={fetchMatches}
+              className="text-sm text-muted hover:text-ink transition-colors"
+            >
+              ↺ Actualizar
+            </button>
+          )}
         </div>
 
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            {[0, 1, 2, 3].map(i => (
+              <MatchSkeleton key={i} />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center">
+            <p className="text-red-600 text-sm">{error}</p>
+            <button onClick={fetchMatches} className="mt-3 text-sm text-red-600 hover:underline">
+              Reintentar
+            </button>
+          </div>
+        ) : noLeads ? (
+          <EmptyState
+            icon="👥"
+            title="No tienes leads aún"
+            description="Agrega leads a tu CRM primero. Una vez que tengas contactos registrados, la IA los cruzará con tus propiedades."
+            href="/crm"
+            cta="Ir al CRM"
+          />
+        ) : noValuations ? (
+          <EmptyState
+            icon="🏠"
+            title="No tienes valuaciones completadas"
+            description="Registra y valúa propiedades primero. La IA necesita tener un inventario de propiedades para cruzar con tus leads."
+            href="/valuations/new"
+            cta="Nueva valuación"
+          />
+        ) : matches.length === 0 ? (
+          <div className="bg-card border border-line rounded-2xl p-12 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-green-soft flex items-center justify-center mx-auto mb-5">
+              <ArrowLeftRight className="w-7 h-7 text-green-deep" />
+            </div>
+            <h3 className="text-lg font-semibold text-ink mb-2">Sin matches compatibles</h3>
+            <p className="text-muted text-sm max-w-sm mx-auto leading-relaxed">
+              Tienes {meta?.leads_count} lead{meta?.leads_count !== 1 ? 's' : ''} y {meta?.valuations_count} valuacion{meta?.valuations_count !== 1 ? 'es' : ''}, pero los presupuestos y tipos de propiedad no coinciden suficientemente.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {matches.map((m, i) => (
+              <MatchCard key={`${m.lead_id}-${m.valuation_id}`} match={m} rank={i + 1} />
+            ))}
+          </div>
+        )}
       </div>
     </AppLayout>
+  );
+}
+
+// ─── Match card ───────────────────────────────────────────────────────────────
+function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
+  const isRenta = m.valuation_operation_type === 'renta';
+
+  return (
+    <div className="bg-card border border-line rounded-2xl p-5 hover:border-green/30 transition-all">
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        {/* Score + Rank */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold text-muted w-5 text-center">#{rank}</span>
+          <span className={cn(
+            'text-sm font-bold px-3 py-1 rounded-full border',
+            SCORE_COLOR(m.compatibility_score)
+          )}>
+            {m.compatibility_score}% compatible
+          </span>
+        </div>
+
+        {/* Razones del match */}
+        <div className="flex flex-wrap gap-1.5">
+          {m.match_reasons.map(r => (
+            <span key={r} className="text-xs text-muted bg-soft px-2 py-0.5 rounded-full border border-line">
+              {r}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+        {/* Lead */}
+        <Link
+          href={`/crm`}
+          className="bg-soft rounded-xl p-4 hover:bg-green-soft/50 transition-colors group"
+        >
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Lead</p>
+          <p className="font-semibold text-ink group-hover:text-green-deep transition-colors">{m.lead_name}</p>
+          <p className="text-xs text-muted mt-0.5">{STATUS_LABELS[m.lead_status] ?? m.lead_status}</p>
+          {(m.lead_budget_min || m.lead_budget_max) && (
+            <p className="text-xs text-muted mt-1">
+              Presupuesto: {m.lead_budget_min ? formatMXN(m.lead_budget_min) : '—'} – {m.lead_budget_max ? formatMXN(m.lead_budget_max) : '—'}
+            </p>
+          )}
+          {m.lead_property_type && (
+            <p className="text-xs text-muted mt-0.5">Busca: {TYPE_LABELS[m.lead_property_type] ?? m.lead_property_type}</p>
+          )}
+          {m.lead_phone && (
+            <p className="text-xs text-green-deep mt-1 font-medium">{m.lead_phone}</p>
+          )}
+        </Link>
+
+        {/* Valuación */}
+        <Link
+          href={`/valuations/${m.valuation_id}`}
+          className="bg-soft rounded-xl p-4 hover:bg-green-soft/50 transition-colors group"
+        >
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
+            Propiedad · {isRenta ? 'Renta' : 'Venta'}
+          </p>
+          <p className="font-semibold text-ink group-hover:text-green-deep transition-colors truncate">
+            {TYPE_LABELS[m.valuation_property_type] ?? m.valuation_property_type} en {m.valuation_city}
+          </p>
+          <p className="text-xs text-muted mt-0.5 truncate">{m.valuation_address}</p>
+          <p className="text-sm font-bold text-ink mt-2">
+            {formatMXN(m.valuation_price)}
+            {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+          </p>
+          {m.valuation_confidence && (
+            <p className="text-xs text-muted mt-0.5">{m.valuation_confidence}% confianza</p>
+          )}
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// ─── Empty state ──────────────────────────────────────────────────────────────
+function EmptyState({ icon, title, description, href, cta }: {
+  icon: string; title: string; description: string; href: string; cta: string;
+}) {
+  return (
+    <div className="bg-card border border-line rounded-2xl p-16 text-center">
+      <div className="text-4xl mb-4">{icon}</div>
+      <h3 className="text-lg font-semibold text-ink mb-2">{title}</h3>
+      <p className="text-muted text-sm mb-6 max-w-sm mx-auto leading-relaxed">{description}</p>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-green-deep transition-colors"
+      >
+        {cta}
+      </Link>
+    </div>
+  );
+}
+
+// ─── Skeleton ─────────────────────────────────────────────────────────────────
+function MatchSkeleton() {
+  return (
+    <div className="bg-card border border-line rounded-2xl p-5">
+      <div className="flex items-center gap-3 mb-4">
+        <Skeleton className="h-7 w-28 rounded-full" />
+        <Skeleton className="h-5 w-40 rounded-full" />
+      </div>
+      <div className="grid grid-cols-2 gap-4">
+        <Skeleton className="h-28 rounded-xl" />
+        <Skeleton className="h-28 rounded-xl" />
+      </div>
+    </div>
   );
 }
 

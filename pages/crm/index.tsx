@@ -85,6 +85,8 @@ export default function CRMPage() {
   const [formErrors, setFormErrors] = useState<Partial<Record<keyof LeadFormState, string>>>({});
   const [saving, setSaving]         = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [scoring, setScoring]       = useState(false);
+  const [scoreResult, setScoreResult] = useState<{ label: string; reasoning: string; actions: string[] } | null>(null);
 
   // DnD state
   const dragId = useRef<string | null>(null);
@@ -130,6 +132,7 @@ export default function CRMPage() {
     });
     setFormErrors({});
     setDeleteConfirm(false);
+    setScoreResult(null);
     setModalOpen(true);
   }
 
@@ -203,6 +206,24 @@ export default function CRMPage() {
     await fetch(`/api/leads/${id}`, { method: 'DELETE' });
     setLeads(prev => prev.filter(l => l.id !== id));
     closeModal();
+  }
+
+  // ── AI Score ────────────────────────────────────────────────────────────────
+  async function handleAiScore() {
+    if (!editLead) return;
+    setScoring(true);
+    setScoreResult(null);
+    try {
+      const res = await fetch(`/api/leads/${editLead.id}/score`, { method: 'POST' });
+      const json = await res.json();
+      if (res.ok) {
+        setField('score', String(json.score));
+        setScoreResult({ label: json.label, reasoning: json.reasoning, actions: json.actions ?? [] });
+        setLeads(prev => prev.map(l => l.id === editLead.id ? { ...l, score: json.score } : l));
+      }
+    } finally {
+      setScoring(false);
+    }
   }
 
   // ── Drag & Drop ─────────────────────────────────────────────────────────────
@@ -333,12 +354,15 @@ export default function CRMPage() {
           isEdit={!!editLead}
           deleteConfirm={deleteConfirm}
           editLeadId={editLead?.id ?? null}
+          scoring={scoring}
+          scoreResult={scoreResult}
           setField={setField}
           onSave={handleSave}
           onClose={closeModal}
           onDeleteRequest={() => setDeleteConfirm(true)}
           onDeleteConfirm={() => editLead && handleDelete(editLead.id)}
           onDeleteCancel={() => setDeleteConfirm(false)}
+          onAiScore={handleAiScore}
         />
       )}
     </AppLayout>
@@ -475,8 +499,9 @@ function LeadCard({
 // ─── LeadModal ────────────────────────────────────────────────────────────────
 function LeadModal({
   form, errors, saving, isEdit, deleteConfirm, editLeadId,
+  scoring, scoreResult,
   setField, onSave, onClose,
-  onDeleteRequest, onDeleteConfirm, onDeleteCancel,
+  onDeleteRequest, onDeleteConfirm, onDeleteCancel, onAiScore,
 }: {
   form: LeadFormState;
   errors: Partial<Record<keyof LeadFormState, string>>;
@@ -484,12 +509,15 @@ function LeadModal({
   isEdit: boolean;
   deleteConfirm: boolean;
   editLeadId: string | null;
+  scoring: boolean;
+  scoreResult: { label: string; reasoning: string; actions: string[] } | null;
   setField: (k: keyof LeadFormState, v: string) => void;
   onSave: (e: FormEvent) => void;
   onClose: () => void;
   onDeleteRequest: () => void;
   onDeleteConfirm: () => void;
   onDeleteCancel: () => void;
+  onAiScore: () => void;
 }) {
   return (
     <div
@@ -606,9 +634,25 @@ function LeadModal({
 
           {/* Lead score */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-ink">
-              Lead score: <span className="text-green font-bold">{form.score}</span>/100
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-ink">
+                Lead score: <span className="text-green font-bold">{form.score}</span>/100
+              </label>
+              {isEdit && (
+                <button
+                  type="button"
+                  onClick={onAiScore}
+                  disabled={scoring}
+                  className="text-xs text-green hover:text-green-deep font-medium transition-colors disabled:opacity-50 flex items-center gap-1"
+                >
+                  {scoring ? (
+                    <><span className="animate-spin inline-block">◌</span> Analizando…</>
+                  ) : (
+                    '◈ Score con IA'
+                  )}
+                </button>
+              )}
+            </div>
             <input
               type="range"
               min="0"
@@ -618,6 +662,32 @@ function LeadModal({
               onChange={e => setField('score', e.target.value)}
               className="w-full accent-green"
             />
+            {scoreResult && (
+              <div className="bg-green-soft rounded-xl p-3 space-y-2 mt-1">
+                <div className="flex items-center gap-2">
+                  <span className={cn(
+                    'text-xs font-bold px-2 py-0.5 rounded-full border',
+                    Number(form.score) >= 70
+                      ? 'bg-green-soft text-green-deep border-green-line'
+                      : Number(form.score) >= 40
+                      ? 'bg-amber-50 text-amber-700 border-amber-200'
+                      : 'bg-soft text-muted border-line'
+                  )}>
+                    {scoreResult.label}
+                  </span>
+                </div>
+                <p className="text-xs text-ink leading-relaxed">{scoreResult.reasoning}</p>
+                {scoreResult.actions.length > 0 && (
+                  <ul className="space-y-1">
+                    {scoreResult.actions.map(a => (
+                      <li key={a} className="text-xs text-green-deep flex gap-1.5">
+                        <span>→</span>{a}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Notas */}

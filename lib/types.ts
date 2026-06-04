@@ -28,6 +28,40 @@ export interface User {
   created_at: string;
 }
 
+export interface PredictiveMonth {
+  low: number;
+  mid: number;
+  high: number;
+  change_pct: number;
+  trend: MarketTrend;
+}
+
+export interface PredictiveData {
+  generated_at: string;
+  base_price: number;
+  confidence: number;
+  months_6: PredictiveMonth;
+  months_12: PredictiveMonth;
+  risk_factors: string[];
+  catalysts: string[];
+  recommendation: string;
+  rationale: string;
+}
+
+export interface PhotoAnalysis {
+  analyzed_at: string;
+  base_price: number;
+  photos_analyzed: number;
+  condition_assessed: PropertyCondition;
+  condition_matches_reported: boolean;
+  adjustment_pct: number;
+  price_adjusted: number;
+  confidence: number;
+  observations: string[];
+  concerns: string[];
+  rationale: string;
+}
+
 export interface Valuation {
   id: string;
   user_id: string;
@@ -55,6 +89,8 @@ export interface Valuation {
   notes: string | null;
   ai_description: string | null;
   photos: string[];                // URLs públicas de Supabase Storage
+  predictive_data: PredictiveData | null;
+  photo_analysis: PhotoAnalysis | null;
   created_at: string;
   updated_at: string;
 }
