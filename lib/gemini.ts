@@ -75,55 +75,49 @@ export function getTextModel() {
   });
 }
 
-// ─── Modelos Gemini 3.5 Flash (razonamiento complejo) ────────────────────────
+// ─── Modelos de razonamiento complejo ────────────────────────────────────────
+// Durante pruebas usan gemini-2.5-flash.
+// Cambiar a 'gemini-3.5-flash' en producción cuando esté disponible en el plan.
 
 /**
- * Valuación predictiva 6/12 meses — activa thinking para análisis de tendencias.
- * Budget de 4,000 tokens de thinking: suficiente para razonamiento de mercado.
+ * Valuación predictiva 6/12 meses.
  */
 export function getPredictiveModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-2.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.3,
       maxOutputTokens: 2048,
       responseMimeType: 'application/json',
-      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
-      thinkingConfig: { thinkingBudget: 4000 },
     },
   });
 }
 
 /**
- * Contenido de reporte PDF profesional — prosa estructurada de alta calidad.
- * Mayor temperatura para narrativa más rica.
+ * Contenido de reporte PDF profesional.
  */
 export function getReportModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-2.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 3000,
-      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
-      thinkingConfig: { thinkingBudget: 2000 },
     },
   });
 }
 
 /**
- * Asistente de negociación — lógica táctica, análisis de leverage, scripts.
+ * Asistente de negociación.
  */
 export function getNegotiationModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash',
+    model: 'gemini-2.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.5,
       maxOutputTokens: 1500,
-      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
-      thinkingConfig: { thinkingBudget: 3000 },
     },
   });
 }
