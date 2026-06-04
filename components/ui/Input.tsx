@@ -23,6 +23,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             'placeholder:text-muted',
             'outline-none transition-colors duration-150',
             'focus:border-green focus:ring-2 focus:ring-green/20',
+            '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
             error
               ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-200'
               : 'border-line bg-card hover:border-muted',
