@@ -11,6 +11,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Skeleton from '@/components/ui/Skeleton';
+import AIRationale from '@/components/ui/AIRationale';
 import { cn } from '@/lib/utils';
 import type { Lead, LeadStatus, PropertyType } from '@/lib/types';
 import Link from 'next/link';
@@ -676,7 +677,6 @@ function LeadModal({
                     {scoreResult.label}
                   </span>
                 </div>
-                <p className="text-xs text-ink leading-relaxed">{scoreResult.reasoning}</p>
                 {scoreResult.actions.length > 0 && (
                   <ul className="space-y-1">
                     {scoreResult.actions.map(a => (
@@ -685,6 +685,9 @@ function LeadModal({
                       </li>
                     ))}
                   </ul>
+                )}
+                {scoreResult.reasoning && (
+                  <AIRationale text={scoreResult.reasoning} label="Ver razonamiento del score" />
                 )}
               </div>
             )}

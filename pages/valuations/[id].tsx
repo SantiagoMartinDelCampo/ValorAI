@@ -14,6 +14,7 @@ import { formatMXN, formatDate, cn } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
 import { getServiceClient } from '@/lib/supabase';
 import type { Valuation, PredictiveData, PhotoAnalysis } from '@/lib/types';
+import AIRationale from '@/components/ui/AIRationale';
 
 interface Props {
   valuation: Valuation;
@@ -812,7 +813,9 @@ function PredictivePanel({ data, basePrice, isRenta }: {
         </div>
       )}
 
-      <p className="text-xs text-muted">
+      {data.rationale && <AIRationale text={data.rationale} label="Ver metodología y supuestos" />}
+
+      <p className="text-xs text-muted mt-3">
         Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en precio de {formatMXN(basePrice)}
       </p>
     </div>
@@ -858,8 +861,6 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
         </div>
       </div>
 
-      <p className="text-xs text-ink leading-relaxed">{a.rationale}</p>
-
       {a.observations?.length > 0 && (
         <div>
           <p className="text-xs text-green-deep font-medium mb-1">Aspectos positivos detectados</p>
@@ -882,7 +883,9 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
         </div>
       )}
 
-      <p className="text-xs text-muted">
+      {a.rationale && <AIRationale text={a.rationale} label="Ver análisis detallado" />}
+
+      <p className="text-xs text-muted mt-3">
         Analizadas {a.photos_analyzed} foto{a.photos_analyzed !== 1 ? 's' : ''} · {new Date(a.analyzed_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
       </p>
     </div>
