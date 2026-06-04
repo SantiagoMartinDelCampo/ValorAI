@@ -790,7 +790,7 @@ function Pricing() {
       price: annual ? '$1,199' : '$1,499',
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para equipos y agencias inmobiliarias.',
-      features: [{ t: '80 valuaciones / mes', on: true }, { t: '60 descripciones con fotos', on: true }, { t: 'Hasta 5 usuarios incluidos', on: true }, { t: 'WhatsApp 24/7 + bot de leads', on: true }, { t: 'Soporte dedicado', on: true }, { t: 'Reportes avanzados + BI', on: true }],
+      features: [{ t: '80 valuaciones / mes', on: true }, { t: '60 descripciones con fotos', on: true }, { t: 'Hasta 5 usuarios incluidos', on: true }, { t: 'WhatsApp 24/7 + bot de leads', on: true }, { t: 'Asistente de negociación IA', on: true }, { t: 'Soporte dedicado + onboarding', on: true }],
       cta: { text: 'Agendar demo', kind: 'outline', plan: 'agencia' },
       highlight: false,
     },
@@ -872,9 +872,9 @@ function PricingTable() {
     { group: 'Valuaciones', items: [
       { label: 'Valuaciones de venta / mes', values: ['3 total', '10', '25', '80'] },
       { label: 'Valuaciones de renta / mes', values: [DASH, '10', '25', '80'] },
-      { label: 'Valuación predictiva (6/12 meses)', values: [DASH, DASH, CHECK, CHECK] },
-      { label: 'Valuación por foto con IA', values: [DASH, DASH, CHECK, CHECK] },
-      { label: 'Reporte PDF para el cliente', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Valuación predictiva (6/12 meses)', values: [DASH, '5/mes', CHECK, CHECK] },
+      { label: 'Valuación por foto con IA', values: [DASH, CHECK, CHECK, CHECK] },
+      { label: 'Reporte PDF para el cliente', values: [DASH, '5/mes', CHECK, CHECK] },
     ]},
     { group: 'CRM y Leads', items: [
       { label: 'CRM de leads', values: [DASH, '30 leads', 'Ilimitado', 'Ilimitado'] },
@@ -893,7 +893,6 @@ function PricingTable() {
     ]},
     { group: 'Funciones Premium', items: [
       { label: 'Asistente de negociación con datos', values: [DASH, DASH, DASH, CHECK] },
-      { label: 'Tour virtual con narración IA', values: [DASH, DASH, DASH, CHECK] },
       { label: 'Usuarios del equipo', values: ['1', '1', '1', 'Hasta 5'] },
       { label: 'Reportes avanzados + BI', values: [DASH, DASH, DASH, CHECK] },
     ]},
@@ -1406,12 +1405,7 @@ function PowerFeatures() {
       desc: 'Sube escrituras, prediales o contratos y la IA extrae automáticamente superficies, linderos, valor catastral y adeudos. Cero captura manual.',
       plan: 'Plan Pro',
     },
-    {
-      icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>,
-      title: 'Tour virtual con narración IA',
-      desc: 'Las fotos de la propiedad se convierten en un recorrido narrado compartible por WhatsApp como video o link interactivo. Impacta desde el primer mensaje.',
-      plan: 'Plan Agencia',
-    },
+
     {
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>,
       title: 'Detección de oportunidades',

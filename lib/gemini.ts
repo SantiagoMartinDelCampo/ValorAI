@@ -1,14 +1,15 @@
 /**
  * lib/gemini.ts
  *
- * Cliente singleton de Google Gemini 2.5 Flash para ValorAI.
- * Centraliza la configuración del modelo y los safety settings.
+ * Arquitectura híbrida de modelos Gemini para ValorAI:
  *
- * Modelo elegido: gemini-2.5-flash
- * - Soporta Vision (análisis de imágenes)
- * - $0.30 input / $2.50 output por millón de tokens
- * - Latencia baja (~1-2s para respuestas de valuación)
- * - Soporta JSON mode nativo (structured output)
+ * gemini-2.5-flash  →  valuaciones base, descripciones, posts, follow-ups,
+ *                       OCR, bot WhatsApp, lead scoring, matching, análisis de mercado
+ *                       $0.30 input / $2.50 output por millón de tokens
+ *
+ * gemini-3.5-flash  →  valuación predictiva, contenido de reporte PDF,
+ *                       asistente de negociación (razonamiento complejo)
+ *                       $1.50 input / $9.00 output por millón de tokens
  */
 import { GoogleGenerativeAI, HarmCategory, HarmBlockThreshold } from '@google/generative-ai';
 
@@ -26,25 +27,27 @@ const SAFETY_SETTINGS = [
   { category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT, threshold: HarmBlockThreshold.BLOCK_ONLY_HIGH },
 ];
 
+// ─── Modelos Gemini 2.5 Flash (commodity tasks) ───────────────────────────────
+
 /**
- * Modelo para valuaciones (texto → JSON estructurado).
- * Usa responseSchema para garantizar JSON válido sin parsing frágil.
+ * Valuaciones base venta/renta — texto → JSON estructurado.
+ * thinking deshabilitado para latencia baja y costo mínimo.
  */
 export function getValuationModel() {
   return genAI.getGenerativeModel({
     model: 'gemini-2.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
-      temperature: 0.2,        // baja temperatura = respuestas más consistentes para precios
+      temperature: 0.2,
       maxOutputTokens: 1024,
-      responseMimeType: 'application/json', // JSON mode nativo — no necesitamos parsear texto
+      responseMimeType: 'application/json',
     },
   });
 }
 
 /**
- * Modelo para descripciones con Vision (imágenes + texto → descripción narrativa).
- * Temperatura más alta para texto más natural y variado.
+ * Vision 2.5 Flash para valuación por foto y OCR de documentos.
+ * Temperatura más alta para narrativa de descripción.
  */
 export function getVisionModel() {
   return genAI.getGenerativeModel({
@@ -53,6 +56,74 @@ export function getVisionModel() {
     generationConfig: {
       temperature: 0.7,
       maxOutputTokens: 1024,
+    },
+  });
+}
+
+/**
+ * Generación de texto: descripciones, posts, follow-ups, lead scoring, matching.
+ * thinking deshabilitado — no requieren razonamiento profundo.
+ */
+export function getTextModel() {
+  return genAI.getGenerativeModel({
+    model: 'gemini-2.5-flash',
+    safetySettings: SAFETY_SETTINGS,
+    generationConfig: {
+      temperature: 0.7,
+      maxOutputTokens: 1024,
+    },
+  });
+}
+
+// ─── Modelos Gemini 3.5 Flash (razonamiento complejo) ────────────────────────
+
+/**
+ * Valuación predictiva 6/12 meses — activa thinking para análisis de tendencias.
+ * Budget de 4,000 tokens de thinking: suficiente para razonamiento de mercado.
+ */
+export function getPredictiveModel() {
+  return genAI.getGenerativeModel({
+    model: 'gemini-3.5-flash',
+    safetySettings: SAFETY_SETTINGS,
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: 2048,
+      responseMimeType: 'application/json',
+      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 4000 },
+    },
+  });
+}
+
+/**
+ * Contenido de reporte PDF profesional — prosa estructurada de alta calidad.
+ * Mayor temperatura para narrativa más rica.
+ */
+export function getReportModel() {
+  return genAI.getGenerativeModel({
+    model: 'gemini-3.5-flash',
+    safetySettings: SAFETY_SETTINGS,
+    generationConfig: {
+      temperature: 0.4,
+      maxOutputTokens: 3000,
+      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 2000 },
+    },
+  });
+}
+
+/**
+ * Asistente de negociación — lógica táctica, análisis de leverage, scripts.
+ */
+export function getNegotiationModel() {
+  return genAI.getGenerativeModel({
+    model: 'gemini-3.5-flash',
+    safetySettings: SAFETY_SETTINGS,
+    generationConfig: {
+      temperature: 0.5,
+      maxOutputTokens: 1500,
+      // @ts-expect-error thinkingConfig está disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 3000 },
     },
   });
 }

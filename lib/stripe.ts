@@ -74,10 +74,12 @@ export const PLANS: PlanConfig[] = [
     descriptions: 8,
     leads: 30,
     features: [
-      '10 valuaciones/mes con IA',
+      '10 valuaciones venta + renta/mes',
+      '5 valuaciones predictivas (6/12 meses)',
+      'Valuación por foto con IA',
+      '5 reportes PDF profesionales/mes',
       '8 descripciones automáticas/mes',
-      'CRM hasta 30 leads',
-      'Soporte por email',
+      'CRM hasta 30 leads + lead scoring',
     ],
   },
   {
@@ -91,9 +93,10 @@ export const PLANS: PlanConfig[] = [
     highlight: true,
     features: [
       '25 valuaciones/mes con IA',
+      'Valuaciones predictivas ilimitadas',
       '20 descripciones automáticas/mes',
-      'Leads ilimitados en CRM',
-      'Google Places Autocomplete',
+      'Leads ilimitados + WhatsApp automático',
+      'Análisis de mercado por zona',
       'Soporte prioritario',
     ],
   },
@@ -110,7 +113,8 @@ export const PLANS: PlanConfig[] = [
       '60 descripciones automáticas/mes',
       'Leads ilimitados en CRM',
       'Hasta 5 usuarios del equipo',
-      'Soporte prioritario + onboarding',
+      'Asistente de negociación IA',
+      'Soporte dedicado + onboarding',
     ],
   },
 ];

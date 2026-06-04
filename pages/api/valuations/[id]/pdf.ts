@@ -7,6 +7,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
+import { checkAndIncrementUsage } from '@/lib/usage';
 import { renderToBuffer } from '@react-pdf/renderer';
 import React from 'react';
 import {
@@ -647,6 +648,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const { id } = req.query as { id: string };
   if (!id) return res.status(400).json({ error: 'ID requerido' });
+
+  // Verificar límite de reportes PDF del plan
+  const usageCheck = await checkAndIncrementUsage(session.user.id, 'pdf_reports');
+  if (!usageCheck.allowed) {
+    return res.status(429).json({
+      error: 'Límite de reportes PDF alcanzado',
+      limit: usageCheck.limit,
+      plan: usageCheck.plan,
+      resetAt: usageCheck.resetAt,
+    });
+  }
 
   try {
     const db = getServiceClient();

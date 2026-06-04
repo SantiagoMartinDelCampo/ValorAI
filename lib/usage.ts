@@ -14,30 +14,38 @@ import { getServiceClient } from './supabase';
 // ─── Configuración de planes ──────────────────────────────────────────────────
 export const PLAN_LIMITS = {
   trial: {
-    valuations: 3,       // total durante 14 días (no mensual)
+    valuations: 3,                  // total durante 14 días (no mensual)
     descriptions: 3,
     leads: 10,
+    predictive_valuations: 0,       // no disponible en trial
+    pdf_reports: 1,                 // 1 para mostrar el aha moment
     trial_days: 14,
   },
   starter: {
-    valuations: 10,      // por mes
+    valuations: 10,                 // por mes
     descriptions: 8,
     leads: 30,
+    predictive_valuations: 5,       // por mes
+    pdf_reports: 5,                 // por mes
   },
   pro: {
     valuations: 25,
     descriptions: 20,
     leads: Infinity,
+    predictive_valuations: Infinity,
+    pdf_reports: Infinity,
   },
   agencia: {
     valuations: 80,
     descriptions: 60,
     leads: Infinity,
+    predictive_valuations: Infinity,
+    pdf_reports: Infinity,
   },
 } as const;
 
 export type PlanKey = keyof typeof PLAN_LIMITS;
-export type UsageType = 'valuations' | 'descriptions';
+export type UsageType = 'valuations' | 'descriptions' | 'predictive_valuations' | 'pdf_reports';
 
 // ─── Resultado de la verificación ────────────────────────────────────────────
 export interface UsageCheckResult {
@@ -65,7 +73,7 @@ export async function checkAndIncrementUsage(
   // 1. Obtener datos actuales del usuario
   const { data: user, error: fetchErr } = await db
     .from('users')
-    .select('plan, valuations_used, descriptions_used, usage_reset_at, created_at, email_verified')
+    .select('plan, valuations_used, descriptions_used, predictive_valuations_used, pdf_reports_used, usage_reset_at, created_at, email_verified')
     .eq('id', userId)
     .single();
 
@@ -104,15 +112,17 @@ export async function checkAndIncrementUsage(
         .update({
           valuations_used: 0,
           descriptions_used: 0,
+          predictive_valuations_used: 0,
+          pdf_reports_used: 0,
           usage_reset_at: now.toISOString(),
         })
         .eq('id', userId);
       currentUsed = 0;
     } else {
-      currentUsed = type === 'valuations' ? (user.valuations_used ?? 0) : (user.descriptions_used ?? 0);
+      currentUsed = resolveUsed(type, user);
     }
   } else {
-    currentUsed = type === 'valuations' ? (user.valuations_used ?? 0) : (user.descriptions_used ?? 0);
+    currentUsed = resolveUsed(type, user);
   }
 
   // 5. Verificar límite
@@ -127,7 +137,7 @@ export async function checkAndIncrementUsage(
   }
 
   // 6. Incremento atómico — UPDATE con WHERE para evitar race conditions
-  const field = type === 'valuations' ? 'valuations_used' : 'descriptions_used';
+  const field = resolveField(type);
   const { data: updated, error: updateErr } = await db
     .from('users')
     .update({ [field]: currentUsed + 1 })
@@ -192,8 +202,34 @@ export async function getCurrentUsage(userId: string): Promise<{
   };
 }
 
-// ─── Helper: próxima fecha de reset (1° del siguiente mes) ───────────────────
+// ─── Helpers internos ────────────────────────────────────────────────────────
+
 function getNextResetDate(now: Date): string {
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   return next.toISOString();
+}
+
+type UserRow = {
+  valuations_used: number | null;
+  descriptions_used: number | null;
+  predictive_valuations_used: number | null;
+  pdf_reports_used: number | null;
+};
+
+function resolveUsed(type: UsageType, user: UserRow): number {
+  switch (type) {
+    case 'valuations':            return user.valuations_used ?? 0;
+    case 'descriptions':          return user.descriptions_used ?? 0;
+    case 'predictive_valuations': return user.predictive_valuations_used ?? 0;
+    case 'pdf_reports':           return user.pdf_reports_used ?? 0;
+  }
+}
+
+function resolveField(type: UsageType): string {
+  switch (type) {
+    case 'valuations':            return 'valuations_used';
+    case 'descriptions':          return 'descriptions_used';
+    case 'predictive_valuations': return 'predictive_valuations_used';
+    case 'pdf_reports':           return 'pdf_reports_used';
+  }
 }
