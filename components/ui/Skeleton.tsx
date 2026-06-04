@@ -6,6 +6,6 @@ interface SkeletonProps {
 
 export default function Skeleton({ className }: SkeletonProps) {
   return (
-    <div className={cn('animate-pulse rounded-lg bg-line', className)} />
+    <span className={cn('block animate-pulse rounded-lg bg-line', className)} />
   );
 }
