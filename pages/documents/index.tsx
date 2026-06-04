@@ -19,66 +19,21 @@ interface ProcessedDoc {
   fields: ExtractedField[];
 }
 
-const MOCK_DOCS: ProcessedDoc[] = [
-  {
-    id: 'd1',
-    name: 'Escritura_Tonala_120.pdf',
-    type: 'Escritura pública',
-    date: '2026-05-28',
-    status: 'procesado',
-    fields: [
-      { label: 'Superficie total', value: '145.00 m²', confidence: 'alta' },
-      { label: 'Superficie construida', value: '132.50 m²', confidence: 'alta' },
-      { label: 'Valor catastral', value: '$2,450,000 MXN', confidence: 'alta' },
-      { label: 'Folio real', value: 'CDMX-2019-0045821', confidence: 'alta' },
-      { label: 'Régimen', value: 'Condominio horizontal', confidence: 'media' },
-      { label: 'Lindero norte', value: '14.20 m colinda con Av. Tonalá', confidence: 'alta' },
-      { label: 'Lindero sur', value: '14.20 m colinda con propiedad privada', confidence: 'alta' },
-      { label: 'Adeudo predial', value: 'Sin adeudo', confidence: 'alta' },
-      { label: 'Notaría', value: 'Notaría 112, CDMX', confidence: 'media' },
-      { label: 'Fecha de escritura', value: '15 de marzo de 2019', confidence: 'alta' },
-    ],
-  },
-  {
-    id: 'd2',
-    name: 'Predial_2026_Q1.pdf',
-    type: 'Comprobante predial',
-    date: '2026-05-15',
-    status: 'procesado',
-    fields: [
-      { label: 'Cuenta catastral', value: '06-025-012-0045821', confidence: 'alta' },
-      { label: 'Período', value: 'Enero – Marzo 2026', confidence: 'alta' },
-      { label: 'Importe pagado', value: '$3,240 MXN', confidence: 'alta' },
-      { label: 'Fecha de pago', value: '10 de enero de 2026', confidence: 'alta' },
-      { label: 'Estado', value: 'Pagado', confidence: 'alta' },
-    ],
-  },
-  {
-    id: 'd3',
-    name: 'Contrato_Arrendamiento.pdf',
-    type: 'Contrato de arrendamiento',
-    date: '2026-06-01',
-    status: 'procesando',
-    fields: [],
-  },
-];
-
 export default function DocumentsPage() {
-  const [docs, setDocs] = useState<ProcessedDoc[]>(MOCK_DOCS);
+  const [docs, setDocs] = useState<ProcessedDoc[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>('d1');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
     setDragging(false);
-    const files = Array.from(e.dataTransfer.files);
-    addFiles(files);
+    addFiles(Array.from(e.dataTransfer.files));
   }
 
   function addFiles(files: File[]) {
     const newDocs: ProcessedDoc[] = files.map((f, i) => ({
-      id: `new-${Date.now()}-${i}`,
+      id: `doc-${Date.now()}-${i}`,
       name: f.name,
       type: 'Procesando…',
       date: new Date().toISOString().split('T')[0],
@@ -137,71 +92,70 @@ export default function DocumentsPage() {
         </div>
 
         {/* Document list */}
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold text-ink">Documentos procesados</h3>
-          {docs.map(doc => (
-            <div key={doc.id} className="bg-card border border-line rounded-2xl overflow-hidden">
-              <button
-                className="w-full flex items-center gap-4 p-4 hover:bg-soft transition-colors text-left"
-                onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)}
-              >
-                <div className="w-9 h-9 rounded-xl bg-green-soft flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-4 h-4 text-green-deep" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-ink truncate">{doc.name}</p>
-                  <p className="text-xs text-muted">{doc.type} · {doc.date}</p>
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  {doc.status === 'procesado' ? (
-                    <span className="flex items-center gap-1.5 text-xs text-green-deep font-medium">
-                      <CheckCircle className="w-3.5 h-3.5" /> Procesado
-                    </span>
-                  ) : doc.status === 'procesando' ? (
-                    <span className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-                      <Clock className="w-3.5 h-3.5" /> Procesando…
-                    </span>
-                  ) : (
-                    <span className="text-xs text-red-500 font-medium">Error</span>
-                  )}
-                  {expandedId === doc.id ? <ChevronUp className="w-4 h-4 text-muted" /> : <ChevronDown className="w-4 h-4 text-muted" />}
-                </div>
-              </button>
-
-              {expandedId === doc.id && doc.fields.length > 0 && (
-                <div className="border-t border-line">
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-line">
-                    {doc.fields.map((f, i) => (
-                      <div key={i} className="bg-card p-4">
-                        <p className="text-xs text-muted mb-1">{f.label}</p>
-                        <p className="text-sm font-semibold text-ink">{f.value}</p>
-                        <ConfidenceBadge level={f.confidence} />
-                      </div>
-                    ))}
+        {docs.length > 0 && (
+          <div className="flex flex-col gap-3">
+            <h3 className="text-sm font-semibold text-ink">Documentos procesados</h3>
+            {docs.map(doc => (
+              <div key={doc.id} className="bg-card border border-line rounded-2xl overflow-hidden">
+                <button
+                  className="w-full flex items-center gap-4 p-4 hover:bg-soft transition-colors text-left"
+                  onClick={() => setExpandedId(expandedId === doc.id ? null : doc.id)}
+                >
+                  <div className="w-9 h-9 rounded-xl bg-green-soft flex items-center justify-center flex-shrink-0">
+                    <FileText className="w-4 h-4 text-green-deep" />
                   </div>
-                </div>
-              )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-ink truncate">{doc.name}</p>
+                    <p className="text-xs text-muted">{doc.type} · {doc.date}</p>
+                  </div>
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    {doc.status === 'procesado' ? (
+                      <span className="flex items-center gap-1.5 text-xs text-green-deep font-medium">
+                        <CheckCircle className="w-3.5 h-3.5" /> Procesado
+                      </span>
+                    ) : doc.status === 'procesando' ? (
+                      <span className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
+                        <Clock className="w-3.5 h-3.5" /> Procesando…
+                      </span>
+                    ) : (
+                      <span className="text-xs text-red-500 font-medium">Error</span>
+                    )}
+                    {expandedId === doc.id ? <ChevronUp className="w-4 h-4 text-muted" /> : <ChevronDown className="w-4 h-4 text-muted" />}
+                  </div>
+                </button>
 
-              {expandedId === doc.id && doc.status === 'procesando' && (
-                <div className="border-t border-line p-6 text-center">
-                  <div className="w-6 h-6 border-2 border-green border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                  <p className="text-sm text-muted">Extrayendo datos del documento…</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                {expandedId === doc.id && doc.fields.length > 0 && (
+                  <div className="border-t border-line">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-line">
+                      {doc.fields.map((f, i) => (
+                        <div key={i} className="bg-card p-4">
+                          <p className="text-xs text-muted mb-1">{f.label}</p>
+                          <p className="text-sm font-semibold text-ink">{f.value}</p>
+                          <ConfidenceBadge level={f.confidence} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {expandedId === doc.id && doc.status === 'procesando' && (
+                  <div className="border-t border-line p-6 text-center">
+                    <div className="w-6 h-6 border-2 border-green border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                    <p className="text-sm text-muted">Extrayendo datos del documento…</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
       </div>
     </AppLayout>
   );
 }
 
 function ConfidenceBadge({ level }: { level: 'alta' | 'media' | 'baja' }) {
-  const styles = {
-    alta: 'text-green-deep',
-    media: 'text-amber-600',
-    baja: 'text-red-500',
-  };
+  const styles = { alta: 'text-green-deep', media: 'text-amber-600', baja: 'text-red-500' };
   return <span className={`text-[10px] font-medium mt-1 block ${styles[level]}`}>Confianza {level}</span>;
 }
 
