@@ -39,8 +39,12 @@ export function getValuationModel() {
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 1024,
+      maxOutputTokens: 2048,
       responseMimeType: 'application/json',
+      // Thinking deshabilitado: evita que los tokens de razonamiento
+      // consuman el límite de output y corten el JSON.
+      // @ts-expect-error thinkingConfig disponible en 2.5 Flash
+      thinkingConfig: { thinkingBudget: 0 },
     },
   });
 }

@@ -9,6 +9,7 @@ import { getSession } from 'next-auth/react';
 import type { GetServerSideProps } from 'next';
 import AppLayout from '@/components/layout/AppLayout';
 import Input from '@/components/ui/Input';
+import NumberStepper from '@/components/ui/NumberStepper';
 import Button from '@/components/ui/Button';
 import PlacesAutocomplete from '@/components/ui/PlacesAutocomplete';
 import { cn } from '@/lib/utils';
@@ -334,46 +335,38 @@ export default function NewValuationPage() {
 
             {form.property_type !== 'terreno' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Input
+                <NumberStepper
                   label="Recámaras"
-                  type="number"
-                  placeholder="3"
-                  min="0"
-                  max="20"
                   value={form.bedrooms}
-                  onChange={e => set('bedrooms', e.target.value)}
+                  onChange={v => set('bedrooms', v)}
+                  min={0}
+                  max={20}
                 />
-                <Input
+                <NumberStepper
                   label="Baños"
-                  type="number"
-                  placeholder="2"
-                  min="0"
-                  max="20"
-                  step="0.5"
                   value={form.bathrooms}
-                  onChange={e => set('bathrooms', e.target.value)}
+                  onChange={v => set('bathrooms', v)}
+                  min={0}
+                  max={20}
+                  step={0.5}
                 />
-                <Input
+                <NumberStepper
                   label="Estacionamientos"
-                  type="number"
-                  placeholder="1"
-                  min="0"
-                  max="20"
                   value={form.parking}
-                  onChange={e => set('parking', e.target.value)}
+                  onChange={v => set('parking', v)}
+                  min={0}
+                  max={20}
                 />
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <Input
+              <NumberStepper
                 label="Antigüedad (años)"
-                type="number"
-                placeholder="10"
-                min="0"
-                max="200"
                 value={form.age_years}
-                onChange={e => set('age_years', e.target.value)}
+                onChange={v => set('age_years', v)}
+                min={0}
+                max={200}
                 hint="0 = nuevo"
               />
               <div className="flex flex-col gap-1.5">
