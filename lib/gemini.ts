@@ -75,49 +75,53 @@ export function getTextModel() {
   });
 }
 
-// ─── Modelos de razonamiento complejo ────────────────────────────────────────
-// Durante pruebas usan gemini-2.5-flash.
-// Cambiar a 'gemini-3.5-flash' en producción cuando esté disponible en el plan.
+// ─── Modelos Gemini 3.5 Flash (razonamiento complejo) ────────────────────────
 
 /**
- * Valuación predictiva 6/12 meses.
+ * Valuación predictiva 6/12 meses — thinking habilitado para análisis de tendencias.
  */
 export function getPredictiveModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.3,
       maxOutputTokens: 2048,
       responseMimeType: 'application/json',
+      // @ts-expect-error thinkingConfig disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 4000 },
     },
   });
 }
 
 /**
- * Contenido de reporte PDF profesional.
+ * Contenido de reporte PDF profesional — prosa estructurada de alta calidad.
  */
 export function getReportModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.4,
       maxOutputTokens: 3000,
+      // @ts-expect-error thinkingConfig disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 2000 },
     },
   });
 }
 
 /**
- * Asistente de negociación.
+ * Asistente de negociación — lógica táctica, análisis de leverage, scripts.
  */
 export function getNegotiationModel() {
   return genAI.getGenerativeModel({
-    model: 'gemini-2.5-flash',
+    model: 'gemini-3.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.5,
       maxOutputTokens: 1500,
+      // @ts-expect-error thinkingConfig disponible en 3.5 Flash
+      thinkingConfig: { thinkingBudget: 3000 },
     },
   });
 }
