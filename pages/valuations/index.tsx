@@ -84,7 +84,7 @@ export default function ValuationsPage() {
                 className={cn(
                   'text-sm px-4 py-1.5 rounded-full border transition-all',
                   filter === f.key
-                    ? 'bg-ink text-white border-ink'
+                    ? 'bg-green text-white border-green'
                     : 'bg-card text-muted border-line hover:border-muted hover:text-ink'
                 )}
               >
