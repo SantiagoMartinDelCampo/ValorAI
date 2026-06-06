@@ -4,10 +4,10 @@
  * Stripe client singleton + configuración de planes.
  *
  * PLANES ValorAI (MXN, facturación mensual):
- *   Trial    — gratis, 14 días, 10 valuaciones totales
- *   Starter  — $249/mes, 15 valuaciones/mes
- *   Pro      — $699/mes, 25 valuaciones/mes
- *   Agencia  — $1,499/mes, 80 valuaciones/mes
+ *   Trial    — gratis, 14 días, 3 valuaciones totales
+ *   Starter  — $349/mes, 10 valuaciones/mes
+ *   Pro      — $799/mes, 25 valuaciones/mes
+ *   Agencia  — $1,999/mes, 80 valuaciones/mes
  *
  * SETUP EN STRIPE DASHBOARD:
  * 1. Crea 3 productos en https://dashboard.stripe.com/products
@@ -42,9 +42,9 @@ export interface PlanConfig {
   name: string;
   priceId: string | null;    // null = gratis/trial
   priceMXN: number;          // precio en MXN/mes (0 = gratis)
-  valuations: number | '∞';
-  descriptions: number | '∞';
-  leads: number | '∞';
+  valuations: number;
+  descriptions: number;
+  leads: number;
   features: string[];
   highlight?: boolean;        // plan recomendado
 }
@@ -80,6 +80,8 @@ export const PLANS: PlanConfig[] = [
       '5 reportes PDF profesionales/mes',
       '8 descripciones automáticas/mes',
       'CRM hasta 30 leads + lead scoring',
+      'WhatsApp desde el CRM (100 msgs/mes)',
+      'Publica en Facebook e Instagram',
     ],
   },
   {
@@ -89,13 +91,13 @@ export const PLANS: PlanConfig[] = [
     priceMXN: 799,
     valuations: 25,
     descriptions: 20,
-    leads: '∞',
+    leads: 200,
     highlight: true,
     features: [
       '25 valuaciones/mes con IA',
-      'Valuaciones predictivas ilimitadas',
+      '40 proyecciones predictivas/mes',
       '20 descripciones automáticas/mes',
-      'Leads ilimitados + WhatsApp automático',
+      'CRM hasta 200 leads + WhatsApp (500 msgs/mes)',
       'Análisis de mercado por zona',
       'Soporte prioritario',
     ],
@@ -104,15 +106,15 @@ export const PLANS: PlanConfig[] = [
     key: 'agencia',
     name: 'Agencia',
     priceId: process.env.STRIPE_PRICE_AGENCIA ?? null,
-    priceMXN: 1499,
+    priceMXN: 1999,
     valuations: 80,
     descriptions: 60,
-    leads: '∞',
+    leads: 500,
     features: [
       '80 valuaciones/mes con IA',
       '60 descripciones automáticas/mes',
-      'Leads ilimitados en CRM',
-      'Hasta 5 usuarios del equipo',
+      'CRM hasta 500 leads + WhatsApp (2,000 msgs/mes)',
+      'Hasta 4 usuarios del equipo',
       'Asistente de negociación IA',
       'Soporte dedicado + onboarding',
     ],

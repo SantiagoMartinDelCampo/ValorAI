@@ -659,13 +659,14 @@ function Solution() {
 // ─── FEATURES ────────────────────────────────────────────────────────────────
 function Features() {
   const ref = useReveal();
+  const [demo, setDemo] = useState(null);
   const items = [
     {
       eyebrow: 'Valuación automática',
-      title: 'Predicción de precio automatizada.',
-      sub: 'Machine learning entrenado con 500+ transacciones reales del mercado mexicano.',
-      copy: 'Ingresa dirección, m², recámaras y baños. ValorAI busca propiedades comparables en tu zona, analiza tendencias y predice el valor con ±7% de accuracy — la mitad del margen de error de una valuación manual.',
-      benefits: [['Accuracy ±7%', 'vs ±15% manual'], ['Comparables', 'análisis automático por zona'], ['Market trends', 'actualizados cada semana'], ['Histórico', 'exporta a Excel o PDF']],
+      title: 'Precio estimado en segundos.',
+      sub: 'IA especializada en el mercado inmobiliario mexicano que analiza tu zona y tipo de propiedad.',
+      copy: 'Ingresa dirección, m², recámaras y baños. ValorAI analiza el tipo de propiedad, la zona y las condiciones del mercado mexicano para estimar un precio realista con su rango mínimo y máximo — y hasta proyectar su valor a 6 y 12 meses.',
+      benefits: [['Rango de precio', 'mínimo, estimado y máximo'], ['Venta o renta', 'estima precio o renta mensual'], ['Predictiva', 'proyección a 6 y 12 meses'], ['Exporta', 'reporte PDF profesional']],
       link: 'Ver demo de valuación →',
       Mockup: ValuationMockup,
     },
@@ -674,25 +675,25 @@ function Features() {
       title: 'Descripciones SEO en 5 segundos.',
       sub: 'Gemini Vision analiza tus fotos y genera texto profesional listo para publicar.',
       copy: 'Sube una foto, ValorAI analiza la propiedad — estilo, condición, ubicación — y escribe una descripción optimizada para SEO. Tono profesional pero cálido, 180 palabras, lista para copiar a Inmuebles24 o Vivanuncios.',
-      benefits: [['150-200 palabras', 'optimizadas para SEO'], ['Un clic', 'a Inmuebles24 / Vivanuncios'], ['Tono cálido', 'profesional, no robótico'], ['Multi-idioma', 'ES / EN para clientes extranjeros']],
+      benefits: [['150-200 palabras', 'optimizadas para SEO'], ['Un clic', 'a Inmuebles24 / Vivanuncios'], ['Tono cálido', 'profesional, no robótico'], ['Desde tus fotos', 'Gemini Vision analiza la propiedad']],
       link: 'Ver demo de descripción →',
       Mockup: DescriptionMockup,
     },
     {
       eyebrow: 'CRM integrado',
       title: 'Tu pipeline, en un solo lugar.',
-      sub: 'Leads de WhatsApp, web y referidos entran automáticamente al CRM.',
-      copy: 'Dashboard integrado con todo lo que necesitas. Pipeline visual estilo Kanban, notificaciones en tiempo real, reportes automáticos, y bot de WhatsApp que cualifica leads mientras tú duermes.',
-      benefits: [['Pipeline Kanban', 'arrastra y suelta etapas'], ['WhatsApp 24/7', 'bot integrado nativo'], ['Notificaciones', 'push / email / SMS'], ['Exporta', 'reportes mensuales automáticos']],
+      sub: 'Gestiona tus leads en un pipeline visual y conversa con ellos por WhatsApp sin salir de la app.',
+      copy: 'Pipeline estilo Kanban para mover leads por etapas, chat de WhatsApp integrado en cada lead, y un bot con IA (Pro+) que responde y califica prospectos 24/7 mientras tú no estás.',
+      benefits: [['Pipeline Kanban', 'arrastra y suelta etapas'], ['WhatsApp en el CRM', 'conversa desde cada lead'], ['Bot 24/7 con IA', 'califica leads solo (Pro+)'], ['Lead scoring IA', 'prioriza a quién llamar']],
       link: 'Explorar CRM →',
       Mockup: CRMMockup,
     },
     {
-      eyebrow: 'Inteligencia de ubicación',
-      title: 'Valuaciones más precisas con datos reales de Google Maps.',
-      sub: 'Conectado a Google Places para analizar automáticamente el entorno de cada propiedad.',
-      copy: 'ValorAI consulta Google Maps en tiempo real: escuelas cercanas, hospitales, transporte público, centros comerciales y restaurantes. Esos datos alimentan el modelo de IA y suben la confianza de cada valuación de 70% a más de 90%.',
-      benefits: [['Amenidades cercanas', 'escuelas, metro, hospitales'], ['Street View', 'fachada automática sin salir de la app'], ['Zona en alza', 'detecta colonias con mayor plusvalía'], ['Confianza ±90%', 'vs ±70% sin datos de ubicación']],
+      eyebrow: 'Direcciones precisas',
+      title: 'Cada valuación parte de la ubicación correcta.',
+      sub: 'Autocompletado de direcciones con Google Places integrado en la captura.',
+      copy: 'Al capturar la propiedad, el campo de dirección se autocompleta con Google Places: eliges la dirección exacta de una lista, sin errores de dedo ni ambigüedad. Una ubicación bien capturada es la base de una valuación confiable.',
+      benefits: [['Autocompletado', 'direcciones reales de Google'], ['Sin errores', 'de captura ni typos'], ['Cobertura nacional', 'todo México'], ['Base confiable', 'para una mejor estimación']],
       link: 'Ver demo de ubicación →',
       Mockup: MapsMockup,
     },
@@ -726,7 +727,7 @@ function Features() {
                       </div>
                     ))}
                   </div>
-                  <a href="#cta" style={{ color: 'var(--green-deep)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 6, borderBottom: '1px solid var(--green-line)', paddingBottom: 2 }}>{it.link}</a>
+                  <button onClick={() => setDemo(it)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--green-deep)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 6, borderBottom: '1px solid var(--green-line)', paddingBottom: 2, fontSize: 'inherit', fontFamily: 'inherit' }}>{it.link}</button>
                 </div>
                 <div style={{ order: reversed ? 1 : 2 }}>
                   <it.Mockup />
@@ -736,6 +737,40 @@ function Features() {
           </div>
         );
       })}
+      <div className="container reveal" style={{ padding: '0 0 96px' }}>
+        <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 36px' }}>
+          <div className="eyebrow">Todo incluido</div>
+          <h2 style={{ fontSize: 'clamp(24px, 3vw, 34px)', letterSpacing: '-0.03em' }}>Y mucho más, sin costos ocultos.</h2>
+          <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 12 }}>Herramientas pensadas para que cierres más rápido — incluidas según tu plan.</p>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
+          {['Valuación predictiva 6/12 meses', 'Valuación por foto con IA', 'Análisis de mercado por zona', 'OCR de documentos', 'Publicar en Facebook e Instagram', 'Asistente de negociación IA', 'Bot de WhatsApp 24/7', 'Lead scoring con IA', 'Reportes PDF profesionales'].map((f) => (
+            <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 999, padding: '10px 16px', fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>
+              <span style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--green-soft)', border: '1px solid var(--green-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6 L5 9 L10 3" stroke="var(--green-deep)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </span>
+              {f}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {demo && (
+        <div onClick={() => setDemo(null)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(10,15,13,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 20, padding: 28, maxWidth: 560, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 12 }}>
+              <div>
+                <div className="eyebrow">{demo.eyebrow}</div>
+                <h3 style={{ fontSize: 22, letterSpacing: '-0.02em' }}>{demo.title}</h3>
+              </div>
+              <button onClick={() => setDemo(null)} aria-label="Cerrar" style={{ background: 'none', border: 'none', fontSize: 26, lineHeight: 1, color: 'var(--muted)', cursor: 'pointer' }}>×</button>
+            </div>
+            <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 20 }}>{demo.sub}</p>
+            <demo.Mockup />
+            <a href="/auth/signup" className="btn btn-primary" style={{ width: '100%', marginTop: 20 }}>Probar gratis →</a>
+          </div>
+        </div>
+      )}
       <style>{`
         @media (max-width: 900px) {
           .feature-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
@@ -770,7 +805,7 @@ function Pricing() {
       price: annual ? '$279' : '$349',
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Perfecto para el agente independiente.',
-      features: [{ t: '10 valuaciones / mes', on: true }, { t: 'Valuación con IA', on: true }, { t: '5 descripciones con fotos', on: true }, { t: 'Google Places en direcciones', on: true }, { t: 'CRM hasta 30 leads', on: true }, { t: 'Soporte por email', on: true }],
+      features: [{ t: '10 valuaciones / mes', on: true }, { t: '5 predictivas + valuación por foto', on: true }, { t: '8 descripciones con fotos', on: true }, { t: 'CRM 30 leads + WhatsApp (100/mes)', on: true }, { t: 'Publica en Facebook e Instagram', on: true }, { t: 'OCR de documentos + Google Places', on: true }],
       cta: { text: 'Comenzar ahora', kind: 'outline', plan: 'starter' },
       highlight: false,
     },
@@ -780,17 +815,17 @@ function Pricing() {
       price: annual ? '$639' : '$799',
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para el agente activo que cierra más.',
-      features: [{ t: '25 valuaciones / mes', on: true }, { t: '20 descripciones con fotos', on: true }, { t: 'CRM ilimitado + Kanban', on: true }, { t: 'WhatsApp automático de leads', on: true }, { t: 'Google Places integrado', on: true }, { t: 'Soporte prioritario + PDF', on: true }],
+      features: [{ t: '25 valuaciones / mes', on: true }, { t: '40 predictivas + análisis por foto', on: true }, { t: 'CRM 200 leads + WhatsApp (500/mes)', on: true }, { t: 'Bot WhatsApp 24/7 con IA', on: true }, { t: 'Análisis de mercado por zona', on: true }, { t: 'Publica en redes + soporte prioritario', on: true }],
       cta: { text: 'Comenzar ahora', kind: 'primary', plan: 'pro' },
       highlight: true,
     },
     {
       name: 'Agencia',
       badge: { text: 'Equipos', kind: 'gray' },
-      price: annual ? '$1,199' : '$1,499',
+      price: annual ? '$1,599' : '$1,999',
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para equipos y agencias inmobiliarias.',
-      features: [{ t: '80 valuaciones / mes', on: true }, { t: '60 descripciones con fotos', on: true }, { t: 'Hasta 5 usuarios incluidos', on: true }, { t: 'WhatsApp 24/7 + bot de leads', on: true }, { t: 'Asistente de negociación IA', on: true }, { t: 'Soporte dedicado + onboarding', on: true }],
+      features: [{ t: '80 valuaciones / mes', on: true }, { t: 'Todo lo de Pro, con más volumen', on: true }, { t: 'Hasta 4 usuarios incluidos', on: true }, { t: 'WhatsApp (2,000/mes) + bot 24/7', on: true }, { t: 'Asistente de negociación IA', on: true }, { t: 'Soporte dedicado + onboarding', on: true }],
       cta: { text: 'Agendar demo', kind: 'outline', plan: 'agencia' },
       highlight: false,
     },
@@ -870,14 +905,13 @@ function PricingTable() {
 
   const rows = [
     { group: 'Valuaciones', items: [
-      { label: 'Valuaciones de venta / mes', values: ['3 total', '10', '25', '80'] },
-      { label: 'Valuaciones de renta / mes', values: [DASH, '10', '25', '80'] },
+      { label: 'Valuaciones (venta o renta) / mes', values: ['3 total', '10', '25', '80'] },
       { label: 'Valuación predictiva (6/12 meses)', values: [DASH, '5/mes', CHECK, CHECK] },
       { label: 'Valuación por foto con IA', values: [DASH, CHECK, CHECK, CHECK] },
       { label: 'Reporte PDF para el cliente', values: [DASH, '5/mes', CHECK, CHECK] },
     ]},
     { group: 'CRM y Leads', items: [
-      { label: 'CRM de leads', values: [DASH, '30 leads', 'Ilimitado', 'Ilimitado'] },
+      { label: 'CRM de leads', values: [DASH, '30 leads', '200 leads', '500 leads'] },
       { label: 'Lead scoring automático', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'Follow-up automático (WhatsApp / email)', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'Matching lead ↔ propiedad', values: [DASH, DASH, CHECK, CHECK] },
@@ -893,7 +927,7 @@ function PricingTable() {
     ]},
     { group: 'Funciones Premium', items: [
       { label: 'Asistente de negociación con datos', values: [DASH, DASH, DASH, CHECK] },
-      { label: 'Usuarios del equipo', values: ['1', '1', '1', 'Hasta 5'] },
+      { label: 'Usuarios del equipo', values: ['1', '1', '1', 'Hasta 4'] },
       { label: 'Reportes avanzados + BI', values: [DASH, DASH, DASH, CHECK] },
     ]},
     { group: 'Soporte', items: [
