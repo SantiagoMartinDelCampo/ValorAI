@@ -145,9 +145,9 @@ export default function SignupPage() {
 
             <p className="text-xs text-muted text-center">
               Al registrarte aceptas nuestros{' '}
-              <Link href="/legal/terminos" className="text-green hover:underline">Términos de uso</Link>
+              <Link href="/terms" className="text-green hover:underline">Términos de uso</Link>
               {' '}y{' '}
-              <Link href="/legal/privacidad" className="text-green hover:underline">Política de privacidad</Link>
+              <Link href="/privacy" className="text-green hover:underline">Política de privacidad</Link>
             </p>
           </form>
         </div>

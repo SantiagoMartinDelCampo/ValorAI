@@ -97,7 +97,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'ID inválido' });
   }
 
-  // ── Verificar límite de uso ────────────────────────────────────────────────
+  const db = getServiceClient();
+
+  const { data: valuation, error: fetchError } = await db
+    .from('valuations')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', session.user.id)
+    .single();
+
+  if (fetchError || !valuation) {
+    return res.status(404).json({ error: 'Valuación no encontrada' });
+  }
+
+  if (valuation.status !== 'complete' || !valuation.price_estimate) {
+    return res.status(400).json({
+      error: 'La valuación debe estar completada antes de generar una proyección predictiva.',
+    });
+  }
+
+  // ── Verificar límite de uso (incrementa atómicamente) ─────────────────────
   let usageResult;
   try {
     usageResult = await checkAndIncrementUsage(session.user.id, 'predictive_valuations');
@@ -122,25 +141,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     });
   }
 
-  const db = getServiceClient();
-
-  const { data: valuation, error: fetchError } = await db
-    .from('valuations')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', session.user.id)
-    .single();
-
-  if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
-  }
-
-  if (valuation.status !== 'complete' || !valuation.price_estimate) {
-    return res.status(400).json({
-      error: 'La valuación debe estar completada antes de generar una proyección predictiva.',
-    });
-  }
-
   const propertyDesc = buildPropertyDesc(valuation);
 
   try {
@@ -153,15 +153,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     let prediction: Record<string, unknown>;
     try {
+      // responseMimeType: 'application/json' debería devolver JSON puro,
+      // pero usamos regex como fallback por si hay texto extra.
       const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON en respuesta');
+      if (!jsonMatch) throw new Error(`No JSON en respuesta. Raw (${raw.length} chars): ${raw.slice(0, 300)}`);
       prediction = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.error('[predict] JSON parse error:', raw);
+    } catch (parseErr) {
+      console.error('[predict] JSON parse error:', parseErr);
+      console.error('[predict] Raw response length:', raw.length);
+      console.error('[predict] Raw response preview:', raw.slice(0, 500));
       return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
     }
 
     if (!prediction.months_6 || !prediction.months_12) {
+      console.error('[predict] Incomplete response keys:', Object.keys(prediction));
       return res.status(502).json({ error: 'Respuesta de IA incompleta. Intenta de nuevo.' });
     }
 

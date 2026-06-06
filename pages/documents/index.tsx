@@ -1,6 +1,6 @@
 import { GetServerSideProps } from 'next';
 import { getSession } from 'next-auth/react';
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import { Upload, FileText, CheckCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -19,11 +19,35 @@ interface ProcessedDoc {
   fields: ExtractedField[];
 }
 
+function normalize(raw: { id: string; name: string; doc_type?: string; fields?: ExtractedField[]; status: string; created_at: string }): ProcessedDoc {
+  return {
+    id: raw.id,
+    name: raw.name,
+    type: raw.doc_type ? raw.doc_type.charAt(0).toUpperCase() + raw.doc_type.slice(1) : 'Documento',
+    date: (raw.created_at ?? new Date().toISOString()).split('T')[0],
+    status: raw.status === 'procesado' ? 'procesado' : 'error',
+    fields: Array.isArray(raw.fields) ? raw.fields : [],
+  };
+}
+
 export default function DocumentsPage() {
   const [docs, setDocs] = useState<ProcessedDoc[]>([]);
   const [dragging, setDragging] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/documents');
+        const json = await res.json();
+        if (json.ok) setDocs(json.data.map(normalize));
+      } catch {
+        /* silencioso: lista vacía */
+      }
+    })();
+  }, []);
 
   function handleDrop(e: React.DragEvent) {
     e.preventDefault();
@@ -31,16 +55,32 @@ export default function DocumentsPage() {
     addFiles(Array.from(e.dataTransfer.files));
   }
 
-  function addFiles(files: File[]) {
-    const newDocs: ProcessedDoc[] = files.map((f, i) => ({
-      id: `doc-${Date.now()}-${i}`,
-      name: f.name,
-      type: 'Procesando…',
-      date: new Date().toISOString().split('T')[0],
-      status: 'procesando',
-      fields: [],
-    }));
-    setDocs(prev => [...newDocs, ...prev]);
+  async function addFiles(files: File[]) {
+    setError('');
+    for (const f of files) {
+      const tempId = `tmp-${Date.now()}-${f.name}`;
+      setDocs(prev => [
+        { id: tempId, name: f.name, type: 'Procesando…', date: new Date().toISOString().split('T')[0], status: 'procesando', fields: [] },
+        ...prev,
+      ]);
+
+      try {
+        const fd = new FormData();
+        fd.append('file', f);
+        const res = await fetch('/api/documents', { method: 'POST', body: fd });
+        const json = await res.json();
+
+        if (!res.ok) {
+          setError(json.error ?? 'Error al procesar el documento');
+          setDocs(prev => prev.filter(d => d.id !== tempId));
+          continue;
+        }
+        setDocs(prev => prev.map(d => (d.id === tempId ? normalize(json.data) : d)));
+      } catch {
+        setError('Error de conexión al procesar el documento');
+        setDocs(prev => prev.map(d => (d.id === tempId ? { ...d, status: 'error', type: 'Error' } : d)));
+      }
+    }
   }
 
   return (
@@ -74,6 +114,12 @@ export default function DocumentsPage() {
           <p className="text-sm font-medium text-ink mb-1">Arrastra documentos aquí o haz clic para seleccionar</p>
           <p className="text-xs text-muted">PDF, JPG o PNG · Escrituras, prediales, contratos, comprobantes</p>
         </div>
+
+        {error && (
+          <div className="mb-6 text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-4 py-3">
+            {error}
+          </div>
+        )}
 
         {/* How it works */}
         <div className="grid grid-cols-3 gap-4 mb-8">

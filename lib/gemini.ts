@@ -90,10 +90,12 @@ export function getPredictiveModel() {
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.3,
-      maxOutputTokens: 2048,
+      // Budget amplio: el thinking (≈2500) y el JSON deben caber juntos.
+      // Con 4096 se truncaba; 8192 da holgura para ambos.
+      maxOutputTokens: 8192,
       responseMimeType: 'application/json',
       // @ts-expect-error thinkingConfig disponible en 3.5 Flash
-      thinkingConfig: { thinkingBudget: 4000 },
+      thinkingConfig: { thinkingBudget: 2500 },
     },
   });
 }
@@ -123,11 +125,38 @@ export function getNegotiationModel() {
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
       temperature: 0.5,
-      maxOutputTokens: 1500,
+      // Budget amplio: thinking (~2000) + JSON deben caber juntos.
+      maxOutputTokens: 6144,
+      responseMimeType: 'application/json',
       // @ts-expect-error thinkingConfig disponible en 3.5 Flash
-      thinkingConfig: { thinkingBudget: 3000 },
+      thinkingConfig: { thinkingBudget: 2000 },
     },
   });
+}
+
+/**
+ * OCR de documentos (escrituras, prediales, contratos) — Vision → JSON estructurado.
+ * Acepta imágenes y PDF. Temperatura baja para extracción fiel.
+ */
+export function getDocumentModel() {
+  return genAI.getGenerativeModel({
+    model: 'gemini-2.5-flash',
+    safetySettings: SAFETY_SETTINGS,
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: 2048,
+      responseMimeType: 'application/json',
+      // @ts-expect-error thinkingConfig disponible en 2.5 Flash
+      thinkingConfig: { thinkingBudget: 0 },
+    },
+  });
+}
+
+/**
+ * Convierte un buffer de archivo a Part inlineData de Gemini (imagen o PDF).
+ */
+export function bufferToPart(buffer: Buffer, mimeType: string): { inlineData: { mimeType: string; data: string } } {
+  return { inlineData: { mimeType, data: buffer.toString('base64') } };
 }
 
 /**

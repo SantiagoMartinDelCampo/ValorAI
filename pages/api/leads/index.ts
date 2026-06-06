@@ -8,6 +8,8 @@ import { getServerSession } from 'next-auth/next';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
+import { PLAN_LIMITS } from '@/lib/usage';
+import type { PlanKey } from '@/lib/usage';
 
 // ─── Validación ───────────────────────────────────────────────────────────────
 const CreateSchema = z.object({
@@ -61,6 +63,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!parsed.success) {
       return res.status(400).json({
         error: parsed.error.errors[0]?.message ?? 'Datos inválidos',
+      });
+    }
+
+    // Verificar límite de leads del plan
+    const { data: userRow } = await db
+      .from('users')
+      .select('plan')
+      .eq('id', session.user.id)
+      .single();
+
+    const plan = ((userRow?.plan as PlanKey) ?? 'trial');
+    const leadsLimit = PLAN_LIMITS[plan].leads as number;
+
+    const { count: leadsCount } = await db
+      .from('leads')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', session.user.id);
+
+    if ((leadsCount ?? 0) >= leadsLimit) {
+      return res.status(429).json({
+        error: `Alcanzaste el límite de ${leadsLimit} leads de tu plan.`,
+        limit: leadsLimit,
+        plan,
       });
     }
 

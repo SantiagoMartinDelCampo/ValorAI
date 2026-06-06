@@ -1,5 +1,5 @@
 # Standup Diario — ValorAI MVP
-**Fecha:** 4 de junio 2026
+**Fecha:** 5 de junio 2026
 
 ---
 
@@ -36,21 +36,24 @@
 - GET `/api/valuations/[id]/pdf` → genera y descarga PDF con @react-pdf/renderer
 - Botón "↓ Descargar PDF" en página de detalle
 
-### Módulo 8 — Dashboard Analytics + Fixes (100%) ← CONSTRUIDO HOY
+### Módulo 8 — Dashboard Analytics + Fixes (100%)
+- 4 KPIs (valuaciones/mes, leads activos, valuación promedio, descripciones IA)
+- Gráfica semanal SVG de valuaciones (últimas 8 semanas, split venta/renta)
+- Fix localStorage → Supabase para onboarding_dismissed
+- Settings conectado a /api/profile
+
+### Módulo 9 — Usage Bar + Email primera valuación (100%) ← CONSTRUIDO HOY
 
 | Archivo | Descripción |
 |---|---|
-| `pages/api/profile.ts` | GET/PATCH perfil del usuario (name, phone, company, city, onboarding_dismissed) |
-| `pages/api/valuations/stats.ts` | GET estadísticas semanales (últimas 8 semanas, split venta/renta) + total descripciones |
-| `pages/dashboard/index.tsx` | 4º KPI "Descripciones IA" + gráfica semanal SVG + fix localStorage → Supabase |
-| `pages/settings/index.tsx` | handleSave ahora guarda en Supabase vía /api/profile (antes era setTimeout fake) |
-| `supabase/migration_profile.sql` | ALTER TABLE users ADD COLUMN onboarding_dismissed BOOLEAN |
+| `pages/dashboard/index.tsx` | Sección "Tu uso este mes" con UsageBar (valuaciones, descripciones, PDFs) cargada desde `/api/usage` |
+| `lib/email.js` | Añadida `sendFirstValuationEmail()` con template HTML completo (precio, CTA a valuación, tip de fotos) |
+| `pages/api/valuations/[id]/estimate.ts` | Hook post-valuación: envía email al primer `status = complete` (fire-and-forget, marca `first_valuation_email_sent = true` atómicamente) |
+| `supabase/migration_first_valuation_email.sql` | `ALTER TABLE users ADD COLUMN IF NOT EXISTS first_valuation_email_sent BOOLEAN DEFAULT FALSE` |
 
 **Cambios principales:**
-1. **Fix localStorage** — El flag `onboarding_dismissed` ya no usa localStorage sino el campo `onboarding_dismissed` en la tabla `users`, gestionado por `/api/profile`. Cumple la regla "No uses localStorage".
-2. **Settings funcional** — El formulario de perfil (nombre, teléfono, empresa, ciudad) ahora carga desde Supabase al montar y guarda con PATCH `/api/profile`. Antes era un `setTimeout` falso.
-3. **4º KPI: Descripciones IA** — El dashboard ahora muestra 4 tarjetas KPI (2×2 en móvil, 4 columnas en desktop). El contador de descripciones viene de `/api/valuations/stats`.
-4. **Gráfica semanal** — Bar chart SVG nativo (sin dependencias nuevas) con barras por tipo de operación (verde=venta, azul=renta), últimas 8 semanas.
+1. **Usage Bar en Dashboard** — El dashboard ahora muestra una sección "Tu uso este mes" con barras de progreso para Valuaciones, Descripciones IA y PDFs (si el plan lo incluye). Los datos vienen de `/api/usage` (ya existía) y se renderizan con el componente `UsageBar` (ya existía). Solo faltaba la integración.
+2. **Email de primera valuación** — Cuando un usuario completa su primera valuación, recibe un email con el precio estimado, un CTA a ver el reporte completo, y un tip para subir fotos. La columna `first_valuation_email_sent` previene duplicados incluso en race conditions.
 
 ---
 
@@ -58,14 +61,13 @@
 
 ```
 CREADOS:
-  pages/api/profile.ts                    ← GET/PATCH perfil usuario
-  pages/api/valuations/stats.ts           ← Estadísticas semanales
-  supabase/migration_profile.sql          ← Agrega onboarding_dismissed a users
+  supabase/migration_first_valuation_email.sql  ← Agrega first_valuation_email_sent a users
 
 MODIFICADOS:
-  pages/dashboard/index.tsx               ← 4 KPIs + gráfica + fix localStorage
-  pages/settings/index.tsx                ← handleSave conectado a Supabase
-  STANDUP.md                              ← este archivo
+  pages/dashboard/index.tsx                     ← UsageBar integrado (uso del plan)
+  lib/email.js                                  ← sendFirstValuationEmail() + template HTML
+  pages/api/valuations/[id]/estimate.ts         ← Hook de email post-primera-valuación
+  STANDUP.md                                    ← este archivo
 ```
 
 ---
@@ -78,11 +80,13 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 NEXTAUTH_SECRET=
-NEXTAUTH_URL=
+NEXTAUTH_URL=                # también usada como base URL en el email de primera valuación
 RESEND_API_KEY=
-ANTHROPIC_API_KEY=        # (actualmente usa Gemini — ver lib/gemini.ts)
 ADMIN_SECRET=
 ADMIN_EMAIL=
+
+# Gemini
+GOOGLE_AI_API_KEY=           # ver lib/gemini.ts
 
 # Stripe
 STRIPE_SECRET_KEY=
@@ -110,6 +114,7 @@ NEXT_PUBLIC_GOOGLE_PLACES_API_KEY=
 | Stripe Payments | ✅ |
 | PDF Export | ✅ |
 | Dashboard Analytics + API Perfil | ✅ |
+| Usage Bar + Email primera valuación | ✅ |
 
 **MVP al 100% — listo para deploy.**
 
@@ -119,30 +124,25 @@ NEXT_PUBLIC_GOOGLE_PLACES_API_KEY=
 
 ### Prioridad 1 — Deploy a Vercel (BLOQUEANTE — requiere acción de Nathan)
 
-**Antes de deployar, ejecutar en Supabase SQL Editor:**
-```sql
--- supabase/migration_profile.sql
-ALTER TABLE users
-  ADD COLUMN IF NOT EXISTS onboarding_dismissed BOOLEAN NOT NULL DEFAULT FALSE;
-```
+Antes de deployar, ejecutar en Supabase SQL Editor (en orden):
+1. `supabase/schema.sql`
+2. `supabase/migration_stripe.sql`
+3. `supabase/migration_renta.sql`
+4. `supabase/migration_usage_limits.sql`
+5. `supabase/migration_profile.sql`
+6. `supabase/migration_first_valuation_email.sql` ← nueva
 
-Pasos completos:
-1. Ejecutar migraciones SQL en Supabase SQL Editor (en orden):
-   - `supabase/schema.sql`
-   - `supabase/migration_stripe.sql`
-   - `supabase/migration_renta.sql`
-   - `supabase/migration_usage_limits.sql`
-   - `supabase/migration_profile.sql`  ← nueva
-2. `git push` a GitHub (crear repo si no existe)
-3. Conectar en https://vercel.com/new
-4. Agregar variables de entorno en Vercel (copiar de `.env.local`)
-5. Configurar webhook de Stripe con URL de producción
+Pasos de deploy:
+1. `git push` a GitHub (crear repo si no existe)
+2. Conectar en https://vercel.com/new
+3. Agregar todas las variables de entorno en Vercel
+4. Configurar webhook de Stripe con URL de producción: `https://app.valorai.mx/api/stripe/webhook`
 
-### Prioridad 2 — Usage bar en dashboard
-- Mostrar en el dashboard cuántas valuaciones y descripciones lleva el usuario este mes
-- Barra de progreso vs límite del plan
-- Conectar con `session.user.valuations_used` y `descriptions_used`
+### Prioridad 2 — Tests de humo post-deploy
+- Registro → login → primera valuación → verificar email recibido
+- Verificar que Usage Bar muestra contadores correctos
+- Probar flujo de Stripe en modo test
 
-### Prioridad 3 — Email de bienvenida al completar primera valuación
-- Enviar email via Resend cuando status cambia a 'complete' por primera vez
-- Template HTML con branding ValorAI y CTA a la valuación
+### Prioridad 3 — Onboarding email al registro (opcional)
+- El email de bienvenida actual (`sendWelcomeEmail`) está pensado para la waitlist
+- Crear un email de bienvenida específico para registro en la app (distinto tono: "ya tienes acceso")

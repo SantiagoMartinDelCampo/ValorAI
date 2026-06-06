@@ -10,7 +10,7 @@ declare module 'next-auth' {
     user: {
       id: string;
       role: 'agent' | 'admin';
-      plan: 'trial' | 'pro' | 'enterprise';
+      plan: 'trial' | 'starter' | 'pro' | 'agencia';
     } & DefaultSession['user'];
   }
 

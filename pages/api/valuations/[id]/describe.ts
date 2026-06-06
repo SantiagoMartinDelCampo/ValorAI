@@ -47,7 +47,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'ID inválido' });
   }
 
-  // ── Verificar límite de uso ────────────────────────────────────────────────
+  const db = getServiceClient();
+
+  // ── Obtener valuación con fotos ANTES de cobrar uso ────────────────────────
+  const { data: valuation, error: fetchError } = await db
+    .from('valuations')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', session.user.id)
+    .single();
+
+  if (fetchError || !valuation) {
+    return res.status(404).json({ error: 'Valuación no encontrada' });
+  }
+
+  const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
+
+  if (!photos.length) {
+    return res.status(400).json({
+      error: 'Esta valuación no tiene fotos. Sube al menos una foto para generar la descripción.',
+    });
+  }
+
+  // ── Verificar límite de uso (incrementa atómicamente) ─────────────────────
   let usageResult;
   try {
     usageResult = await checkAndIncrementUsage(session.user.id, 'descriptions');
@@ -69,28 +91,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       limit: usageResult.limit,
       resetAt: usageResult.resetAt,
       upgrade: true,
-    });
-  }
-
-  const db = getServiceClient();
-
-  // ── Obtener valuación con fotos ────────────────────────────────────────────
-  const { data: valuation, error: fetchError } = await db
-    .from('valuations')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', session.user.id)
-    .single();
-
-  if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
-  }
-
-  const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
-
-  if (!photos.length) {
-    return res.status(400).json({
-      error: 'Esta valuación no tiene fotos. Sube al menos una foto para generar la descripción.',
     });
   }
 

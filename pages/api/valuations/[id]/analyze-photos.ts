@@ -8,12 +8,13 @@
  * - Requiere sesión NextAuth válida
  * - Verifica ownership de la valuación
  * - Requiere al menos 1 foto y valuación completada
- * - No consume cuota de uso (se incluye con la valuación base)
+ * - Verifica límite de photo_analysis del plan
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
+import { checkAndIncrementUsage } from '@/lib/usage';
 import { getVisionModel, urlToImagePart } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un tasador inmobiliario experto en México que analiza fotos de propiedades.
@@ -78,6 +79,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (!photos.length) {
     return res.status(400).json({
       error: 'Esta valuación no tiene fotos. Sube al menos una foto para el análisis.',
+    });
+  }
+
+  // ── Verificar límite de uso (incrementa atómicamente) ─────────────────────
+  let usageResult;
+  try {
+    usageResult = await checkAndIncrementUsage(session.user.id, 'photo_analysis');
+  } catch (err) {
+    console.error('[analyze-photos] Usage check error:', err);
+    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+  }
+  if (!usageResult.allowed) {
+    return res.status(429).json({
+      error: `Alcanzaste tu límite de ${usageResult.limit} análisis de fotos este mes.`,
+      plan: usageResult.plan,
+      limit: usageResult.limit,
+      resetAt: usageResult.resetAt,
     });
   }
 

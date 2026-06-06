@@ -15,6 +15,7 @@ import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
 import { getValuationModel } from '@/lib/gemini';
+import { sendFirstValuationEmail } from '@/lib/email';
 
 // ─── Prompt: Valuación de VENTA ───────────────────────────────────────────────
 const PROMPT_VENTA = `Eres un experto tasador inmobiliario en México con 20 años de experiencia.
@@ -94,7 +95,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: 'ID inválido' });
   }
 
-  // ── Verificar límite de uso ANTES de llamar a la IA ──────────────────────
+  const db = getServiceClient();
+
+  // ── Obtener y verificar la valuación ANTES de cobrar uso ──────────────────
+  const { data: valuation, error: fetchError } = await db
+    .from('valuations')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', session.user.id)
+    .single();
+
+  if (fetchError || !valuation) {
+    return res.status(404).json({ error: 'Valuación no encontrada' });
+  }
+
+  // ── Verificar límite de uso (incrementa atómicamente) ─────────────────────
   let usageResult;
   try {
     usageResult = await checkAndIncrementUsage(session.user.id, 'valuations');
@@ -117,20 +132,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       resetAt: usageResult.resetAt,
       upgrade: true,
     });
-  }
-
-  const db = getServiceClient();
-
-  // ── Obtener y verificar la valuación ──────────────────────────────────────
-  const { data: valuation, error: fetchError } = await db
-    .from('valuations')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', session.user.id)
-    .single();
-
-  if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
   }
 
   // ── Llamar a Gemini 2.5 Flash ─────────────────────────────────────────────
@@ -185,6 +186,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (updateError) {
       console.error('[estimate] DB update error:', updateError.message);
       return res.status(500).json({ error: 'Error al guardar valuación' });
+    }
+
+    // ── Email de primera valuación completada ─────────────────────────────
+    // Fire-and-forget: no bloqueamos la respuesta si el email falla.
+    try {
+      const { data: userRow } = await db
+        .from('users')
+        .select('email, name, first_valuation_email_sent')
+        .eq('id', session.user.id)
+        .single();
+
+      if (userRow && !userRow.first_valuation_email_sent) {
+        // Marcar como enviado ANTES de enviar (evita dobles envíos en race condition)
+        await db
+          .from('users')
+          .update({ first_valuation_email_sent: true })
+          .eq('id', session.user.id);
+
+        await sendFirstValuationEmail(userRow.email, {
+          userName:    userRow.name ?? null,
+          address:     String(valuation.address ?? ''),
+          city:        String(valuation.city ?? ''),
+          price:       Number(estimate.price_estimate),
+          valuationId: id,
+        });
+      }
+    } catch (emailErr) {
+      // El email es best-effort — nunca debe romper la respuesta al usuario
+      console.error('[estimate] first_valuation email error:', emailErr);
     }
 
     return res.status(200).json({

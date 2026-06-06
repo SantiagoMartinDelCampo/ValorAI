@@ -649,17 +649,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { id } = req.query as { id: string };
   if (!id) return res.status(400).json({ error: 'ID requerido' });
 
-  // Verificar límite de reportes PDF del plan
-  const usageCheck = await checkAndIncrementUsage(session.user.id, 'pdf_reports');
-  if (!usageCheck.allowed) {
-    return res.status(429).json({
-      error: 'Límite de reportes PDF alcanzado',
-      limit: usageCheck.limit,
-      plan: usageCheck.plan,
-      resetAt: usageCheck.resetAt,
-    });
-  }
-
   try {
     const db = getServiceClient();
     const { data: valuation, error } = await db
@@ -671,6 +660,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error || !valuation) {
       return res.status(404).json({ error: 'Valuación no encontrada' });
+    }
+
+    // Verificar límite de reportes PDF del plan (incrementa atómicamente)
+    const usageCheck = await checkAndIncrementUsage(session.user.id, 'pdf_reports');
+    if (!usageCheck.allowed) {
+      return res.status(429).json({
+        error: 'Límite de reportes PDF alcanzado',
+        limit: usageCheck.limit,
+        plan: usageCheck.plan,
+        resetAt: usageCheck.resetAt,
+      });
     }
 
     // Normalizar el campo photos

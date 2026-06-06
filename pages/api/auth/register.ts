@@ -59,13 +59,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       password_hash,
       role: 'agent',
       plan: 'trial',
+      // Signup directo por credenciales: sin flujo de verificación por email,
+      // marcamos verificado al registrarse para no bloquear el trial.
+      email_verified: new Date().toISOString(),
     })
     .select('id, email, name, role, plan')
     .single();
 
   if (error) {
     console.error('[register] db error:', error.message, error);
-    return res.status(500).json({ error: `Error al crear cuenta: ${error.message}` });
+    return res.status(500).json({ error: 'No se pudo crear la cuenta. Intenta de nuevo.' });
   }
 
   return res.status(201).json({

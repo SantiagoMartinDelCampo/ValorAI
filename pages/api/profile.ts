@@ -9,13 +9,14 @@ import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 
-// Campos que el usuario puede actualizar
 const PatchSchema = z.object({
-  name:                  z.string().min(1).max(100).optional(),
-  phone:                 z.string().max(30).optional().nullable(),
-  company:               z.string().max(100).optional().nullable(),
-  city:                  z.string().max(100).optional().nullable(),
-  onboarding_dismissed:  z.boolean().optional(),
+  name:                 z.string().min(1).max(100).optional(),
+  phone:                z.string().max(30).optional().nullable(),
+  company:              z.string().max(100).optional().nullable(),
+  city:                 z.string().max(100).optional().nullable(),
+  onboarding_dismissed: z.boolean().optional(),
+  email_notifications:  z.boolean().optional(),
+  whatsapp_bot_enabled: z.boolean().optional(),
 }).strict();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -27,23 +28,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const db = getServiceClient();
   const userId = session.user.id;
 
-  // ── GET: Obtener perfil ───────────────────────────────────────────────────
+  // ── GET ───────────────────────────────────────────────────────────────────
   if (req.method === 'GET') {
     const { data, error } = await db
       .from('users')
-      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, created_at')
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled, created_at')
       .eq('id', userId)
       .single();
 
     if (error || !data) {
-      console.error('[profile:GET]', error?.message);
+      console.error('[profile:GET]', error?.message, error?.details);
       return res.status(500).json({ ok: false, error: 'Error al obtener perfil' });
     }
 
     return res.status(200).json({ ok: true, data });
   }
 
-  // ── PATCH: Actualizar perfil ──────────────────────────────────────────────
+  // ── PATCH ─────────────────────────────────────────────────────────────────
   if (req.method === 'PATCH') {
     const parsed = PatchSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -55,15 +56,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ ok: false, error: 'No hay campos para actualizar' });
     }
 
+    // updated_at lo maneja el trigger automáticamente — no lo enviamos manualmente
     const { data, error } = await db
       .from('users')
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update(updates)
       .eq('id', userId)
-      .select('id, name, email, phone, company, city, plan, onboarding_dismissed')
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled')
       .single();
 
     if (error || !data) {
-      console.error('[profile:PATCH]', error?.message);
+      console.error('[profile:PATCH] error:', error?.message, '| details:', error?.details, '| hint:', error?.hint);
       return res.status(500).json({ ok: false, error: 'Error al actualizar perfil' });
     }
 

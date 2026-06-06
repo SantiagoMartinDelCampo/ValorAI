@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { signOut, useSession } from 'next-auth/react';
-import { LayoutDashboard, Building2, Users, Settings, Lock, Menu, TrendingUp, ArrowLeftRight, FileSearch, Zap } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, Settings, Lock, Menu, TrendingUp, ArrowLeftRight, FileSearch, Zap, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import Logo from '@/components/ui/Logo';
 import ThemeToggle from '@/components/ui/ThemeToggle';
@@ -21,6 +21,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/matching',       label: 'Matching IA',    icon: ArrowLeftRight, trialLocked: true },
   { href: '/market',         label: 'Mercado',        icon: TrendingUp,     trialLocked: true },
   { href: '/documents',      label: 'Documentos',     icon: FileSearch,     trialLocked: true },
+  { href: '/social',         label: 'Redes',          icon: Share2,         trialLocked: true },
   { href: '/opportunities',  label: 'Oportunidades',  icon: Zap,            trialLocked: true },
   { href: '/settings',       label: 'Configuración',  icon: Settings },
 ];

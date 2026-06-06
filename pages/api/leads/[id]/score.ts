@@ -8,6 +8,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
+import { checkAndIncrementUsage } from '@/lib/usage';
 import { getTextModel } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un experto en ventas inmobiliarias en México.
@@ -44,6 +45,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
     return res.status(400).json({ error: 'ID inválido' });
+  }
+
+  let usageResult;
+  try {
+    usageResult = await checkAndIncrementUsage(session.user.id, 'lead_scoring');
+  } catch (err) {
+    console.error('[score] Usage check error:', err);
+    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+  }
+  if (!usageResult.allowed) {
+    return res.status(429).json({
+      error: `Alcanzaste tu límite de ${usageResult.limit} scoreos de lead este mes.`,
+      plan: usageResult.plan,
+      limit: usageResult.limit,
+      resetAt: usageResult.resetAt,
+    });
   }
 
   const db = getServiceClient();

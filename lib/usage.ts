@@ -14,54 +14,106 @@ import { getServiceClient } from './supabase';
 // ─── Configuración de planes ──────────────────────────────────────────────────
 export const PLAN_LIMITS = {
   trial: {
-    valuations: 3,                  // total durante 14 días (no mensual)
+    valuations: 3,
     descriptions: 3,
     leads: 10,
-    predictive_valuations: 0,       // no disponible en trial
-    pdf_reports: 1,                 // 1 para mostrar el aha moment
+    predictive_valuations: 0,
+    pdf_reports: 1,
+    lead_scoring: 0,
+    photo_analysis: 0,
+    market_analysis: 0,
+    document_ocr: 2,
+    negotiation: 0,
+    social_publish: 0,
+    whatsapp_send: 0,
     trial_days: 14,
   },
   starter: {
-    valuations: 10,                 // por mes
+    valuations: 10,
     descriptions: 8,
     leads: 30,
-    predictive_valuations: 5,       // por mes
-    pdf_reports: 5,                 // por mes
+    predictive_valuations: 5,
+    pdf_reports: 5,
+    lead_scoring: 10,
+    photo_analysis: 5,
+    market_analysis: 10,
+    document_ocr: 20,
+    negotiation: 0,
+    social_publish: 10,
+    whatsapp_send: 100,
   },
   pro: {
     valuations: 25,
     descriptions: 20,
-    leads: Infinity,
-    predictive_valuations: Infinity,
-    pdf_reports: Infinity,
+    leads: 200,
+    predictive_valuations: 40,
+    pdf_reports: 20,
+    lead_scoring: 40,
+    photo_analysis: 40,
+    market_analysis: 50,
+    document_ocr: 60,
+    negotiation: 0,
+    social_publish: 60,
+    whatsapp_send: 500,
   },
   agencia: {
     valuations: 80,
     descriptions: 60,
-    leads: Infinity,
-    predictive_valuations: Infinity,
-    pdf_reports: Infinity,
+    leads: 500,
+    predictive_valuations: 80,
+    pdf_reports: 50,
+    lead_scoring: 100,
+    photo_analysis: 80,
+    market_analysis: 100,
+    document_ocr: 150,
+    negotiation: 100,
+    social_publish: 200,
+    whatsapp_send: 2000,
   },
 } as const;
 
 export type PlanKey = keyof typeof PLAN_LIMITS;
-export type UsageType = 'valuations' | 'descriptions' | 'predictive_valuations' | 'pdf_reports';
+export type UsageType =
+  | 'valuations'
+  | 'descriptions'
+  | 'predictive_valuations'
+  | 'pdf_reports'
+  | 'lead_scoring'
+  | 'photo_analysis'
+  | 'market_analysis'
+  | 'document_ocr'
+  | 'negotiation'
+  | 'social_publish'
+  | 'whatsapp_send';
 
 // ─── Resultado de la verificación ────────────────────────────────────────────
 export interface UsageCheckResult {
   allowed: boolean;
-  remaining: number;         // cuántas quedan después de este uso
+  remaining: number;
   limit: number;
   plan: PlanKey;
-  resetAt: string | null;    // fecha de reset (null para trial)
+  resetAt: string | null;
+}
+
+export interface UsageSnapshot {
+  plan: PlanKey;
+  resetAt: string | null;
+  valuations:            { used: number; limit: number };
+  descriptions:          { used: number; limit: number };
+  predictive_valuations: { used: number; limit: number };
+  pdf_reports:           { used: number; limit: number };
+  lead_scoring:          { used: number; limit: number };
+  photo_analysis:        { used: number; limit: number };
+  market_analysis:       { used: number; limit: number };
+  document_ocr:          { used: number; limit: number };
+  social_publish:        { used: number; limit: number };
+  whatsapp_send:         { used: number; limit: number };
+  leads:                 { used: number; limit: number };
 }
 
 /**
  * Verifica si el usuario puede usar el recurso Y lo incrementa atómicamente.
  * Si devuelve allowed: false → NO llamar a la IA.
- *
- * @param userId - ID del usuario autenticado (desde session.user.id)
- * @param type   - 'valuations' | 'descriptions'
  */
 export async function checkAndIncrementUsage(
   userId: string,
@@ -70,10 +122,9 @@ export async function checkAndIncrementUsage(
   const db = getServiceClient();
   const now = new Date();
 
-  // 1. Obtener datos actuales del usuario
   const { data: user, error: fetchErr } = await db
     .from('users')
-    .select('plan, valuations_used, descriptions_used, predictive_valuations_used, pdf_reports_used, usage_reset_at, created_at, email_verified')
+    .select('plan, valuations_used, descriptions_used, predictive_valuations_used, pdf_reports_used, lead_scoring_used, photo_analysis_used, market_analysis_used, document_ocr_used, negotiation_used, social_publish_used, whatsapp_send_used, usage_reset_at, created_at, email_verified')
     .eq('id', userId)
     .single();
 
@@ -85,12 +136,10 @@ export async function checkAndIncrementUsage(
   const limits = PLAN_LIMITS[plan];
   const limit = limits[type] as number;
 
-  // 2. Para usuarios trial — verificar que el email esté verificado
   if (plan === 'trial' && !user.email_verified) {
     return { allowed: false, remaining: 0, limit, plan, resetAt: null };
   }
 
-  // 3. Para usuarios trial — verificar que no hayan pasado 14 días
   if (plan === 'trial') {
     const createdAt = new Date(user.created_at);
     const daysSinceCreation = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60 * 24);
@@ -99,21 +148,29 @@ export async function checkAndIncrementUsage(
     }
   }
 
-  // 4. Para planes pagos — verificar si hay que resetear el contador mensual
   let currentUsed: number;
   if (plan !== 'trial') {
     const resetAt = user.usage_reset_at ? new Date(user.usage_reset_at) : null;
-    const shouldReset = !resetAt || now.getMonth() !== resetAt.getMonth() || now.getFullYear() !== resetAt.getFullYear();
+    const shouldReset =
+      !resetAt ||
+      now.getMonth() !== resetAt.getMonth() ||
+      now.getFullYear() !== resetAt.getFullYear();
 
     if (shouldReset) {
-      // Resetear contadores — primer uso del mes
       await db
         .from('users')
         .update({
-          valuations_used: 0,
-          descriptions_used: 0,
+          valuations_used:            0,
+          descriptions_used:          0,
           predictive_valuations_used: 0,
-          pdf_reports_used: 0,
+          pdf_reports_used:           0,
+          lead_scoring_used:          0,
+          photo_analysis_used:        0,
+          market_analysis_used:       0,
+          document_ocr_used:          0,
+          negotiation_used:           0,
+          social_publish_used:        0,
+          whatsapp_send_used:         0,
           usage_reset_at: now.toISOString(),
         })
         .eq('id', userId);
@@ -125,7 +182,6 @@ export async function checkAndIncrementUsage(
     currentUsed = resolveUsed(type, user);
   }
 
-  // 5. Verificar límite
   if (currentUsed >= limit) {
     return {
       allowed: false,
@@ -136,18 +192,16 @@ export async function checkAndIncrementUsage(
     };
   }
 
-  // 6. Incremento atómico — UPDATE con WHERE para evitar race conditions
   const field = resolveField(type);
   const { data: updated, error: updateErr } = await db
     .from('users')
     .update({ [field]: currentUsed + 1 })
     .eq('id', userId)
-    .eq(field, currentUsed) // Condición atómica: solo actualiza si el valor no cambió
+    .eq(field, currentUsed)
     .select(field)
     .single();
 
   if (updateErr || !updated) {
-    // Otro request llegó primero (race condition detectada) — rechazar este
     return {
       allowed: false,
       remaining: 0,
@@ -169,36 +223,42 @@ export async function checkAndIncrementUsage(
 /**
  * Devuelve el uso actual del usuario sin incrementar (para el dashboard).
  */
-export async function getCurrentUsage(userId: string): Promise<{
-  plan: PlanKey;
-  valuations: { used: number; limit: number };
-  descriptions: { used: number; limit: number };
-  resetAt: string | null;
-}> {
+export async function getCurrentUsage(userId: string): Promise<UsageSnapshot> {
   const db = getServiceClient();
 
-  const { data: user, error } = await db
-    .from('users')
-    .select('plan, valuations_used, descriptions_used, usage_reset_at')
-    .eq('id', userId)
-    .single();
+  const [userRes, leadsCountRes] = await Promise.all([
+    db
+      .from('users')
+      .select('plan, valuations_used, descriptions_used, predictive_valuations_used, pdf_reports_used, lead_scoring_used, photo_analysis_used, market_analysis_used, document_ocr_used, social_publish_used, whatsapp_send_used, usage_reset_at')
+      .eq('id', userId)
+      .single(),
+    db
+      .from('leads')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId),
+  ]);
 
-  if (error || !user) throw new Error('Usuario no encontrado');
+  if (userRes.error || !userRes.data) throw new Error('Usuario no encontrado');
 
+  const user = userRes.data;
   const plan = (user.plan as PlanKey) ?? 'trial';
   const limits = PLAN_LIMITS[plan];
+  const leadsUsed = leadsCountRes.count ?? 0;
 
   return {
     plan,
-    valuations: {
-      used: user.valuations_used ?? 0,
-      limit: limits.valuations as number,
-    },
-    descriptions: {
-      used: user.descriptions_used ?? 0,
-      limit: limits.descriptions as number,
-    },
     resetAt: user.usage_reset_at ?? null,
+    valuations:            { used: user.valuations_used ?? 0,            limit: limits.valuations as number },
+    descriptions:          { used: user.descriptions_used ?? 0,          limit: limits.descriptions as number },
+    predictive_valuations: { used: user.predictive_valuations_used ?? 0, limit: limits.predictive_valuations as number },
+    pdf_reports:           { used: user.pdf_reports_used ?? 0,           limit: limits.pdf_reports as number },
+    lead_scoring:          { used: user.lead_scoring_used ?? 0,          limit: limits.lead_scoring as number },
+    photo_analysis:        { used: user.photo_analysis_used ?? 0,        limit: limits.photo_analysis as number },
+    market_analysis:       { used: (user as any).market_analysis_used ?? 0, limit: limits.market_analysis as number },
+    document_ocr:          { used: (user as any).document_ocr_used ?? 0,    limit: limits.document_ocr as number },
+    social_publish:        { used: (user as any).social_publish_used ?? 0,  limit: limits.social_publish as number },
+    whatsapp_send:         { used: (user as any).whatsapp_send_used ?? 0,   limit: limits.whatsapp_send as number },
+    leads:                 { used: leadsUsed,                            limit: limits.leads as number },
   };
 }
 
@@ -210,10 +270,17 @@ function getNextResetDate(now: Date): string {
 }
 
 type UserRow = {
-  valuations_used: number | null;
-  descriptions_used: number | null;
+  valuations_used:            number | null;
+  descriptions_used:          number | null;
   predictive_valuations_used: number | null;
-  pdf_reports_used: number | null;
+  pdf_reports_used:           number | null;
+  lead_scoring_used:          number | null;
+  photo_analysis_used:        number | null;
+  market_analysis_used?:      number | null;
+  document_ocr_used?:         number | null;
+  negotiation_used?:          number | null;
+  social_publish_used?:       number | null;
+  whatsapp_send_used?:        number | null;
 };
 
 function resolveUsed(type: UsageType, user: UserRow): number {
@@ -222,6 +289,13 @@ function resolveUsed(type: UsageType, user: UserRow): number {
     case 'descriptions':          return user.descriptions_used ?? 0;
     case 'predictive_valuations': return user.predictive_valuations_used ?? 0;
     case 'pdf_reports':           return user.pdf_reports_used ?? 0;
+    case 'lead_scoring':          return user.lead_scoring_used ?? 0;
+    case 'photo_analysis':        return user.photo_analysis_used ?? 0;
+    case 'market_analysis':       return user.market_analysis_used ?? 0;
+    case 'document_ocr':          return user.document_ocr_used ?? 0;
+    case 'negotiation':           return user.negotiation_used ?? 0;
+    case 'social_publish':        return user.social_publish_used ?? 0;
+    case 'whatsapp_send':         return user.whatsapp_send_used ?? 0;
   }
 }
 
@@ -231,5 +305,12 @@ function resolveField(type: UsageType): string {
     case 'descriptions':          return 'descriptions_used';
     case 'predictive_valuations': return 'predictive_valuations_used';
     case 'pdf_reports':           return 'pdf_reports_used';
+    case 'lead_scoring':          return 'lead_scoring_used';
+    case 'photo_analysis':        return 'photo_analysis_used';
+    case 'market_analysis':       return 'market_analysis_used';
+    case 'document_ocr':          return 'document_ocr_used';
+    case 'negotiation':           return 'negotiation_used';
+    case 'social_publish':        return 'social_publish_used';
+    case 'whatsapp_send':         return 'whatsapp_send_used';
   }
 }

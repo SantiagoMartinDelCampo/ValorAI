@@ -12,6 +12,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Skeleton from '@/components/ui/Skeleton';
 import AIRationale from '@/components/ui/AIRationale';
+import WhatsAppChat from '@/components/ui/WhatsAppChat';
 import { cn } from '@/lib/utils';
 import type { Lead, LeadStatus, PropertyType } from '@/lib/types';
 import Link from 'next/link';
@@ -24,7 +25,7 @@ const COLUMNS: { status: LeadStatus; label: string; color: string; dot: string }
   { status: 'visita',     label: 'Visita',       color: 'bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-900/60', dot: 'bg-purple-400' },
   { status: 'oferta',     label: 'Oferta',       color: 'bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-900/60', dot: 'bg-orange-400' },
   { status: 'cerrado',    label: 'Cerrado ✓',    color: 'bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900/60',     dot: 'bg-green-500' },
-  { status: 'perdido',    label: 'Perdido',      color: 'bg-gray-100 border-gray-200 dark:bg-gray-800/40 dark:border-gray-700/60',       dot: 'bg-gray-400' },
+  { status: 'perdido',    label: 'Perdido',      color: 'bg-soft border-line',       dot: 'bg-muted' },
 ];
 
 const SOURCES = ['manual', 'whatsapp', 'web', 'referido'] as const;
@@ -313,7 +314,7 @@ export default function CRMPage() {
               </div>
               <div className="flex flex-col gap-2 p-3">
                 {[0, 1].map(i => (
-                  <div key={i} className="bg-white dark:bg-card rounded-xl border border-line p-3">
+                  <div key={i} className="bg-card rounded-xl border border-line p-3">
                     <div className="flex items-start gap-2">
                       <Skeleton className="w-8 h-8 rounded-full flex-shrink-0" />
                       <div className="flex-1 flex flex-col gap-1.5">
@@ -442,7 +443,7 @@ function LeadCard({
       draggable
       onDragStart={() => onDragStart(lead.id)}
       onClick={() => onEdit(lead)}
-      className="bg-white dark:bg-card rounded-xl border border-line p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md hover:border-green/40 transition-all select-none"
+      className="bg-card rounded-xl border border-line p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md hover:border-green/40 transition-all select-none"
     >
       <div className="flex items-start gap-2">
         {/* Avatar */}
@@ -464,7 +465,7 @@ function LeadCard({
       {(budget || lead.property_type) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {lead.property_type && (
-            <span className="text-xs bg-gray-100 dark:bg-gray-800 text-muted rounded-full px-2 py-0.5 capitalize">
+            <span className="text-xs bg-soft text-muted rounded-full px-2 py-0.5 capitalize">
               {lead.property_type}
             </span>
           )}
@@ -479,7 +480,7 @@ function LeadCard({
       {/* Score bar */}
       {lead.score > 0 && (
         <div className="mt-2 flex items-center gap-1">
-          <div className="flex-1 h-1 rounded-full bg-gray-100 dark:bg-gray-700">
+          <div className="flex-1 h-1 rounded-full bg-line">
             <div
               className="h-1 rounded-full bg-green transition-all"
               style={{ width: `${lead.score}%` }}
@@ -525,15 +526,15 @@ function LeadModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white dark:bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div className="bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         {/* Modal header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-white dark:bg-card rounded-t-2xl z-10">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-card rounded-t-2xl z-10">
           <h3 className="font-bold text-ink text-lg">
             {isEdit ? 'Editar lead' : 'Nuevo lead'}
           </h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-xl leading-none"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors text-xl leading-none"
           >
             ×
           </button>
@@ -705,6 +706,11 @@ function LeadModal({
               className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none transition-colors"
             />
           </div>
+
+          {/* WhatsApp */}
+          {isEdit && editLeadId && (
+            <WhatsAppChat leadId={editLeadId} phone={form.phone} />
+          )}
 
           {/* Acciones */}
           <div className="flex items-center gap-3 pt-2">

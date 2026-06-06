@@ -1,6 +1,10 @@
 /**
  * /dashboard — Panel principal
  *
+ * Cambios 2026-06-05:
+ * - Añadida sección "Tu uso este mes" con UsageBar de valuaciones y descripciones
+ *   Datos vienen de /api/usage (UsageSnapshot del plan activo)
+ *
  * Cambios 2026-06-04:
  * - Reemplazado localStorage por API /api/profile (onboarding_dismissed en Supabase)
  * - Añadido 4º KPI: Descripciones generadas
@@ -11,10 +15,12 @@ import { getSession, useSession } from 'next-auth/react';
 import { useState, useEffect } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
+import UsageBar from '@/components/ui/UsageBar';
 import { formatMXN } from '@/lib/utils';
 import Link from 'next/link';
 import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap, FileImage } from 'lucide-react';
 import type { Valuation, Lead } from '@/lib/types';
+import type { UsageSnapshot } from '@/lib/usage';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -75,6 +81,10 @@ export default function DashboardPage() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [recentValuations, setRecentValuations] = useState<Valuation[]>([]);
 
+  // Uso del plan
+  const [usage, setUsage] = useState<UsageSnapshot | null>(null);
+  const [loadingUsage, setLoadingUsage] = useState(true);
+
   // Gráfica semanal
   const [weeklyData, setWeeklyData] = useState<WeekPoint[]>([]);
   const [loadingChart, setLoadingChart] = useState(true);
@@ -96,6 +106,23 @@ export default function DashboardPage() {
       }
     }
     loadOnboarding();
+  }, []);
+
+  // ── Cargar snapshot de uso del plan ──────────────────────────────────────
+  useEffect(() => {
+    async function fetchUsage() {
+      setLoadingUsage(true);
+      try {
+        const res = await fetch('/api/usage');
+        const json = await res.json();
+        if (json.ok) setUsage(json.data as UsageSnapshot);
+      } catch (e) {
+        console.error('[dashboard] usage fetch error:', e);
+      } finally {
+        setLoadingUsage(false);
+      }
+    }
+    fetchUsage();
   }, []);
 
   // ── Cargar stats principales ──────────────────────────────────────────────
@@ -272,6 +299,52 @@ export default function DashboardPage() {
                 hint={stats!.descripciones_total === 0 ? 'Sube fotos a una valuación' : 'generadas con IA'}
               />
             </>
+          )}
+        </div>
+
+        {/* Uso del plan */}
+        <div className="bg-card border border-line rounded-2xl p-6 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold text-ink text-sm">Tu uso este mes</h3>
+            {usage && (
+              <Link
+                href="/pricing"
+                className="text-xs text-green font-medium hover:text-green-deep transition-colors"
+              >
+                {usage.plan === 'trial' ? 'Activar plan →' : `Plan ${usage.plan}`}
+              </Link>
+            )}
+          </div>
+          {loadingUsage ? (
+            <div className="space-y-4">
+              <Skeleton className="h-8 w-full" />
+              <Skeleton className="h-8 w-full" />
+            </div>
+          ) : usage ? (
+            <div className="space-y-4">
+              <UsageBar
+                label="Valuaciones"
+                used={usage.valuations.used}
+                limit={usage.valuations.limit}
+                suffix="/mes"
+              />
+              <UsageBar
+                label="Descripciones IA"
+                used={usage.descriptions.used}
+                limit={usage.descriptions.limit}
+                suffix="/mes"
+              />
+              {usage.pdf_reports.limit > 0 && (
+                <UsageBar
+                  label="PDF Reports"
+                  used={usage.pdf_reports.used}
+                  limit={usage.pdf_reports.limit}
+                  suffix="/mes"
+                />
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-muted">No se pudo cargar el uso.</p>
           )}
         </div>
 

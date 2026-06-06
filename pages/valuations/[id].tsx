@@ -9,6 +9,7 @@ import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import AppLayout from '@/components/layout/AppLayout';
+import NegotiationAssistant from '@/components/ui/NegotiationAssistant';
 import Button from '@/components/ui/Button';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
@@ -48,7 +49,7 @@ function ConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="bg-white dark:bg-card rounded-2xl shadow-2xl w-full max-w-sm p-6"
+        className="bg-card rounded-2xl shadow-2xl w-full max-w-sm p-6"
         onClick={e => e.stopPropagation()}
       >
         <h3 className="font-bold text-ink text-base mb-2">{title}</h3>
@@ -442,7 +443,7 @@ Generado por ValorAI — valorai.mx`;
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-xs font-semibold text-muted uppercase tracking-widest">Proyección predictiva</p>
-                <p className="text-xs text-muted mt-0.5">Análisis de valor a 6 y 12 meses · Gemini 3.5</p>
+                <p className="text-xs text-muted mt-0.5">Análisis de valor a 6, 12 meses · 2, 3 y 5 años</p>
               </div>
               <Button
                 onClick={handlePredict}
@@ -655,6 +656,13 @@ Generado por ValorAI — valorai.mx`;
           )}
         </div>
 
+        {/* ── Asistente de negociación ─────────────────────────────────── */}
+        {isComplete && (
+          <div className="mb-5">
+            <NegotiationAssistant valuationId={valuation.id} />
+          </div>
+        )}
+
         {/* ── Acciones ─────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-center gap-3 pb-8">
           <Button onClick={handleCopy} variant="outline" size="sm">
@@ -663,6 +671,11 @@ Generado por ValorAI — valorai.mx`;
           {isComplete && (
             <Button onClick={handleDownloadPdf} loading={downloadingPdf} size="sm">
               {downloadingPdf ? 'Generando PDF…' : '↓ Descargar PDF'}
+            </Button>
+          )}
+          {isComplete && (
+            <Button onClick={() => router.push(`/social?valuation=${valuation.id}`)} variant="outline" size="sm">
+              Publicar en redes
             </Button>
           )}
           {isComplete && (
