@@ -17,6 +17,7 @@ const PatchSchema = z.object({
   onboarding_dismissed: z.boolean().optional(),
   email_notifications:  z.boolean().optional(),
   whatsapp_bot_enabled: z.boolean().optional(),
+  follow_up_enabled:    z.boolean().optional(),
 }).strict();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -32,7 +33,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method === 'GET') {
     const { data, error } = await db
       .from('users')
-      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled, created_at')
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled, follow_up_enabled, created_at')
       .eq('id', userId)
       .single();
 
@@ -61,7 +62,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .from('users')
       .update(updates)
       .eq('id', userId)
-      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled')
+      .select('id, name, email, phone, company, city, plan, onboarding_dismissed, email_notifications, whatsapp_bot_enabled, follow_up_enabled')
       .single();
 
     if (error || !data) {

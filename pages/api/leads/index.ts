@@ -10,6 +10,7 @@ import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 import { PLAN_LIMITS } from '@/lib/usage';
 import type { PlanKey } from '@/lib/usage';
+import { FOLLOWUP_SEQUENCE } from '@/lib/followups';
 
 // ─── Validación ───────────────────────────────────────────────────────────────
 const CreateSchema = z.object({
@@ -69,7 +70,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Verificar límite de leads del plan
     const { data: userRow } = await db
       .from('users')
-      .select('plan')
+      .select('plan, follow_up_enabled')
       .eq('id', session.user.id)
       .single();
 
@@ -98,6 +99,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (error) {
       console.error('[leads:POST]', error.message);
       return res.status(500).json({ error: 'Error al crear lead' });
+    }
+
+    // Enrolar en follow-up automático (Pro+ con toggle activo y lead con email)
+    if ((plan === 'pro' || plan === 'agencia') && (userRow as any)?.follow_up_enabled && lead.email) {
+      const now = Date.now();
+      const jobs = FOLLOWUP_SEQUENCE.map((step, i) => ({
+        user_id:      session.user.id,
+        lead_id:      lead.id,
+        step_index:   i,
+        channel:      'email',
+        scheduled_at: new Date(now + step.dayOffset * 24 * 60 * 60 * 1000).toISOString(),
+        status:       'pending',
+      }));
+      const { error: enrollErr } = await db.from('follow_up_jobs').insert(jobs);
+      if (enrollErr) console.error('[leads:POST] follow-up enroll error:', enrollErr.message);
     }
 
     return res.status(201).json({ ok: true, data: lead });

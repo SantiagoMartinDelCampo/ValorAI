@@ -48,6 +48,8 @@ export default function SettingsPage() {
   const [savingNotifs,    setSavingNotifs]    = useState(false);
   const [botEnabled,      setBotEnabled]      = useState(false);
   const [savingBot,       setSavingBot]       = useState(false);
+  const [followEnabled,   setFollowEnabled]   = useState(false);
+  const [savingFollow,    setSavingFollow]    = useState(false);
 
   // ── Eliminar cuenta ───────────────────────────────────────────────────────
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -84,6 +86,7 @@ export default function SettingsPage() {
           setCity(profile.data.city ?? '');
           setEmailNotifs(profile.data.email_notifications ?? true);
           setBotEnabled(profile.data.whatsapp_bot_enabled ?? false);
+          setFollowEnabled(profile.data.follow_up_enabled ?? false);
         }
         if (usageJson.ok) setUsage(usageJson.data);
       } catch (e) {
@@ -190,6 +193,23 @@ export default function SettingsPage() {
       setBotEnabled(!checked); // revertir si falla
     } finally {
       setSavingBot(false);
+    }
+  }
+
+  // ── Toggle follow-up automático ───────────────────────────────────────────
+  async function handleToggleFollow(checked: boolean) {
+    setFollowEnabled(checked);
+    setSavingFollow(true);
+    try {
+      await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ follow_up_enabled: checked }),
+      });
+    } catch {
+      setFollowEnabled(!checked);
+    } finally {
+      setSavingFollow(false);
     }
   }
 
@@ -524,6 +544,34 @@ export default function SettingsPage() {
                     className="sr-only peer"
                     checked={botEnabled}
                     onChange={e => handleToggleBot(e.target.checked)}
+                  />
+                  <div className="w-9 h-5 bg-line rounded-full peer peer-checked:bg-green transition-colors" />
+                  <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
+                </label>
+              ) : (
+                <Link href="/pricing" className="text-xs font-medium text-green hover:text-green-deep transition-colors flex-shrink-0">
+                  Mejorar →
+                </Link>
+              )}
+            </div>
+
+            {/* Follow-up automático */}
+            <div className="flex items-center justify-between py-3 border-t border-line">
+              <div>
+                <p className="text-sm font-medium text-ink">Follow-up automático</p>
+                <p className="text-xs text-muted">
+                  {userPlan === 'pro' || userPlan === 'agencia'
+                    ? (savingFollow ? 'Guardando…' : 'Envía una secuencia de correos a los leads nuevos con email')
+                    : 'Disponible en el plan Pro'}
+                </p>
+              </div>
+              {userPlan === 'pro' || userPlan === 'agencia' ? (
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="sr-only peer"
+                    checked={followEnabled}
+                    onChange={e => handleToggleFollow(e.target.checked)}
                   />
                   <div className="w-9 h-5 bg-line rounded-full peer peer-checked:bg-green transition-colors" />
                   <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />

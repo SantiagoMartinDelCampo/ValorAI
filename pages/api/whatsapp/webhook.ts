@@ -90,6 +90,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             { onConflict: 'wa_message_id', ignoreDuplicates: true },
           );
 
+          // El lead respondió → cancela sus follow-ups pendientes
+          if (match) {
+            await db
+              .from('follow_up_jobs')
+              .update({ status: 'canceled' })
+              .eq('lead_id', match.id)
+              .eq('status', 'pending');
+          }
+
           // ── Bot 24/7: auto-respuesta si el dueño es Pro/Agencia y lo tiene activo ──
           if (match && body) {
             const { data: owner } = await db

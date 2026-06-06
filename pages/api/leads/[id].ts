@@ -74,6 +74,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(500).json({ error: 'Error al actualizar lead' });
     }
 
+    // Lead cerrado o perdido → cancela follow-ups pendientes
+    if (parsed.data.status === 'cerrado' || parsed.data.status === 'perdido') {
+      await db.from('follow_up_jobs').update({ status: 'canceled' }).eq('lead_id', id).eq('status', 'pending');
+    }
+
     return res.status(200).json({ ok: true, data: updated });
   }
 
