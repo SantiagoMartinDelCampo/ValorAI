@@ -372,7 +372,7 @@ function ValuationPDF({ v }: { v: Valuation }) {
             React.createElement(
               Text,
               { style: styles.headerBadgeText },
-              isRenta ? '🔑 Estimación de Renta' : '🏷️ Valuación de Venta',
+              isRenta ? 'Estimación de Renta' : 'Valuación de Venta',
             ),
           ),
         ),
@@ -585,7 +585,7 @@ function ValuationPDF({ v }: { v: Valuation }) {
               React.createElement(
                 View,
                 { style: styles.sectionBody },
-                React.createElement(Text, { style: styles.aiLabel }, '◈ Generado con IA'),
+                React.createElement(Text, { style: styles.aiLabel }, 'GENERADO CON IA'),
                 React.createElement(Text, { style: styles.descText }, v.ai_description),
               ),
             )

@@ -1,14 +1,14 @@
 /**
  * /matching — Matching inteligente de leads con valuaciones
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ComponentType } from 'react';
 import { GetServerSideProps } from 'next';
 import { getSession } from 'next-auth/react';
 import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, cn } from '@/lib/utils';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, Users, Building2 } from 'lucide-react';
 import type { MatchResult } from '@/lib/types';
 
 const SCORE_COLOR = (score: number) => {
@@ -100,7 +100,7 @@ export default function MatchingPage() {
           </div>
         ) : noLeads ? (
           <EmptyState
-            icon="👥"
+            icon={Users}
             title="No tienes leads aún"
             description="Agrega leads a tu CRM primero. Una vez que tengas contactos registrados, la IA los cruzará con tus propiedades."
             href="/crm"
@@ -108,7 +108,7 @@ export default function MatchingPage() {
           />
         ) : noValuations ? (
           <EmptyState
-            icon="🏠"
+            icon={Building2}
             title="No tienes valuaciones completadas"
             description="Registra y valúa propiedades primero. La IA necesita tener un inventario de propiedades para cruzar con tus leads."
             href="/valuations/new"
@@ -212,12 +212,12 @@ function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
 }
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
-function EmptyState({ icon, title, description, href, cta }: {
-  icon: string; title: string; description: string; href: string; cta: string;
+function EmptyState({ icon: Icon, title, description, href, cta }: {
+  icon: ComponentType<{ className?: string }>; title: string; description: string; href: string; cta: string;
 }) {
   return (
     <div className="bg-card border border-line rounded-2xl p-16 text-center">
-      <div className="text-4xl mb-4">{icon}</div>
+      <Icon className="w-12 h-12 text-muted mx-auto mb-4 opacity-40" />
       <h3 className="text-lg font-semibold text-ink mb-2">{title}</h3>
       <p className="text-muted text-sm mb-6 max-w-sm mx-auto leading-relaxed">{description}</p>
       <Link

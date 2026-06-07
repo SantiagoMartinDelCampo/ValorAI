@@ -68,6 +68,7 @@ export interface PhotoAnalysis {
 export interface Valuation {
   id: string;
   user_id: string;
+  title: string | null;            // nombre personalizado opcional
   address: string;
   city: string;
   state: string;

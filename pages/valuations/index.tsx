@@ -9,7 +9,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
 import type { Valuation } from '@/lib/types';
-import { Building2 } from 'lucide-react';
+import { Building2, Key, Tag } from 'lucide-react';
 
 const TYPE_LABELS: Record<string, string> = {
   casa: 'Casa', depto: 'Depto', local: 'Local', terreno: 'Terreno', oficina: 'Oficina',
@@ -75,8 +75,8 @@ export default function ValuationsPage() {
           <div className="flex items-center gap-2 mb-5">
             {([
               { key: 'all',   label: `Todas (${valuations.length})` },
-              { key: 'venta', label: `🏷️ Venta (${ventaCount})` },
-              { key: 'renta', label: `🔑 Renta (${rentaCount})` },
+              { key: 'venta', label: `Venta (${ventaCount})` },
+              { key: 'renta', label: `Renta (${rentaCount})` },
             ] as const).map(f => (
               <button
                 key={f.key}
@@ -171,17 +171,19 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
     >
       {/* Icono de tipo de operación */}
       <div className={cn(
-        'w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0',
+        'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0',
         isRenta ? 'bg-blue-50 dark:bg-blue-950/40' : 'bg-green-soft'
       )}>
-        {isRenta ? '🔑' : '🏷️'}
+        {isRenta
+          ? <Key className="w-5 h-5 text-blue-600 dark:text-blue-300" />
+          : <Tag className="w-5 h-5 text-green-deep" />}
       </div>
 
       {/* Info principal */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5 flex-wrap">
           <p className="font-semibold text-ink truncate">
-            {TYPE_LABELS[v.property_type] ?? v.property_type} en {v.city}
+            {v.title?.trim() || `${TYPE_LABELS[v.property_type] ?? v.property_type} en ${v.city}`}
           </p>
           <span className={cn(
             'text-xs font-medium px-2 py-0.5 rounded-full border flex-shrink-0',

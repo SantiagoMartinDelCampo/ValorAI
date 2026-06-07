@@ -11,6 +11,7 @@ import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 
 const PatchSchema = z.object({
+  title:         z.string().max(200).nullable().optional(),
   address:       z.string().min(5).max(300).optional(),
   city:          z.string().min(2).max(100).optional(),
   state:         z.string().min(2).max(100).optional(),

@@ -3,7 +3,7 @@
  * Formulario para crear una nueva valuación con IA.
  * Flujo: llenar form → POST /api/valuations → POST /api/valuations/[id]/estimate → redirect a /valuations/[id]
  */
-import { useState, FormEvent, useCallback } from 'react';
+import { useState, FormEvent, useCallback, ComponentType } from 'react';
 import { useRouter } from 'next/router';
 import { getSession } from 'next-auth/react';
 import type { GetServerSideProps } from 'next';
@@ -13,15 +13,16 @@ import NumberStepper from '@/components/ui/NumberStepper';
 import Button from '@/components/ui/Button';
 import PlacesAutocomplete from '@/components/ui/PlacesAutocomplete';
 import { cn } from '@/lib/utils';
+import { Tag, Key, Sparkles, Home, Building2, Store, Map, Building } from 'lucide-react';
 import type { PropertyType, PropertyCondition, OperationType } from '@/lib/types';
 
 // ─── Opciones de formulario ───────────────────────────────────────────────────
-const PROPERTY_TYPES: { value: PropertyType; label: string; icon: string }[] = [
-  { value: 'casa',     label: 'Casa',       icon: '🏠' },
-  { value: 'depto',    label: 'Departamento', icon: '🏢' },
-  { value: 'local',    label: 'Local',      icon: '🏪' },
-  { value: 'terreno',  label: 'Terreno',    icon: '🗺️' },
-  { value: 'oficina',  label: 'Oficina',    icon: '🏬' },
+const PROPERTY_TYPES: { value: PropertyType; label: string; icon: ComponentType<{ className?: string }> }[] = [
+  { value: 'casa',     label: 'Casa',         icon: Home },
+  { value: 'depto',    label: 'Departamento', icon: Building2 },
+  { value: 'local',    label: 'Local',        icon: Store },
+  { value: 'terreno',  label: 'Terreno',      icon: Map },
+  { value: 'oficina',  label: 'Oficina',      icon: Building },
 ];
 
 const CONDITIONS: { value: PropertyCondition; label: string }[] = [
@@ -176,8 +177,8 @@ export default function NewValuationPage() {
     return (
       <AppLayout title="Generando valuación…">
         <div className="max-w-lg mx-auto flex flex-col items-center justify-center py-24 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-green-soft flex items-center justify-center text-3xl mb-6">
-            ◈
+          <div className="w-16 h-16 rounded-2xl bg-green-soft flex items-center justify-center mb-6">
+            <Sparkles className="w-8 h-8 text-green-deep" />
           </div>
           <h2 className="text-xl font-bold text-ink mb-3">
             {form.operation_type === 'renta' ? 'Calculando precio de renta…' : 'Analizando propiedad…'}
@@ -221,8 +222,8 @@ export default function NewValuationPage() {
             <p className="text-sm font-semibold text-ink mb-4">Tipo de operación</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {([
-                { value: 'venta', icon: '🏷️', label: 'Venta', desc: 'Calcula precio de venta de mercado' },
-                { value: 'renta', icon: '🔑', label: 'Renta',  desc: 'Calcula precio mensual de arrendamiento' },
+                { value: 'venta', icon: Tag, label: 'Venta', desc: 'Calcula precio de venta de mercado' },
+                { value: 'renta', icon: Key, label: 'Renta',  desc: 'Calcula precio mensual de arrendamiento' },
               ] as const).map(op => (
                 <button
                   key={op.value}
@@ -236,7 +237,7 @@ export default function NewValuationPage() {
                   )}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-xl">{op.icon}</span>
+                    <op.icon className={cn('w-5 h-5', form.operation_type === op.value ? 'text-green-deep' : 'text-muted')} />
                     <span className={cn(
                       'text-sm font-semibold',
                       form.operation_type === op.value ? 'text-green-deep' : 'text-ink'
@@ -302,7 +303,7 @@ export default function NewValuationPage() {
                       : 'border-line bg-card text-muted hover:border-muted hover:text-ink'
                   )}
                 >
-                  <span className="text-xl">{pt.icon}</span>
+                  <pt.icon className="w-5 h-5" />
                   <span>{pt.label}</span>
                 </button>
               ))}

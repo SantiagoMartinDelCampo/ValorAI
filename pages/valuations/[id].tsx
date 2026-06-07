@@ -16,6 +16,7 @@ import { useCountUp } from '@/hooks/useCountUp';
 import { getServiceClient } from '@/lib/supabase';
 import type { Valuation, PredictiveData, PredictiveMonth, PhotoAnalysis } from '@/lib/types';
 import AIRationale from '@/components/ui/AIRationale';
+import { Pencil, Check, X, Key, Tag } from 'lucide-react';
 
 interface Props {
   valuation: Valuation;
@@ -76,6 +77,9 @@ function ConfirmModal({
 export default function ValuationDetailPage({ valuation: initial }: Props) {
   const router = useRouter();
   const [valuation, setValuation] = useState(initial);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
+  const [savingTitle, setSavingTitle] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -112,9 +116,30 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
   const isRenta    = valuation.operation_type === 'renta';
   const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
   const canUploadMore = photos.length < MAX_PHOTOS;
+  const defaultTitle = `${valuation.property_type.charAt(0).toUpperCase()}${valuation.property_type.slice(1)} en ${valuation.city}`;
+  const displayTitle = valuation.title?.trim() || defaultTitle;
 
   // Count-up animation for price
   const animatedPrice = useCountUp(isComplete ? (valuation.price_estimate ?? 0) : 0, 1500);
+
+  // ─── Cambiar nombre de la valuación ─────────────────────────────────────────
+  async function handleSaveTitle() {
+    const newTitle = titleDraft.trim();
+    setSavingTitle(true);
+    try {
+      const res = await fetch(`/api/valuations/${valuation.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle || null }),
+      });
+      if (res.ok) {
+        setValuation(prev => ({ ...prev, title: newTitle || null }));
+        setEditingTitle(false);
+      }
+    } finally {
+      setSavingTitle(false);
+    }
+  }
 
   // ─── Regenerar valuación ────────────────────────────────────────────────────
   async function handleRegenerate() {
@@ -346,17 +371,44 @@ Generado por ValorAI — valorai.mx`;
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className={cn(
-                'text-xs font-bold px-2.5 py-0.5 rounded-full border',
+                'text-xs font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1',
                 isRenta
                   ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900'
                   : 'bg-green-soft text-green-deep border-green-line'
               )}>
-                {isRenta ? '🔑 Renta' : '🏷️ Venta'}
+                {isRenta ? <><Key className="w-3 h-3" /> Renta</> : <><Tag className="w-3 h-3" /> Venta</>}
               </span>
             </div>
-            <h2 className="text-2xl font-bold text-ink tracking-tight capitalize">
-              {valuation.property_type} en {valuation.city}
-            </h2>
+            {editingTitle ? (
+              <div className="flex items-center gap-2">
+                <input
+                  value={titleDraft}
+                  onChange={e => setTitleDraft(e.target.value)}
+                  autoFocus
+                  placeholder={defaultTitle}
+                  maxLength={200}
+                  onKeyDown={e => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') setEditingTitle(false); }}
+                  className="text-2xl font-bold text-ink tracking-tight bg-transparent border-b-2 border-green outline-none w-full max-w-md"
+                />
+                <button onClick={handleSaveTitle} disabled={savingTitle} className="text-green hover:text-green-deep flex-shrink-0" title="Guardar">
+                  <Check className="w-5 h-5" />
+                </button>
+                <button onClick={() => setEditingTitle(false)} className="text-muted hover:text-ink flex-shrink-0" title="Cancelar">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <h2 className="text-2xl font-bold text-ink tracking-tight">{displayTitle}</h2>
+                <button
+                  onClick={() => { setTitleDraft(valuation.title ?? ''); setEditingTitle(true); }}
+                  className="text-muted hover:text-green transition-colors flex-shrink-0"
+                  title="Cambiar nombre"
+                >
+                  <Pencil className="w-4 h-4" />
+                </button>
+              </div>
+            )}
             <p className="text-muted text-sm mt-1">{valuation.address} · {formatDate(valuation.created_at)}</p>
           </div>
           <span className={cn(

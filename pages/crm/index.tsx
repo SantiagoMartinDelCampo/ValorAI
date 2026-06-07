@@ -16,7 +16,7 @@ import WhatsAppChat from '@/components/ui/WhatsAppChat';
 import { cn } from '@/lib/utils';
 import type { Lead, LeadStatus, PropertyType } from '@/lib/types';
 import Link from 'next/link';
-import { Users } from 'lucide-react';
+import { Users, Sparkles, Loader2 } from 'lucide-react';
 
 // ─── Config de columnas ───────────────────────────────────────────────────────
 const COLUMNS: { status: LeadStatus; label: string; color: string; dot: string }[] = [
@@ -89,6 +89,7 @@ export default function CRMPage() {
   const [deleteConfirm, setDeleteConfirm] = useState(false);
   const [scoring, setScoring]       = useState(false);
   const [scoreResult, setScoreResult] = useState<{ label: string; reasoning: string; actions: string[] } | null>(null);
+  const [scoreError, setScoreError] = useState<string | null>(null);
 
   // DnD state
   const dragId = useRef<string | null>(null);
@@ -215,6 +216,7 @@ export default function CRMPage() {
     if (!editLead) return;
     setScoring(true);
     setScoreResult(null);
+    setScoreError(null);
     try {
       const res = await fetch(`/api/leads/${editLead.id}/score`, { method: 'POST' });
       const json = await res.json();
@@ -222,7 +224,11 @@ export default function CRMPage() {
         setField('score', String(json.score));
         setScoreResult({ label: json.label, reasoning: json.reasoning, actions: json.actions ?? [] });
         setLeads(prev => prev.map(l => l.id === editLead.id ? { ...l, score: json.score } : l));
+      } else {
+        setScoreError(json.error ?? 'No se pudo calcular el score. Intenta de nuevo.');
       }
+    } catch {
+      setScoreError('Error de conexión al calcular el score.');
     } finally {
       setScoring(false);
     }
@@ -358,6 +364,7 @@ export default function CRMPage() {
           editLeadId={editLead?.id ?? null}
           scoring={scoring}
           scoreResult={scoreResult}
+          scoreError={scoreError}
           setField={setField}
           onSave={handleSave}
           onClose={closeModal}
@@ -501,7 +508,7 @@ function LeadCard({
 // ─── LeadModal ────────────────────────────────────────────────────────────────
 function LeadModal({
   form, errors, saving, isEdit, deleteConfirm, editLeadId,
-  scoring, scoreResult,
+  scoring, scoreResult, scoreError,
   setField, onSave, onClose,
   onDeleteRequest, onDeleteConfirm, onDeleteCancel, onAiScore,
 }: {
@@ -513,6 +520,7 @@ function LeadModal({
   editLeadId: string | null;
   scoring: boolean;
   scoreResult: { label: string; reasoning: string; actions: string[] } | null;
+  scoreError: string | null;
   setField: (k: keyof LeadFormState, v: string) => void;
   onSave: (e: FormEvent) => void;
   onClose: () => void;
@@ -648,9 +656,9 @@ function LeadModal({
                   className="text-xs text-green hover:text-green-deep font-medium transition-colors disabled:opacity-50 flex items-center gap-1"
                 >
                   {scoring ? (
-                    <><span className="animate-spin inline-block">◌</span> Analizando…</>
+                    <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Analizando…</>
                   ) : (
-                    '◈ Score con IA'
+                    <><Sparkles className="w-3.5 h-3.5" /> Score con IA</>
                   )}
                 </button>
               )}
@@ -664,6 +672,9 @@ function LeadModal({
               onChange={e => setField('score', e.target.value)}
               className="w-full accent-green"
             />
+            {scoreError && (
+              <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-1">{scoreError}</p>
+            )}
             {scoreResult && (
               <div className="bg-green-soft rounded-xl p-3 space-y-2 mt-1">
                 <div className="flex items-center gap-2">

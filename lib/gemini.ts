@@ -73,8 +73,12 @@ export function getTextModel() {
     model: 'gemini-2.5-flash',
     safetySettings: SAFETY_SETTINGS,
     generationConfig: {
-      temperature: 0.7,
-      maxOutputTokens: 1024,
+      temperature: 0.5,
+      maxOutputTokens: 1500,
+      // Thinking deshabilitado: con thinking activo los tokens de razonamiento
+      // consumían el presupuesto y truncaban la respuesta (lead scoring, bot).
+      // @ts-expect-error thinkingConfig disponible en 2.5 Flash
+      thinkingConfig: { thinkingBudget: 0 },
     },
   });
 }
