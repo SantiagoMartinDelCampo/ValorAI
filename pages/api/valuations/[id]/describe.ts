@@ -12,11 +12,10 @@
  * - Validación de magic numbers pendiente en photos.ts
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getVisionModel, urlToImagePart } from '@/lib/gemini';
+import { getVisionModel, urlToImagePart, generateText } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un experto en marketing inmobiliario en México, especializado en escribir
 descripciones atractivas para anuncios en Inmuebles24, Lamudi y Vivanuncios.
@@ -37,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // ── Autenticación ──────────────────────────────────────────────────────────
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -104,18 +103,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Descargar imágenes y convertir a base64 (Gemini requiere inlineData para URLs externas)
     const imageParts = await Promise.all(photosToUse.map(url => urlToImagePart(url)));
 
-    const model = getVisionModel();
-    const result = await model.generateContent([
-      SYSTEM_PROMPT,
-      ...imageParts,
-      `DATOS DE LA PROPIEDAD:\n${propertyContext}\n\nGenera la descripción para listing inmobiliario:`,
-    ]);
-
-    const description = result.response.text().trim();
-
-    if (!description) {
-      return res.status(502).json({ error: 'Gemini no pudo generar una descripción. Intenta de nuevo.' });
-    }
+    const description = await generateText(
+      getVisionModel,
+      [
+        SYSTEM_PROMPT,
+        ...imageParts,
+        `DATOS DE LA PROPIEDAD:\n${propertyContext}\n\nGenera la descripción para listing inmobiliario:`,
+      ],
+      { label: 'describe' }
+    );
 
     // ── Guardar descripción en DB ──────────────────────────────────────────
     const { data: updated, error: updateError } = await db

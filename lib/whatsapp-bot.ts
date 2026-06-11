@@ -4,7 +4,7 @@
  * Las respuestas son DENTRO de la ventana de 24h (el cliente escribió primero),
  * por lo que en Meta no tienen costo de conversación — solo el de Gemini.
  */
-import { getTextModel } from '@/lib/gemini';
+import { getTextModel, generateText } from '@/lib/gemini';
 
 interface BotLead {
   name?: string | null;
@@ -54,10 +54,8 @@ ${convo}
 Escribe la siguiente respuesta del Asistente:`;
 
   try {
-    const model = getTextModel();
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
-    return text || null;
+    // generateText reintenta en errores transitorios y respuestas vacías
+    return await generateText(getTextModel, prompt, { label: 'whatsapp-bot' });
   } catch (err) {
     console.error('[whatsapp-bot] generate error:', err instanceof Error ? err.message : err);
     return null;

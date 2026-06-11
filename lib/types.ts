@@ -95,8 +95,24 @@ export interface Valuation {
   photos: string[];                // URLs públicas de Supabase Storage
   predictive_data: PredictiveData | null;
   photo_analysis: PhotoAnalysis | null;
+  price_manually_edited?: boolean; // el agente ajustó el precio a mano
   created_at: string;
   updated_at: string;
+}
+
+export interface Comparable {
+  id: string;
+  valuation_id: string;
+  user_id: string;
+  address: string;
+  source: string | null;
+  url: string | null;
+  price: number;       // venta total o renta mensual según operation_type
+  sqm: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  notes: string | null;
+  created_at: string;
 }
 
 export interface Lead {

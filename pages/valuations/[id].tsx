@@ -10,6 +10,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import AppLayout from '@/components/layout/AppLayout';
 import NegotiationAssistant from '@/components/ui/NegotiationAssistant';
+import ComparablesPanel from '@/components/ui/ComparablesPanel';
 import Button from '@/components/ui/Button';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
@@ -87,6 +88,12 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
   const [deleteValuationModal, setDeleteValuationModal] = useState(false);
   const [deletePhotoModal, setDeletePhotoModal] = useState<string | null>(null);
 
+  // Edición manual de precio + comparables
+  const [editingPrice, setEditingPrice] = useState(false);
+  const [priceDraft, setPriceDraft] = useState('');
+  const [savingPrice, setSavingPrice] = useState(false);
+  const [compCount, setCompCount] = useState(0);
+
   // Valuación predictiva
   const [predicting, setPredicting] = useState(false);
   const [predictError, setPredictError] = useState<string | null>(null);
@@ -138,6 +145,39 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
       }
     } finally {
       setSavingTitle(false);
+    }
+  }
+
+  // ─── Ajuste manual del precio ───────────────────────────────────────────────
+  async function handleSavePrice() {
+    const newPrice = Number(priceDraft.replace(/[,$\s]/g, ''));
+    if (!newPrice || newPrice <= 0) return;
+    setSavingPrice(true);
+    try {
+      const sqm = valuation.sqm_built ?? valuation.sqm_total;
+      const payload: Record<string, unknown> = {
+        price_estimate: newPrice,
+        price_manually_edited: true,
+      };
+      if (sqm > 0) payload.price_per_sqm = Math.round(newPrice / sqm);
+      // Mantener coherencia del rango si el nuevo precio lo rebasa
+      if (valuation.price_low != null && newPrice < valuation.price_low)  payload.price_low  = newPrice;
+      if (valuation.price_high != null && newPrice > valuation.price_high) payload.price_high = newPrice;
+
+      const res = await fetch(`/api/valuations/${valuation.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        setValuation(json.data);
+        setEditingPrice(false);
+      } else {
+        alert(json.error ?? 'Error al guardar precio');
+      }
+    } finally {
+      setSavingPrice(false);
     }
   }
 
@@ -428,17 +468,64 @@ Generado por ValorAI — valorai.mx`;
               {isRenta ? 'Renta mensual estimada' : 'Precio estimado de venta'}
             </p>
             <div className="flex items-end gap-4 flex-wrap">
-              <div>
-                <p className="text-3xl md:text-5xl font-bold text-ink tracking-tighter leading-none tabular-nums">
-                  {formatMXN(animatedPrice)}
-                </p>
-                {isRenta && (
-                  <p className="text-sm text-muted mt-1 font-medium">por mes</p>
-                )}
-              </div>
+              {editingPrice ? (
+                <div className="flex items-center gap-2">
+                  <input
+                    value={priceDraft}
+                    onChange={e => setPriceDraft(e.target.value)}
+                    inputMode="numeric"
+                    autoFocus
+                    className="text-2xl md:text-3xl font-bold text-ink border border-line rounded-lg px-3 py-2 w-56 bg-card focus:outline-none focus:ring-1 focus:ring-green tabular-nums"
+                  />
+                  <button
+                    onClick={handleSavePrice}
+                    disabled={savingPrice}
+                    className="text-green hover:text-green-deep transition-colors disabled:opacity-40"
+                    title="Guardar precio"
+                  >
+                    <Check className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={() => setEditingPrice(false)}
+                    className="text-muted hover:text-ink transition-colors"
+                    title="Cancelar"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-3xl md:text-5xl font-bold text-ink tracking-tighter leading-none tabular-nums">
+                      {formatMXN(animatedPrice)}
+                    </p>
+                    <button
+                      onClick={() => {
+                        setPriceDraft(String(valuation.price_estimate ?? ''));
+                        setEditingPrice(true);
+                      }}
+                      className="text-muted hover:text-green transition-colors flex-shrink-0"
+                      title="Ajustar precio manualmente"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  </div>
+                  {isRenta && (
+                    <p className="text-sm text-muted mt-1 font-medium">por mes</p>
+                  )}
+                </div>
+              )}
               <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', trend.color)}>
                 {trend.label}
               </span>
+              <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', confidenceBadge(valuation.confidence).color)}>
+                {confidenceBadge(valuation.confidence).label}
+              </span>
+              {valuation.price_manually_edited && (
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium border text-purple-700 bg-purple-50 border-purple-200">
+                  Ajustado por el agente
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-3 mt-4">
               <div className="flex-1 bg-soft rounded-lg px-4 py-3 text-center">
@@ -485,6 +572,23 @@ Generado por ValorAI — valorai.mx`;
             <p className="text-amber-700 font-medium">Esta valuación no tiene estimación aún.</p>
             <Button onClick={handleRegenerate} loading={regenerating} className="mt-4" size="sm">
               Generar valuación con IA
+            </Button>
+          </div>
+        )}
+
+        {/* ── Comparables de mercado ───────────────────────────────────── */}
+        <ComparablesPanel
+          valuationId={valuation.id}
+          isRenta={isRenta}
+          onCountChange={setCompCount}
+        />
+        {isComplete && compCount > 0 && (
+          <div className="bg-green-soft border border-green-line rounded-xl px-4 py-3 mb-4 flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-xs text-green-deep">
+              Tienes {compCount} comparable{compCount > 1 ? 's' : ''}. Regenera la valuación para que la IA los use como ancla de precio.
+            </p>
+            <Button size="sm" variant="outline" onClick={handleRegenerate} loading={regenerating}>
+              ↺ Regenerar con comparables
             </Button>
           </div>
         )}
@@ -797,6 +901,13 @@ function confidenceLabel(c: number | null): string {
   if (c >= 85) return 'Alta confianza';
   if (c >= 65) return 'Confianza media';
   return 'Datos limitados';
+}
+
+function confidenceBadge(c: number | null): { label: string; color: string } {
+  const v = c ?? 0;
+  if (v >= 85) return { label: `Confianza ${v}% · Alta`,  color: 'text-green-deep bg-green-soft border-green-line' };
+  if (v >= 65) return { label: `Confianza ${v}% · Media`, color: 'text-amber-700 bg-amber-50 border-amber-200' };
+  return { label: `Confianza ${v}% · Baja`, color: 'text-red-700 bg-red-50 border-red-200' };
 }
 
 // ─── Panel de valuación predictiva ───────────────────────────────────────────

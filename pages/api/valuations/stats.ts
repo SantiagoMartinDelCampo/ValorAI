@@ -14,8 +14,7 @@
  * }
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -23,7 +22,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ ok: false, error: 'No autenticado' });
   }

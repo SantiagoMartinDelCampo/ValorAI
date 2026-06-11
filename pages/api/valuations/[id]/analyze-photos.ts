@@ -11,11 +11,10 @@
  * - Verifica límite de photo_analysis del plan
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getVisionModel, urlToImagePart } from '@/lib/gemini';
+import { getVisionModel, urlToImagePart, generateJson } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un tasador inmobiliario experto en México que analiza fotos de propiedades.
 Tu tarea es evaluar la condición REAL de la propiedad desde las fotos y comparar con la condición reportada por el agente.
@@ -46,7 +45,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -114,24 +113,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     const imageParts = await Promise.all(photosToUse.map(url => urlToImagePart(url)));
 
-    const model = getVisionModel();
-    const result = await model.generateContent([
-      SYSTEM_PROMPT,
-      ...imageParts,
-      `DATOS REPORTADOS DE LA PROPIEDAD:\n${context}\n\nAnaliza las fotos y genera el reporte de valuación visual:`,
-    ]);
-
-    const raw = result.response.text();
-
-    let analysis: Record<string, unknown>;
-    try {
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON en respuesta');
-      analysis = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.error('[analyze-photos] JSON parse error:', raw);
-      return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
-    }
+    const analysis = await generateJson(
+      getVisionModel,
+      [
+        SYSTEM_PROMPT,
+        ...imageParts,
+        `DATOS REPORTADOS DE LA PROPIEDAD:\n${context}\n\nAnaliza las fotos y genera el reporte de valuación visual:`,
+      ],
+      { label: 'analyze-photos' }
+    );
 
     const photoAnalysis = {
       ...analysis,

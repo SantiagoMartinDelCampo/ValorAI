@@ -8,12 +8,11 @@
  * SEGURIDAD: sesión válida · ownership · valuación completa · cuota antes de la IA.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
+import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getNegotiationModel } from '@/lib/gemini';
+import { getNegotiationModel, generateJson } from '@/lib/gemini';
 
 const Schema = z.object({
   scenario: z.string().max(2000).optional().nullable(),
@@ -45,7 +44,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -113,19 +112,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     : '\n\nNo se planteó una situación específica: genera una estrategia general para defender el precio y cerrar.';
 
   try {
-    const model = getNegotiationModel();
-    const result = await model.generateContent(`${SYSTEM_PROMPT}\n\nDATOS:\n${context}${scenario}`);
-    const raw = result.response.text();
-
-    let data: Record<string, unknown>;
-    try {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (!match) throw new Error('No JSON');
-      data = JSON.parse(match[0]);
-    } catch {
-      console.error('[negotiate] JSON parse error:', raw.slice(0, 300));
-      return res.status(502).json({ error: 'Error al procesar la respuesta de IA. Intenta de nuevo.' });
-    }
+    // generateJson reintenta (errores transitorios + JSON inválido),
+    // repara JSON truncado y cae a modelo de fallback si hace falta.
+    const data = await generateJson(
+      getNegotiationModel,
+      `${SYSTEM_PROMPT}\n\nDATOS:\n${context}${scenario}`,
+      { label: 'negotiate' }
+    );
 
     return res.status(200).json({ ok: true, data, usage: { remaining: usage.remaining, limit: usage.limit } });
   } catch (err: unknown) {

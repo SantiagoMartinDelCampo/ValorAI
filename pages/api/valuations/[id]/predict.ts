@@ -11,11 +11,10 @@
  * - Requiere que la valuación esté en status 'complete'
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getPredictiveModel } from '@/lib/gemini';
+import { getPredictiveModel, generateJson } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un analista inmobiliario senior en México especializado en valuación predictiva.
 Tu tarea es proyectar el valor de una propiedad a 6 y 12 meses, considerando:
@@ -87,7 +86,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -144,26 +143,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const propertyDesc = buildPropertyDesc(valuation);
 
   try {
-    const model = getPredictiveModel();
-    const result = await model.generateContent(
-      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}`
+    // generateJson reintenta (errores transitorios + JSON inválido),
+    // repara JSON truncado y cae a modelo de fallback si hace falta.
+    const prediction = await generateJson(
+      getPredictiveModel,
+      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}`,
+      { label: 'predict' }
     );
-
-    const raw = result.response.text();
-
-    let prediction: Record<string, unknown>;
-    try {
-      // responseMimeType: 'application/json' debería devolver JSON puro,
-      // pero usamos regex como fallback por si hay texto extra.
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error(`No JSON en respuesta. Raw (${raw.length} chars): ${raw.slice(0, 300)}`);
-      prediction = JSON.parse(jsonMatch[0]);
-    } catch (parseErr) {
-      console.error('[predict] JSON parse error:', parseErr);
-      console.error('[predict] Raw response length:', raw.length);
-      console.error('[predict] Raw response preview:', raw.slice(0, 500));
-      return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
-    }
 
     if (!prediction.months_6 || !prediction.months_12) {
       console.error('[predict] Incomplete response keys:', Object.keys(prediction));

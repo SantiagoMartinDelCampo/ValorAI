@@ -10,11 +10,10 @@
  * - El archivo se procesa en memoria (no se persiste el binario)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getDocumentModel, bufferToPart } from '@/lib/gemini';
+import { getDocumentModel, bufferToPart, generateJson } from '@/lib/gemini';
 import { parseMultipart } from '@/lib/multipart';
 
 export const config = { api: { bodyParser: false } };
@@ -41,7 +40,7 @@ Responde ÚNICAMENTE con JSON válido:
 const ALLOWED = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -108,23 +107,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const model = getDocumentModel();
-    const result = await model.generateContent([
-      SYSTEM_PROMPT,
-      bufferToPart(file.data, file.contentType),
-      'Extrae los datos de este documento:',
-    ]);
-
-    const raw = result.response.text();
-    let extracted: { doc_type?: string; fields?: unknown[] };
-    try {
-      const match = raw.match(/\{[\s\S]*\}/);
-      if (!match) throw new Error('No JSON');
-      extracted = JSON.parse(match[0]);
-    } catch {
-      console.error('[documents] JSON parse error:', raw.slice(0, 300));
-      return res.status(502).json({ error: 'No se pudieron extraer los datos. Intenta con una imagen más clara.' });
-    }
+    const extracted = await generateJson<{ doc_type?: string; fields?: unknown[] }>(
+      getDocumentModel,
+      [
+        SYSTEM_PROMPT,
+        bufferToPart(file.data, file.contentType),
+        'Extrae los datos de este documento:',
+      ],
+      { label: 'documents' }
+    );
 
     const fields = Array.isArray(extracted.fields) ? extracted.fields : [];
 

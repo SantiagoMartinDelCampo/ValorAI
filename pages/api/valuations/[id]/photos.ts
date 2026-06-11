@@ -8,8 +8,7 @@
  * Almacena URLs públicas en valuations.photos (JSONB array).
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
 // Next.js necesita este config para manejar multipart (deshabilitamos el bodyParser)
@@ -105,7 +104,7 @@ function splitBuffer(buf: Buffer, sep: Buffer): Buffer[] {
 
 // ─── Handler principal ────────────────────────────────────────────────────────
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }

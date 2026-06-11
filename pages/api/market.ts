@@ -5,11 +5,10 @@
  * POST — Genera y guarda un análisis de mercado con Gemini 2.5 Flash.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
+import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
-import { getValuationModel } from '@/lib/gemini';
+import { getValuationModel, generateJson } from '@/lib/gemini';
 import { checkAndIncrementUsage } from '@/lib/usage';
 
 const Schema = z.object({
@@ -63,7 +62,7 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -152,19 +151,7 @@ ${calibrationSection}
 Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_type} en ${operation}:`;
 
   try {
-    const model = getValuationModel();
-    const result = await model.generateContent(prompt);
-    const raw = result.response.text();
-
-    let analysis: Record<string, unknown>;
-    try {
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON en respuesta');
-      analysis = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.error('[market] JSON parse error:', raw.slice(0, 300));
-      return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
-    }
+    const analysis = await generateJson(getValuationModel, prompt, { label: 'market' });
 
     const generatedAt = new Date().toISOString();
 

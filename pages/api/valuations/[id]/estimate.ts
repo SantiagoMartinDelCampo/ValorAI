@@ -10,11 +10,10 @@
  * - Incremento atómico del contador — protegido contra race conditions
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getValuationModel } from '@/lib/gemini';
+import { getValuationModel, generateJson } from '@/lib/gemini';
 import { sendFirstValuationEmail } from '@/lib/email';
 
 // ─── Prompt: Valuación de VENTA ───────────────────────────────────────────────
@@ -85,7 +84,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // ── Autenticación ──────────────────────────────────────────────────────────
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -140,23 +139,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const verb    = isRenta ? 'Calcula el precio de renta para esta propiedad' : 'Valúa esta propiedad';
   const propertyDesc = buildPropertyDescription(valuation);
 
+  // ── Comparables de mercado (ancla la valuación a datos reales) ────────────
+  const { data: comparables } = await db
+    .from('comparables')
+    .select('address, source, price, sqm, bedrooms, bathrooms, notes')
+    .eq('valuation_id', id)
+    .order('created_at', { ascending: true })
+    .limit(10);
+
+  const compsBlock = buildComparablesBlock(comparables ?? [], isRenta);
+
   try {
-    const model = getValuationModel();
-    const result = await model.generateContent(
-      `${prompt}\n\n${verb}:\n\n${propertyDesc}`
+    // generateJson reintenta (errores transitorios + JSON inválido),
+    // repara JSON truncado y cae a modelo de fallback si hace falta.
+    const estimate = await generateJson(
+      getValuationModel,
+      `${prompt}${compsBlock}\n\n${verb}:\n\n${propertyDesc}`,
+      { label: 'estimate' }
     );
-
-    const raw = result.response.text();
-
-    let estimate: Record<string, unknown>;
-    try {
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON en respuesta');
-      estimate = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.error('[estimate] JSON parse error:', raw);
-      return res.status(502).json({ error: 'Error al procesar respuesta de IA. Intenta de nuevo.' });
-    }
 
     if (!estimate.price_estimate || !estimate.price_low || !estimate.price_high) {
       return res.status(502).json({ error: 'Respuesta de IA incompleta. Intenta de nuevo.' });
@@ -178,6 +178,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           ? valuation.notes + '\n\n[IA]: ' + String(estimate.rationale ?? '')
           : String(estimate.rationale ?? ''),
         status: 'complete',
+        // Una regeneración con IA reemplaza cualquier ajuste manual previo
+        price_manually_edited: false,
       })
       .eq('id', id)
       .select()
@@ -233,7 +235,59 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 }
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+interface CompRow {
+  address: string;
+  source: string | null;
+  price: number;
+  sqm: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  notes: string | null;
+}
+
+/**
+ * Construye el bloque de comparables para el prompt.
+ * Si hay comparables, instruye al modelo a usarlos como ANCLA principal
+ * (mucho más confiable que su conocimiento general de precios).
+ */
+function buildComparablesBlock(comps: CompRow[], isRenta: boolean): string {
+  if (!comps.length) return '';
+
+  const unit = isRenta ? 'renta mensual' : 'precio de venta';
+  const lines = comps.map((c, i) => {
+    const parts = [
+      `${i + 1}. ${c.address}`,
+      `${unit}: $${Math.round(c.price).toLocaleString('es-MX')} MXN`,
+    ];
+    if (c.sqm) {
+      parts.push(`${c.sqm} m²`);
+      parts.push(`$${Math.round(c.price / c.sqm).toLocaleString('es-MX')}/m²`);
+    }
+    if (c.bedrooms != null)  parts.push(`${c.bedrooms} rec`);
+    if (c.bathrooms != null) parts.push(`${c.bathrooms} baños`);
+    if (c.source) parts.push(`fuente: ${c.source}`);
+    if (c.notes)  parts.push(`nota: ${c.notes}`);
+    return parts.join(' · ');
+  });
+
+  return `
+
+COMPARABLES REALES DEL MERCADO (proporcionados por el agente — datos verificados):
+${lines.join('\n')}
+
+INSTRUCCIÓN CRÍTICA SOBRE COMPARABLES:
+- Estos comparables son tu ANCLA principal de precio. Tienen prioridad ABSOLUTA
+  sobre las referencias genéricas de precios por zona indicadas arriba.
+- Calcula el precio/m² promedio de los comparables y ajusta según las diferencias
+  de la propiedad evaluada (condición, antigüedad, amenidades, superficie).
+- El price_estimate debe ser consistente con los comparables; justifica en el
+  rationale cualquier desviación mayor al 15%.
+- Al existir comparables reales, tu confidence debe reflejar mayor certeza
+  (típicamente 75-95 según calidad y cantidad de comparables).`;
+}
+
 function buildPropertyDescription(v: Record<string, unknown>): string {
   const parts: string[] = [
     `Tipo: ${v.property_type}`,

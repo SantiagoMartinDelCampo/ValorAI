@@ -4,9 +4,8 @@
  * POST → crea una nueva valuación (draft)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
+import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 
 // ─── Validación del body para crear valuación ────────────────────────────────
@@ -28,7 +27,7 @@ const CreateSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }

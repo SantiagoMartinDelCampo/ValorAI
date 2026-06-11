@@ -5,11 +5,10 @@
  * y asigna un score 0-100 con razonamiento.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
-import { authOptions } from '@/lib/auth';
+import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
-import { getTextModel } from '@/lib/gemini';
+import { getTextModel, generateJson } from '@/lib/gemini';
 
 const SYSTEM_PROMPT = `Eres un experto en ventas inmobiliarias en México.
 Analiza el perfil del lead y asígnale un puntaje de calidad de 0 a 100.
@@ -37,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ error: 'Método no permitido' });
   }
 
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
@@ -79,22 +78,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const leadDesc = buildLeadDesc(lead);
 
   try {
-    const model = getTextModel();
-    const result = await model.generateContent(
-      `${SYSTEM_PROMPT}\n\nLEAD A ANALIZAR:\n\n${leadDesc}`
+    const scoring = await generateJson(
+      getTextModel,
+      `${SYSTEM_PROMPT}\n\nLEAD A ANALIZAR:\n\n${leadDesc}`,
+      { label: 'score' }
     );
-
-    const raw = result.response.text();
-
-    let scoring: Record<string, unknown>;
-    try {
-      const jsonMatch = raw.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('No JSON en respuesta');
-      scoring = JSON.parse(jsonMatch[0]);
-    } catch {
-      console.error('[score] JSON parse error:', raw);
-      return res.status(502).json({ error: 'Error al procesar respuesta de IA.' });
-    }
 
     const score = Math.min(100, Math.max(0, Math.round(Number(scoring.score) || 0)));
 

@@ -6,9 +6,8 @@
  * Returns: { url: string } — redirigir al usuario a esta URL
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
+import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { getStripe, PLANS } from '@/lib/stripe';
 import { getServiceClient } from '@/lib/supabase';
 
@@ -22,7 +21,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   // ── Auth ──────────────────────────────────────────────────────────────────
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }

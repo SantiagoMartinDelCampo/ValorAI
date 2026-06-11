@@ -5,9 +5,8 @@
  * DELETE → elimina la valuación
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getServerSession } from 'next-auth/next';
+import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
-import { authOptions } from '@/lib/auth';
 import { getServiceClient } from '@/lib/supabase';
 
 const PatchSchema = z.object({
@@ -27,10 +26,16 @@ const PatchSchema = z.object({
   notes:         z.string().max(2000).nullable().optional(),
   status:        z.enum(['draft', 'complete', 'shared']).optional(),
   ai_description: z.string().nullable().optional(),
+  // Ajuste manual de precio por el agente
+  price_estimate: z.number().positive().max(10_000_000_000).optional(),
+  price_low:      z.number().positive().max(10_000_000_000).optional(),
+  price_high:     z.number().positive().max(10_000_000_000).optional(),
+  price_per_sqm:  z.number().positive().max(100_000_000).optional(),
+  price_manually_edited: z.boolean().optional(),
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const session = await getServerSession(req, res, authOptions);
+  const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: 'No autenticado' });
   }
