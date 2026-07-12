@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface UsageBarProps {
   label: string;
@@ -9,6 +10,7 @@ interface UsageBarProps {
 }
 
 export default function UsageBar({ label, used, limit, suffix = '/mes', monthly = true }: UsageBarProps) {
+  const { t } = useTranslation();
   const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
 
   const barColor =
@@ -25,7 +27,7 @@ export default function UsageBar({ label, used, limit, suffix = '/mes', monthly 
     return (
       <div className="flex items-center justify-between text-xs text-muted py-0.5">
         <span>{label}</span>
-        <span className="font-medium">No disponible en este plan</span>
+        <span className="font-medium">{t('No disponible en este plan')}</span>
       </div>
     );
   }

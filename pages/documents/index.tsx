@@ -1,7 +1,9 @@
 import { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import { useState, useRef, useEffect } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
+import { useTranslation } from '@/lib/i18n';
 import { Upload, FileText, CheckCircle, Clock, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface ExtractedField {
@@ -31,6 +33,7 @@ function normalize(raw: { id: string; name: string; doc_type?: string; fields?: 
 }
 
 export default function DocumentsPage() {
+  const { t } = useTranslation();
   const [docs, setDocs] = useState<ProcessedDoc[]>([]);
   const [dragging, setDragging] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export default function DocumentsPage() {
     for (const f of files) {
       const tempId = `tmp-${Date.now()}-${f.name}`;
       setDocs(prev => [
-        { id: tempId, name: f.name, type: 'Procesando…', date: new Date().toISOString().split('T')[0], status: 'procesando', fields: [] },
+        { id: tempId, name: f.name, type: t('Procesando…'), date: new Date().toISOString().split('T')[0], status: 'procesando', fields: [] },
         ...prev,
       ]);
 
@@ -71,25 +74,25 @@ export default function DocumentsPage() {
         const json = await res.json();
 
         if (!res.ok) {
-          setError(json.error ?? 'Error al procesar el documento');
+          setError(json.error ?? t('Error al procesar el documento'));
           setDocs(prev => prev.filter(d => d.id !== tempId));
           continue;
         }
         setDocs(prev => prev.map(d => (d.id === tempId ? normalize(json.data) : d)));
       } catch {
-        setError('Error de conexión al procesar el documento');
-        setDocs(prev => prev.map(d => (d.id === tempId ? { ...d, status: 'error', type: 'Error' } : d)));
+        setError(t('Error de conexión al procesar el documento'));
+        setDocs(prev => prev.map(d => (d.id === tempId ? { ...d, status: 'error', type: t('Error') } : d)));
       }
     }
   }
 
   return (
-    <AppLayout title="Documentos OCR">
+    <AppLayout title={t('Documentos OCR')}>
       <div className="max-w-5xl mx-auto">
 
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-ink tracking-tight">Documentos</h2>
-          <p className="text-muted text-sm mt-1">Sube escrituras, prediales o contratos — la IA extrae los datos automáticamente.</p>
+          <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Documentos')}</h2>
+          <p className="text-muted text-sm mt-1">{t('Sube escrituras, prediales o contratos — la IA extrae los datos automáticamente.')}</p>
         </div>
 
         {/* Upload zone */}
@@ -111,8 +114,8 @@ export default function DocumentsPage() {
             onChange={e => e.target.files && addFiles(Array.from(e.target.files))}
           />
           <Upload className="w-8 h-8 text-muted mx-auto mb-3" />
-          <p className="text-sm font-medium text-ink mb-1">Arrastra documentos aquí o haz clic para seleccionar</p>
-          <p className="text-xs text-muted">PDF, JPG o PNG · Escrituras, prediales, contratos, comprobantes</p>
+          <p className="text-sm font-medium text-ink mb-1">{t('Arrastra documentos aquí o haz clic para seleccionar')}</p>
+          <p className="text-xs text-muted">{t('PDF, JPG o PNG · Escrituras, prediales, contratos, comprobantes')}</p>
         </div>
 
         {error && (
@@ -131,8 +134,8 @@ export default function DocumentsPage() {
             <div key={step} className="bg-card border border-line rounded-2xl p-5 text-center">
               <div className="w-8 h-8 rounded-full bg-green-soft text-green-deep flex items-center justify-center mx-auto mb-3 text-xs font-bold">{step}</div>
               <Icon className="w-5 h-5 text-green-deep mx-auto mb-2" />
-              <p className="text-sm font-semibold text-ink mb-1">{title}</p>
-              <p className="text-xs text-muted leading-relaxed">{desc}</p>
+              <p className="text-sm font-semibold text-ink mb-1">{t(title)}</p>
+              <p className="text-xs text-muted leading-relaxed">{t(desc)}</p>
             </div>
           ))}
         </div>
@@ -140,7 +143,7 @@ export default function DocumentsPage() {
         {/* Document list */}
         {docs.length > 0 && (
           <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-ink">Documentos procesados</h3>
+            <h3 className="text-sm font-semibold text-ink">{t('Documentos procesados')}</h3>
             {docs.map(doc => (
               <div key={doc.id} className="bg-card border border-line rounded-2xl overflow-hidden">
                 <button
@@ -152,19 +155,19 @@ export default function DocumentsPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-ink truncate">{doc.name}</p>
-                    <p className="text-xs text-muted">{doc.type} · {doc.date}</p>
+                    <p className="text-xs text-muted">{t(doc.type)} · {doc.date}</p>
                   </div>
                   <div className="flex items-center gap-3 flex-shrink-0">
                     {doc.status === 'procesado' ? (
                       <span className="flex items-center gap-1.5 text-xs text-green-deep font-medium">
-                        <CheckCircle className="w-3.5 h-3.5" /> Procesado
+                        <CheckCircle className="w-3.5 h-3.5" /> {t('Procesado')}
                       </span>
                     ) : doc.status === 'procesando' ? (
                       <span className="flex items-center gap-1.5 text-xs text-amber-600 font-medium">
-                        <Clock className="w-3.5 h-3.5" /> Procesando…
+                        <Clock className="w-3.5 h-3.5" /> {t('Procesando…')}
                       </span>
                     ) : (
-                      <span className="text-xs text-red-500 font-medium">Error</span>
+                      <span className="text-xs text-red-500 font-medium">{t('Error')}</span>
                     )}
                     {expandedId === doc.id ? <ChevronUp className="w-4 h-4 text-muted" /> : <ChevronDown className="w-4 h-4 text-muted" />}
                   </div>
@@ -175,7 +178,7 @@ export default function DocumentsPage() {
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-line">
                       {doc.fields.map((f, i) => (
                         <div key={i} className="bg-card p-4">
-                          <p className="text-xs text-muted mb-1">{f.label}</p>
+                          <p className="text-xs text-muted mb-1">{t(f.label)}</p>
                           <p className="text-sm font-semibold text-ink">{f.value}</p>
                           <ConfidenceBadge level={f.confidence} />
                         </div>
@@ -187,7 +190,7 @@ export default function DocumentsPage() {
                 {expandedId === doc.id && doc.status === 'procesando' && (
                   <div className="border-t border-line p-6 text-center">
                     <div className="w-6 h-6 border-2 border-green border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                    <p className="text-sm text-muted">Extrayendo datos del documento…</p>
+                    <p className="text-sm text-muted">{t('Extrayendo datos del documento…')}</p>
                   </div>
                 )}
               </div>
@@ -201,12 +204,13 @@ export default function DocumentsPage() {
 }
 
 function ConfidenceBadge({ level }: { level: 'alta' | 'media' | 'baja' }) {
+  const { t } = useTranslation();
   const styles = { alta: 'text-green-deep', media: 'text-amber-600', baja: 'text-red-500' };
-  return <span className={`text-[10px] font-medium mt-1 block ${styles[level]}`}>Confianza {level}</span>;
+  return <span className={`text-[10px] font-medium mt-1 block ${styles[level]}`}>{t('Confianza {nivel}', { nivel: t(level) })}</span>;
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) return { redirect: { destination: '/auth/login', permanent: false } };
   return { props: {} };
 };

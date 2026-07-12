@@ -1,5 +1,7 @@
 import { useState, FormEvent } from 'react';
-import { signIn, getSession } from 'next-auth/react';
+import { signIn } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
@@ -7,9 +9,11 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Logo from '@/components/ui/Logo';
 import AuthLayout from '@/components/layout/AuthLayout';
+import { useTranslation } from '@/lib/i18n';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -45,7 +49,7 @@ export default function LoginPage() {
           <Link href="/" className="inline-flex justify-center text-ink">
             <Logo height={26} />
           </Link>
-          <p className="text-muted text-sm mt-3">Inicia sesión en tu cuenta</p>
+          <p className="text-muted text-sm mt-3">{t('Inicia sesión en tu cuenta')}</p>
         </div>
 
         {/* Card */}
@@ -63,12 +67,12 @@ export default function LoginPage() {
 
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-ink">Contraseña</label>
+                <label className="text-sm font-medium text-ink">{t('Contraseña')}</label>
                 <Link
                   href="/auth/forgot-password"
                   className="text-xs text-green hover:text-green-deep font-medium"
                 >
-                  ¿Olvidaste tu contraseña?
+                  {t('¿Olvidaste tu contraseña?')}
                 </Link>
               </div>
               <Input
@@ -83,16 +87,16 @@ export default function LoginPage() {
             </div>
 
             <Button type="submit" loading={loading} className="w-full mt-1">
-              Entrar
+              {t('Entrar')}
             </Button>
           </form>
         </div>
 
         {/* Footer */}
         <p className="text-center text-sm text-muted mt-6">
-          ¿No tienes cuenta?{' '}
+          {t('¿No tienes cuenta?')}{' '}
           <Link href="/auth/signup" className="text-green hover:text-green-deep font-medium">
-            Regístrate gratis
+            {t('Regístrate gratis')}
           </Link>
         </p>
       </div>
@@ -102,7 +106,7 @@ export default function LoginPage() {
 
 // Si ya está autenticado, redirigir al dashboard
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (session) {
     return { redirect: { destination: '/dashboard', permanent: false } };
   }

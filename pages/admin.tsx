@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Signup {
   id: string;
@@ -28,6 +29,7 @@ const fmt = (iso: string) =>
   });
 
 export default function AdminDashboard() {
+  const { t, locale } = useTranslation();
   const [token, setToken] = useState('');
   const [authed, setAuthed] = useState(false);
   const [signups, setSignups] = useState<Signup[]>([]);
@@ -47,17 +49,17 @@ export default function AdminDashboard() {
       const res = await fetch(`/api/admin/signups?${params}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.status === 401) { setAuthed(false); setError('Token inválido'); return; }
-      if (!res.ok) throw new Error('Error del servidor');
+      if (res.status === 401) { setAuthed(false); setError(t('Token inválido')); return; }
+      if (!res.ok) throw new Error(t('Error del servidor'));
       const json = await res.json();
       setSignups(json.data);
       setMeta(json.meta);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error');
+      setError(e instanceof Error ? e.message : t('Error'));
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, t]);
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +74,7 @@ export default function AdminDashboard() {
       setSignups(json.data);
       setMeta(json.meta);
     } else {
-      setError('Token incorrecto');
+      setError(t('Token incorrecto'));
     }
   };
 
@@ -116,7 +118,7 @@ export default function AdminDashboard() {
             />
             {error && <p style={{ margin: 0, fontSize: 13, color: '#B91C1C' }}>{error}</p>}
             <button type="submit" disabled={!token || loading} style={{ padding: '13px', background: '#10B981', color: '#fff', border: 'none', borderRadius: 999, fontWeight: 600, fontSize: 15, cursor: 'pointer', opacity: !token || loading ? 0.6 : 1 }}>
-              {loading ? 'Verificando…' : 'Entrar'}
+              {loading ? t('Verificando…') : t('Entrar')}
             </button>
           </form>
         </div>
@@ -139,7 +141,7 @@ export default function AdminDashboard() {
             <span style={{ fontSize: 12, color: '#6B7B74', background: '#F7F9F8', border: '1px solid #E6EAE8', borderRadius: 999, padding: '3px 10px' }}>Admin</span>
           </div>
           <button onClick={() => setAuthed(false)} style={{ fontSize: 13, color: '#6B7B74', background: 'none', border: '1px solid #E6EAE8', borderRadius: 8, padding: '6px 14px', cursor: 'pointer' }}>
-            Salir
+            {t('Salir')}
           </button>
         </div>
       </header>
@@ -153,7 +155,7 @@ export default function AdminDashboard() {
             { label: 'Confirmados', value: confirmed },
           ].map((s) => (
             <div key={s.label} style={{ background: '#fff', border: '1px solid #E6EAE8', borderRadius: 12, padding: '20px 24px' }}>
-              <div style={{ fontSize: 12, color: '#6B7B74', marginBottom: 8 }}>{s.label}</div>
+              <div style={{ fontSize: 12, color: '#6B7B74', marginBottom: 8 }}>{t(s.label)}</div>
               <div style={{ fontSize: 32, fontWeight: 700, letterSpacing: '-0.03em' }}>{s.value}</div>
             </div>
           ))}
@@ -165,16 +167,16 @@ export default function AdminDashboard() {
             {['', 'pending', 'confirmed', 'unsubscribed'].map((s) => (
               <button key={s} onClick={() => { setStatusFilter(s); setPage(1); }}
                 style={{ padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 500, cursor: 'pointer', transition: 'all 0.15s ease', background: statusFilter === s ? '#0A0F0D' : '#fff', color: statusFilter === s ? '#fff' : '#6B7B74', border: statusFilter === s ? '1px solid #0A0F0D' : '1px solid #E6EAE8' }}>
-                {s || 'Todos'}
+                {s ? t(s) : t('Todos')}
               </button>
             ))}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={copyEmails} style={{ padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 500, cursor: 'pointer', background: '#fff', color: '#0A0F0D', border: '1px solid #E6EAE8' }}>
-              {copied ? '✓ Copiado' : 'Copiar emails'}
+              {copied ? t('✓ Copiado') : t('Copiar emails')}
             </button>
             <button onClick={exportCSV} style={{ padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 500, cursor: 'pointer', background: '#10B981', color: '#fff', border: 'none' }}>
-              Exportar CSV
+              {t('Exportar CSV')}
             </button>
           </div>
         </div>
@@ -183,15 +185,15 @@ export default function AdminDashboard() {
         <div style={{ background: '#fff', border: '1px solid #E6EAE8', borderRadius: 12, overflow: 'hidden' }}>
           {error && <div style={{ padding: '16px 24px', background: '#FEF2F2', color: '#B91C1C', fontSize: 14, borderBottom: '1px solid #E6EAE8' }}>{error}</div>}
           {loading ? (
-            <div style={{ padding: 48, textAlign: 'center', color: '#6B7B74', fontSize: 14 }}>Cargando…</div>
+            <div style={{ padding: 48, textAlign: 'center', color: '#6B7B74', fontSize: 14 }}>{t('Cargando…')}</div>
           ) : signups.length === 0 ? (
-            <div style={{ padding: 48, textAlign: 'center', color: '#6B7B74', fontSize: 14 }}>Sin registros</div>
+            <div style={{ padding: 48, textAlign: 'center', color: '#6B7B74', fontSize: 14 }}>{t('Sin registros')}</div>
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #E6EAE8' }}>
-                  {['Email', 'Estado', 'Registro', 'Confirmado'].map((h) => (
-                    <th key={h} style={{ padding: '12px 24px', textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B7B74' }}>{h}</th>
+                  {(locale === 'en' ? ['Email', 'Status', 'Signed up', 'Confirmed'] : ['Email', 'Estado', 'Registro', 'Confirmado']).map((h) => (
+                    <th key={h} style={{ padding: '12px 24px', textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B7B74' }}>{t(h)}</th>
                   ))}
                 </tr>
               </thead>
@@ -221,12 +223,12 @@ export default function AdminDashboard() {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 24 }}>
             <button onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}
               style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #E6EAE8', background: '#fff', cursor: page === 1 ? 'default' : 'pointer', opacity: page === 1 ? 0.4 : 1, fontSize: 13 }}>
-              ← Anterior
+              {t('← Anterior')}
             </button>
             <span style={{ fontSize: 13, color: '#6B7B74' }}>{page} / {meta.pages}</span>
             <button onClick={() => setPage((p) => Math.min(meta.pages, p + 1))} disabled={page === meta.pages}
               style={{ padding: '8px 16px', borderRadius: 8, border: '1px solid #E6EAE8', background: '#fff', cursor: page === meta.pages ? 'default' : 'pointer', opacity: page === meta.pages ? 0.4 : 1, fontSize: 13 }}>
-              Siguiente →
+              {t('Siguiente →')}
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, FormEvent } from 'react';
 import { MessageCircle } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface WaMessage {
   id: string;
@@ -14,6 +15,7 @@ function timeLabel(iso: string) {
 }
 
 export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone: string }) {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<WaMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -56,11 +58,11 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
         body: JSON.stringify({ leadId, body: text.trim() }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'No se pudo enviar');
+      if (!res.ok) throw new Error(json.error ?? t('No se pudo enviar'));
       setMessages(prev => [...prev, json.message]);
       setText('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo enviar');
+      setError(err instanceof Error ? err.message : t('No se pudo enviar'));
     } finally {
       setSending(false);
     }
@@ -69,7 +71,7 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
   if (!phone) {
     return (
       <div className="text-xs text-muted bg-soft rounded-xl p-4 text-center">
-        Agrega un teléfono al lead para conversar por WhatsApp.
+        {t('Agrega un teléfono al lead para conversar por WhatsApp.')}
       </div>
     );
   }
@@ -84,9 +86,9 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
 
       <div className="h-56 overflow-y-auto p-3 flex flex-col gap-2 bg-card">
         {loading ? (
-          <p className="text-xs text-muted text-center my-auto">Cargando conversación…</p>
+          <p className="text-xs text-muted text-center my-auto">{t('Cargando conversación…')}</p>
         ) : messages.length === 0 ? (
-          <p className="text-xs text-muted text-center my-auto">Sin mensajes todavía. Escribe el primero.</p>
+          <p className="text-xs text-muted text-center my-auto">{t('Sin mensajes todavía. Escribe el primero.')}</p>
         ) : (
           messages.map(m => (
             <div
@@ -113,7 +115,7 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
         <input
           value={text}
           onChange={e => setText(e.target.value)}
-          placeholder="Escribe un mensaje…"
+          placeholder={t('Escribe un mensaje…')}
           className="flex-1 px-3 py-2 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20"
         />
         <button
@@ -121,7 +123,7 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
           disabled={sending || !text.trim()}
           className="px-4 py-2 text-sm font-semibold bg-green text-white rounded-lg hover:bg-green-deep transition-colors disabled:opacity-40"
         >
-          {sending ? '…' : 'Enviar'}
+          {sending ? '…' : t('Enviar')}
         </button>
       </form>
     </div>

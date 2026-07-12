@@ -3,10 +3,12 @@
  */
 import { useState, FormEvent, useEffect } from 'react';
 import { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import AppLayout from '@/components/layout/AppLayout';
 import AIRationale from '@/components/ui/AIRationale';
 import { formatMXN, cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import { TrendingUp, TrendingDown, Minus, Search, Clock, ChevronRight, Plus } from 'lucide-react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
@@ -92,6 +94,7 @@ function savedToAnalysis(s: SavedAnalysis): MarketAnalysis {
 }
 
 export default function MarketPage() {
+  const { t, locale } = useTranslation();
   const [city,          setCity]          = useState('');
   const [zone,          setZone]          = useState('');
   const [propertyType,  setPropertyType]  = useState('casa');
@@ -170,10 +173,10 @@ export default function MarketPage() {
           setSavedList(prev => [newSaved, ...prev.filter(s => s.id !== analysis.id)]);
         }
       } else {
-        setError(json.error ?? 'Error al generar análisis');
+        setError(json.error ?? t('Error al generar análisis'));
       }
     } catch {
-      setError('Error de red. Intenta de nuevo.');
+      setError(t('Error de red. Intenta de nuevo.'));
     } finally {
       setLoading(false);
     }
@@ -192,15 +195,15 @@ export default function MarketPage() {
   }
 
   return (
-    <AppLayout title="Análisis de mercado">
+    <AppLayout title={t('Análisis de mercado')}>
       <div className="max-w-4xl mx-auto">
 
         {/* Header */}
         <div className="flex items-start justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-ink tracking-tight">Análisis de mercado</h2>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Análisis de mercado')}</h2>
             <p className="text-muted text-sm mt-1">
-              Inteligencia de zona — precios, tendencias y oportunidades con IA.
+              {t('Inteligencia de zona — precios, tendencias y oportunidades con IA.')}
             </p>
           </div>
           {!showForm && (
@@ -209,7 +212,7 @@ export default function MarketPage() {
               className="flex items-center gap-1.5 text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
-              Nuevo análisis
+              {t('Nuevo análisis')}
             </button>
           )}
         </div>
@@ -221,7 +224,7 @@ export default function MarketPage() {
 
               {/* Ciudad */}
               <div className="col-span-2 lg:col-span-1">
-                <label className="block text-xs font-medium text-muted mb-1.5">Ciudad *</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">{t('Ciudad *')}</label>
                 <input
                   type="text"
                   value={city}
@@ -234,7 +237,7 @@ export default function MarketPage() {
 
               {/* Zona / Colonia */}
               <div className="col-span-2 lg:col-span-1">
-                <label className="block text-xs font-medium text-muted mb-1.5">Zona / Colonia</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">{t('Zona / Colonia')}</label>
                 <input
                   type="text"
                   value={zone}
@@ -246,21 +249,21 @@ export default function MarketPage() {
 
               {/* Tipo de propiedad */}
               <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Tipo</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">{t('Tipo')}</label>
                 <select
                   value={propertyType}
                   onChange={e => setPropertyType(e.target.value)}
                   className="w-full h-[46px] px-4 rounded-lg border border-line bg-card text-sm text-ink focus:outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
                 >
-                  {PROPERTY_TYPES.map(t => (
-                    <option key={t.value} value={t.value}>{t.label}</option>
+                  {PROPERTY_TYPES.map(pt => (
+                    <option key={pt.value} value={pt.value}>{t(pt.label)}</option>
                   ))}
                 </select>
               </div>
 
               {/* Operación */}
               <div>
-                <label className="block text-xs font-medium text-muted mb-1.5">Operación</label>
+                <label className="block text-xs font-medium text-muted mb-1.5">{t('Operación')}</label>
                 <div className="flex rounded-lg overflow-hidden border border-line bg-card h-[46px]">
                   {(['venta', 'renta'] as const).map(op => (
                     <button
@@ -274,7 +277,7 @@ export default function MarketPage() {
                           : 'text-muted hover:text-ink'
                       )}
                     >
-                      {op}
+                      {t(op)}
                     </button>
                   ))}
                 </div>
@@ -289,12 +292,12 @@ export default function MarketPage() {
               {loading ? (
                 <>
                   <span className="animate-spin inline-block text-base">◌</span>
-                  Analizando mercado…
+                  {t('Analizando mercado…')}
                 </>
               ) : (
                 <>
                   <Search className="w-4 h-4" />
-                  Analizar mercado
+                  {t('Analizar mercado')}
                 </>
               )}
             </button>
@@ -318,10 +321,10 @@ export default function MarketPage() {
               <TrendingUp className="w-7 h-7 text-green-deep" />
             </div>
             <h3 className="text-base font-semibold text-ink mb-2">
-              Ingresa ciudad y tipo de propiedad
+              {t('Ingresa ciudad y tipo de propiedad')}
             </h3>
             <p className="text-muted text-sm max-w-xs leading-relaxed">
-              La IA analizará precios, tendencias y oportunidades del mercado. Si tienes valuaciones en esa ciudad, las usará como datos de calibración.
+              {t('La IA analizará precios, tendencias y oportunidades del mercado. Si tienes valuaciones en esa ciudad, las usará como datos de calibración.')}
             </p>
           </div>
         )}
@@ -331,7 +334,7 @@ export default function MarketPage() {
           <div className={cn('mt-6', result && 'mt-8')}>
             <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
-              Análisis anteriores
+              {t('Análisis anteriores')}
             </p>
             <div className="space-y-2">
               {savedList.map(s => {
@@ -350,19 +353,19 @@ export default function MarketPage() {
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-ink truncate">
-                        {PROP_LABELS[s.property_type] ?? s.property_type}
+                        {t(PROP_LABELS[s.property_type] ?? s.property_type)}
                         {s.zone ? ` · ${s.zone}` : ''}
                         {`, ${s.city}`}
-                        <span className="ml-1.5 text-xs font-normal text-muted capitalize">— {s.operation}</span>
+                        <span className="ml-1.5 text-xs font-normal text-muted capitalize">— {t(s.operation)}</span>
                       </p>
                       <p className="text-xs text-muted mt-0.5">
-                        {new Date(s.created_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(s.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
                         {trend && (
                           <span className={cn(
                             'ml-2 font-medium',
                             trend === 'alza' ? 'text-green-deep' : trend === 'baja' ? 'text-red-600' : 'text-blue-600'
                           )}>
-                            {trend === 'alza' ? '↗ alza' : trend === 'baja' ? '↘ baja' : '→ estable'}
+                            {trend === 'alza' ? t('↗ alza') : trend === 'baja' ? t('↘ baja') : t('→ estable')}
                           </span>
                         )}
                       </p>
@@ -382,9 +385,10 @@ export default function MarketPage() {
 
 // ─── Resultados ───────────────────────────────────────────────────────────────
 function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: boolean }) {
+  const { t, locale } = useTranslation();
   const trendCfg = TREND_CONFIG[d.trend] ?? TREND_CONFIG.estable;
   const TrendIcon = trendCfg.icon;
-  const priceSuffix = isRenta ? '/mes' : '';
+  const priceSuffix = isRenta ? t('/mes') : '';
 
   return (
     <div className="space-y-4">
@@ -393,57 +397,59 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h3 className="text-lg font-bold text-ink">
-            {d.property_type.charAt(0).toUpperCase() + d.property_type.slice(1)} en {d.zone ? `${d.zone}, ` : ''}{d.city}
-            <span className="ml-2 text-sm font-normal text-muted capitalize">— {d.operation}</span>
+            <span className="capitalize">{t(d.property_type)}</span> {t('en')} {d.zone ? `${d.zone}, ` : ''}{d.city}
+            <span className="ml-2 text-sm font-normal text-muted capitalize">— {t(d.operation)}</span>
           </h3>
           {d.calibrated_with > 0 && (
             <p className="text-xs text-green font-medium mt-0.5">
-              ◈ Calibrado con {d.calibrated_with} valuación{d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad
+              {locale === 'en'
+                ? `◈ Calibrated with ${d.calibrated_with} of your own valuation${d.calibrated_with !== 1 ? 's' : ''} in this city`
+                : `◈ Calibrado con ${d.calibrated_with} valuación${d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad`}
             </p>
           )}
         </div>
         <span className={cn('flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full border', trendCfg.color)}>
           <TrendIcon className="w-3.5 h-3.5" />
-          {trendCfg.label} · {d.trend_annual_pct > 0 ? '+' : ''}{d.trend_annual_pct.toFixed(1)}% anual
+          {t(trendCfg.label)} · {d.trend_annual_pct > 0 ? '+' : ''}{d.trend_annual_pct.toFixed(1)}% {t('anual')}
         </span>
       </div>
 
       {/* Métricas principales */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <MetricCard
-          label="Precio promedio / m²"
-          value={`${formatMXN(d.avg_price_per_sqm)}${isRenta ? '/mes' : ''}`}
-          sub="por metro cuadrado"
+          label={t('Precio promedio / m²')}
+          value={`${formatMXN(d.avg_price_per_sqm)}${priceSuffix}`}
+          sub={t('por metro cuadrado')}
         />
         <MetricCard
-          label="Precio promedio total"
+          label={t('Precio promedio total')}
           value={formatMXN(d.avg_total_price) + priceSuffix}
-          sub={`Rango: ${formatMXN(d.price_range.low)} – ${formatMXN(d.price_range.high)}`}
+          sub={`${t('Rango:')} ${formatMXN(d.price_range.low)} – ${formatMXN(d.price_range.high)}`}
         />
         <MetricCard
-          label="Días en mercado"
+          label={t('Días en mercado')}
           value={String(d.days_on_market_avg)}
-          sub="promedio para cerrar"
+          sub={t('promedio para cerrar')}
         />
         <MetricCard
-          label="Tasa de absorción"
+          label={t('Tasa de absorción')}
           value={`${d.absorption_rate.toFixed(1)}%`}
-          sub="del inventario/mes"
+          sub={t('del inventario/mes')}
         />
       </div>
 
       {/* Demanda y oferta */}
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-card border border-line rounded-xl p-4">
-          <p className="text-xs text-muted mb-2">Nivel de demanda</p>
+          <p className="text-xs text-muted mb-2">{t('Nivel de demanda')}</p>
           <span className={cn('text-sm font-bold px-3 py-1 rounded-full capitalize', DEMAND_COLOR[d.demand_level])}>
-            {d.demand_level}
+            {t(d.demand_level)}
           </span>
         </div>
         <div className="bg-card border border-line rounded-xl p-4">
-          <p className="text-xs text-muted mb-2">Nivel de oferta</p>
+          <p className="text-xs text-muted mb-2">{t('Nivel de oferta')}</p>
           <span className={cn('text-sm font-bold px-3 py-1 rounded-full capitalize', DEMAND_COLOR[d.supply_level])}>
-            {d.supply_level}
+            {t(d.supply_level)}
           </span>
         </div>
       </div>
@@ -451,7 +457,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       {/* Confianza */}
       <div className="bg-card border border-line rounded-xl p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-muted font-medium">Confianza del análisis</span>
+          <span className="text-xs text-muted font-medium">{t('Confianza del análisis')}</span>
           <span className="text-xs font-bold text-ink">{d.confidence}%</span>
         </div>
         <div className="w-full bg-soft rounded-full h-1.5">
@@ -465,7 +471,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       {/* Insights clave */}
       {d.key_insights?.length > 0 && (
         <div className="bg-card border border-line rounded-2xl p-5">
-          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">Hallazgos clave</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">{t('Hallazgos clave')}</p>
           <ul className="space-y-2">
             {d.key_insights.map((insight, i) => (
               <li key={i} className="flex gap-2.5 text-sm text-ink">
@@ -481,13 +487,13 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {d.opportunity && (
           <div className="bg-green-soft border border-green-line rounded-xl p-4">
-            <p className="text-xs font-semibold text-green-deep mb-1.5">Oportunidad</p>
+            <p className="text-xs font-semibold text-green-deep mb-1.5">{t('Oportunidad')}</p>
             <p className="text-sm text-green-deep leading-relaxed">{d.opportunity}</p>
           </div>
         )}
         {d.risk && (
           <div className="bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 rounded-xl p-4">
-            <p className="text-xs font-semibold text-red-700 mb-1.5">Riesgo principal</p>
+            <p className="text-xs font-semibold text-red-700 mb-1.5">{t('Riesgo principal')}</p>
             <p className="text-sm text-red-700 leading-relaxed">{d.risk}</p>
           </div>
         )}
@@ -496,7 +502,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       {/* Zonas comparables */}
       {d.comparable_zones?.length > 0 && (
         <div className="bg-card border border-line rounded-2xl p-5">
-          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">Zonas comparables</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">{t('Zonas comparables')}</p>
           <div className="space-y-2">
             {d.comparable_zones.map((z, i) => {
               const isPositive = z.vs_pct >= 0;
@@ -524,18 +530,18 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
       <div className="bg-card border border-line rounded-2xl p-5 space-y-3">
         {d.best_time_to_act && (
           <div>
-            <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">Mejor momento para actuar</p>
+            <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">{t('Mejor momento para actuar')}</p>
             <p className="text-sm text-ink">{d.best_time_to_act}</p>
           </div>
         )}
         <div className="pt-2 border-t border-line">
-          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">Recomendación estratégica</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-1">{t('Recomendación estratégica')}</p>
           <p className="text-sm text-ink leading-relaxed">{d.recommendation}</p>
         </div>
       </div>
 
       {/* Metodología + nota */}
-      {d.rationale && <AIRationale text={d.rationale} label="Ver metodología del análisis" />}
+      {d.rationale && <AIRationale text={d.rationale} label={t('Ver metodología del análisis')} />}
 
       {d.data_note && (
         <p className="text-xs text-muted leading-relaxed">
@@ -558,7 +564,7 @@ function MetricCard({ label, value, sub }: { label: string; value: string; sub?:
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) return { redirect: { destination: '/auth/login', permanent: false } };
   return { props: {} };
 };

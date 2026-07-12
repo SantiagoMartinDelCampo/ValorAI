@@ -11,12 +11,15 @@
  * - Añadida gráfica semanal SVG de valuaciones (últimas 8 semanas)
  */
 import { GetServerSideProps } from 'next';
-import { getSession, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import { useState, useEffect } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import UsageBar from '@/components/ui/UsageBar';
 import { formatMXN } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import Link from 'next/link';
 import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap, FileImage } from 'lucide-react';
 import type { Valuation, Lead } from '@/lib/types';
@@ -68,9 +71,10 @@ interface WeekPoint {
 }
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const { data: session } = useSession();
   const firstName = session?.user?.name?.split(' ')[0] ?? '';
-  const greeting = getGreeting();
+  const greeting = t(getGreeting());
 
   // Onboarding — cargado desde Supabase vía /api/profile
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -217,7 +221,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <AppLayout title="Dashboard">
+    <AppLayout title={t('Dashboard')}>
       <div className="max-w-5xl mx-auto">
         {/* Bienvenida */}
         <div className="mb-8">
@@ -225,7 +229,7 @@ export default function DashboardPage() {
             {greeting}{firstName ? `, ${firstName}` : ''} 👋
           </h2>
           <p className="text-muted text-sm mt-1">
-            Aquí está el resumen de tu actividad en ValorAI.
+            {t('Aquí está el resumen de tu actividad en ValorAI.')}
           </p>
         </div>
 
@@ -235,12 +239,12 @@ export default function DashboardPage() {
             <button
               onClick={dismissOnboarding}
               className="absolute top-4 right-4 text-muted hover:text-ink text-lg leading-none"
-              aria-label="Cerrar"
+              aria-label={t('Cerrar')}
             >
               ×
             </button>
             <p className="text-sm font-semibold text-green-deep mb-4">
-              ¡Bienvenido a ValorAI! Empieza con estos 3 pasos:
+              {t('¡Bienvenido a ValorAI! Empieza con estos 3 pasos:')}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {ONBOARDING_STEPS.map((step) => (
@@ -252,10 +256,10 @@ export default function DashboardPage() {
                   <div className="w-7 h-7 rounded-full bg-green text-white text-xs font-bold flex items-center justify-center mb-3">
                     {step.num}
                   </div>
-                  <p className="text-sm font-semibold text-ink mb-1">{step.title}</p>
-                  <p className="text-xs text-muted mb-3 leading-relaxed">{step.desc}</p>
+                  <p className="text-sm font-semibold text-ink mb-1">{t(step.title)}</p>
+                  <p className="text-xs text-muted mb-3 leading-relaxed">{t(step.desc)}</p>
                   <span className="text-xs text-green font-medium group-hover:text-green-deep transition-colors">
-                    {step.cta}
+                    {t(step.cta)}
                   </span>
                 </Link>
               ))}
@@ -275,28 +279,28 @@ export default function DashboardPage() {
           ) : (
             <>
               <StatCard
-                label="Valuaciones este mes"
+                label={t('Valuaciones este mes')}
                 value={stats!.valuaciones_mes === 0 ? '—' : String(stats!.valuaciones_mes)}
-                hint={stats!.valuaciones_mes === 0 ? 'Empieza ahora' : `${stats!.valuaciones_total} total`}
+                hint={stats!.valuaciones_mes === 0 ? t('Empieza ahora') : `${stats!.valuaciones_total} total`}
                 href="/valuations/new"
-                cta="Nueva →"
+                cta={t('Nueva →')}
               />
               <StatCard
-                label="Leads activos"
+                label={t('Leads activos')}
                 value={stats!.leads_activos === 0 ? '—' : String(stats!.leads_activos)}
-                hint={stats!.leads_activos === 0 ? 'Agrega leads' : undefined}
+                hint={stats!.leads_activos === 0 ? t('Agrega leads') : undefined}
                 href="/crm"
-                cta="Ir al CRM →"
+                cta={t('Ir al CRM →')}
               />
               <StatCard
-                label="Valuación promedio"
+                label={t('Valuación promedio')}
                 value={stats!.valuacion_promedio === 0 ? '—' : formatMXN(stats!.valuacion_promedio)}
-                hint={stats!.valuacion_promedio === 0 ? 'Al hacer valuaciones' : undefined}
+                hint={stats!.valuacion_promedio === 0 ? t('Al hacer valuaciones') : undefined}
               />
               <StatCard
-                label="Descripciones IA"
+                label={t('Descripciones IA')}
                 value={stats!.descripciones_total === 0 ? '—' : String(stats!.descripciones_total)}
-                hint={stats!.descripciones_total === 0 ? 'Sube fotos a una valuación' : 'generadas con IA'}
+                hint={stats!.descripciones_total === 0 ? t('Sube fotos a una valuación') : t('generadas con IA')}
               />
             </>
           )}
@@ -305,13 +309,13 @@ export default function DashboardPage() {
         {/* Uso del plan */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-ink text-sm">Tu uso este mes</h3>
+            <h3 className="font-semibold text-ink text-sm">{t('Tu uso este mes')}</h3>
             {usage && (
               <Link
                 href="/pricing"
                 className="text-xs text-green font-medium hover:text-green-deep transition-colors"
               >
-                {usage.plan === 'trial' ? 'Activar plan →' : `Plan ${usage.plan}`}
+                {usage.plan === 'trial' ? t('Activar plan →') : `Plan ${usage.plan}`}
               </Link>
             )}
           </div>
@@ -323,43 +327,43 @@ export default function DashboardPage() {
           ) : usage ? (
             <div className="space-y-4">
               <UsageBar
-                label="Valuaciones"
+                label={t('Valuaciones')}
                 used={usage.valuations.used}
                 limit={usage.valuations.limit}
-                suffix="/mes"
+                suffix={t('/mes')}
               />
               <UsageBar
-                label="Descripciones IA"
+                label={t('Descripciones IA')}
                 used={usage.descriptions.used}
                 limit={usage.descriptions.limit}
-                suffix="/mes"
+                suffix={t('/mes')}
               />
               {usage.pdf_reports.limit > 0 && (
                 <UsageBar
                   label="PDF Reports"
                   used={usage.pdf_reports.used}
                   limit={usage.pdf_reports.limit}
-                  suffix="/mes"
+                  suffix={t('/mes')}
                 />
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted">No se pudo cargar el uso.</p>
+            <p className="text-sm text-muted">{t('No se pudo cargar el uso.')}</p>
           )}
         </div>
 
         {/* Gráfica semanal */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-ink text-sm">Valuaciones por semana</h3>
+            <h3 className="font-semibold text-ink text-sm">{t('Valuaciones por semana')}</h3>
             <div className="flex items-center gap-3 text-xs text-muted">
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-green inline-block" />
-                Venta
+                {t('Venta')}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />
-                Renta
+                {t('Renta')}
               </span>
             </div>
           </div>
@@ -378,50 +382,50 @@ export default function DashboardPage() {
 
         {/* Acciones rápidas */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-6">
-          <h3 className="font-semibold text-ink mb-4 text-sm">Acciones rápidas</h3>
+          <h3 className="font-semibold text-ink mb-4 text-sm">{t('Acciones rápidas')}</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <QuickAction
               href="/valuations/new"
               icon={Building2}
-              title="Nueva valuación"
-              desc="Valúa una propiedad con IA en segundos"
+              title={t('Nueva valuación')}
+              desc={t('Valúa una propiedad con IA en segundos')}
             />
             <QuickAction
               href="/crm"
               icon={Users}
-              title="Agregar lead"
-              desc="Registra un nuevo cliente potencial"
+              title={t('Agregar lead')}
+              desc={t('Registra un nuevo cliente potencial')}
             />
             <QuickAction
               href="/matching"
               icon={ArrowLeftRight}
-              title="Matching IA"
-              desc="Cruza leads con tu inventario"
+              title={t('Matching IA')}
+              desc={t('Cruza leads con tu inventario')}
             />
             <QuickAction
               href="/market"
               icon={TrendingUp}
-              title="Análisis de zona"
-              desc="Tendencias y precios por colonia"
+              title={t('Análisis de zona')}
+              desc={t('Tendencias y precios por colonia')}
             />
             <QuickAction
               href="/documents"
               icon={FileSearch}
-              title="Subir documento"
-              desc="OCR de escrituras y prediales"
+              title={t('Subir documento')}
+              desc={t('OCR de escrituras y prediales')}
             />
             <QuickAction
               href="/opportunities"
               icon={Zap}
-              title="Oportunidades"
-              desc="Propiedades con potencial de captación"
+              title={t('Oportunidades')}
+              desc={t('Propiedades con potencial de captación')}
             />
           </div>
         </div>
 
         {/* Valuaciones recientes */}
         <div className="bg-card border border-line rounded-2xl p-6">
-          <h3 className="font-semibold text-ink mb-4 text-sm">Valuaciones recientes</h3>
+          <h3 className="font-semibold text-ink mb-4 text-sm">{t('Valuaciones recientes')}</h3>
           {loadingStats ? (
             <div className="flex flex-col gap-3">
               {[0, 1, 2].map(i => (
@@ -438,12 +442,12 @@ export default function DashboardPage() {
           ) : recentValuations.length === 0 ? (
             <div className="py-12 text-center">
               <Building2 className="w-10 h-10 text-muted mx-auto mb-3 opacity-40" />
-              <p className="text-muted text-sm">Aún no has hecho valuaciones</p>
+              <p className="text-muted text-sm">{t('Aún no has hecho valuaciones')}</p>
               <Link
                 href="/valuations/new"
                 className="mt-4 inline-flex items-center gap-2 bg-green text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors"
               >
-                Valuar mi primera propiedad
+                {t('Valuar mi primera propiedad')}
               </Link>
             </div>
           ) : (
@@ -459,7 +463,7 @@ export default function DashboardPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-ink truncate capitalize">
-                      {v.property_type} en {v.city}
+                      {t(v.property_type)} {t('en')} {v.city}
                     </p>
                     <p className="text-xs text-muted truncate">{v.address}</p>
                   </div>
@@ -467,7 +471,7 @@ export default function DashboardPage() {
                     {v.price_estimate ? (
                       <p className="text-sm font-semibold text-ink">{formatMXN(v.price_estimate)}</p>
                     ) : (
-                      <span className="text-xs text-amber-600">Pendiente</span>
+                      <span className="text-xs text-amber-600">{t('Pendiente')}</span>
                     )}
                   </div>
                 </Link>
@@ -476,7 +480,7 @@ export default function DashboardPage() {
                 href="/valuations"
                 className="text-xs text-green font-medium hover:text-green-deep transition-colors mt-1 inline-block"
               >
-                Ver todas las valuaciones →
+                {t('Ver todas las valuaciones →')}
               </Link>
             </div>
           )}
@@ -489,10 +493,11 @@ export default function DashboardPage() {
 // ─── Gráfica semanal SVG ──────────────────────────────────────────────────────
 
 function WeeklyChart({ data }: { data: WeekPoint[] }) {
+  const { t } = useTranslation();
   if (data.length === 0) {
     return (
       <div className="h-24 flex items-center justify-center text-muted text-sm">
-        Sin datos aún
+        {t('Sin datos aún')}
       </div>
     );
   }
@@ -515,7 +520,7 @@ function WeeklyChart({ data }: { data: WeekPoint[] }) {
         viewBox={`0 0 ${totalW} ${chartH + 20}`}
         className="w-full"
         style={{ minWidth: `${totalW}px`, maxHeight: '120px' }}
-        aria-label="Valuaciones por semana"
+        aria-label={t('Valuaciones por semana')}
       >
         {data.map((d, i) => {
           const x = i * (groupW + groupGap);
@@ -620,7 +625,7 @@ function QuickAction({
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) {
     return { redirect: { destination: '/auth/login', permanent: false } };
   }

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import LanguageToggle from '@/components/ui/LanguageToggle';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -7,6 +8,10 @@ interface AuthLayoutProps {
 export default function AuthLayout({ children }: AuthLayoutProps) {
   return (
     <div className="min-h-screen relative flex items-center justify-center px-4 py-12 overflow-hidden bg-soft">
+
+      <div className="absolute top-4 right-4 z-20">
+        <LanguageToggle />
+      </div>
 
       {/* ── Animated blobs ───────────────────────────────────────── */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">

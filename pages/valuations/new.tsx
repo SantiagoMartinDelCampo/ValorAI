@@ -5,7 +5,8 @@
  */
 import { useState, FormEvent, useCallback, ComponentType } from 'react';
 import { useRouter } from 'next/router';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import type { GetServerSideProps } from 'next';
 import AppLayout from '@/components/layout/AppLayout';
 import Input from '@/components/ui/Input';
@@ -13,6 +14,7 @@ import NumberStepper from '@/components/ui/NumberStepper';
 import Button from '@/components/ui/Button';
 import PlacesAutocomplete from '@/components/ui/PlacesAutocomplete';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import { Tag, Key, Sparkles, Home, Building2, Store, Map, Building } from 'lucide-react';
 import type { PropertyType, PropertyCondition, OperationType } from '@/lib/types';
 
@@ -81,6 +83,7 @@ const INITIAL: FormState = {
 
 export default function NewValuationPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [form, setForm] = useState<FormState>(INITIAL);
   const [errors, setErrors] = useState<Partial<Record<keyof FormState | 'general', string>>>({});
   const [loading, setLoading] = useState(false);
@@ -112,9 +115,9 @@ export default function NewValuationPage() {
 
   function validate(): boolean {
     const errs: Partial<Record<keyof FormState | 'general', string>> = {};
-    if (form.address.trim().length < 5) errs.address = 'Ingresa una dirección válida';
-    if (!form.city.trim()) errs.city = 'Ciudad requerida';
-    if (!form.sqm_total || Number(form.sqm_total) <= 0) errs.sqm_total = 'm² requeridos';
+    if (form.address.trim().length < 5) errs.address = t('Ingresa una dirección válida');
+    if (!form.city.trim()) errs.city = t('Ciudad requerida');
+    if (!form.sqm_total || Number(form.sqm_total) <= 0) errs.sqm_total = t('m² requeridos');
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -150,7 +153,7 @@ export default function NewValuationPage() {
       });
 
       const createData = await createRes.json();
-      if (!createRes.ok) throw new Error(createData.error ?? 'Error al crear valuación');
+      if (!createRes.ok) throw new Error(createData.error ?? t('Error al crear valuación'));
 
       const valuationId: string = createData.data.id;
 
@@ -160,12 +163,12 @@ export default function NewValuationPage() {
       });
 
       const estimateData = await estimateRes.json();
-      if (!estimateRes.ok) throw new Error(estimateData.error ?? 'Error al generar valuación');
+      if (!estimateRes.ok) throw new Error(estimateData.error ?? t('Error al generar valuación'));
 
       // 3. Redirigir al resultado
       router.push(`/valuations/${valuationId}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error desconocido';
+      const msg = err instanceof Error ? err.message : t('Error desconocido');
       setErrors({ general: msg });
       setStep('form');
       setLoading(false);
@@ -175,18 +178,18 @@ export default function NewValuationPage() {
   // ─── Pantalla de "estimando" ────────────────────────────────────────────────
   if (step === 'estimating') {
     return (
-      <AppLayout title="Generando valuación…">
+      <AppLayout title={t('Generando valuación…')}>
         <div className="max-w-lg mx-auto flex flex-col items-center justify-center py-24 text-center">
           <div className="w-16 h-16 rounded-2xl bg-green-soft flex items-center justify-center mb-6">
             <Sparkles className="w-8 h-8 text-green-deep" />
           </div>
           <h2 className="text-xl font-bold text-ink mb-3">
-            {form.operation_type === 'renta' ? 'Calculando precio de renta…' : 'Analizando propiedad…'}
+            {form.operation_type === 'renta' ? t('Calculando precio de renta…') : t('Analizando propiedad…')}
           </h2>
           <p className="text-muted text-sm mb-8 max-w-xs">
             {form.operation_type === 'renta'
-              ? 'Nuestra IA analiza el mercado de rentas en tu zona y estima el precio mensual óptimo.'
-              : 'Nuestra IA está procesando los datos y calculando el valor de mercado. Esto toma unos segundos.'}
+              ? t('Nuestra IA analiza el mercado de rentas en tu zona y estima el precio mensual óptimo.')
+              : t('Nuestra IA está procesando los datos y calculando el valor de mercado. Esto toma unos segundos.')}
           </p>
           <div className="flex gap-1.5">
             {[0, 1, 2].map(i => (
@@ -206,12 +209,12 @@ export default function NewValuationPage() {
 
   // ─── Formulario ─────────────────────────────────────────────────────────────
   return (
-    <AppLayout title="Nueva valuación">
+    <AppLayout title={t('Nueva valuación')}>
       <div className="max-w-2xl mx-auto">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-ink tracking-tight">Nueva valuación</h2>
+          <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Nueva valuación')}</h2>
           <p className="text-muted text-sm mt-1">
-            Ingresa los datos de la propiedad y ValorAI calculará su valor de mercado con IA.
+            {t('Ingresa los datos de la propiedad y ValorAI calculará su valor de mercado con IA.')}
           </p>
         </div>
 
@@ -219,7 +222,7 @@ export default function NewValuationPage() {
 
           {/* ── Selector de operación: Venta / Renta ─────────────────── */}
           <div className="bg-card border border-line rounded-2xl p-6">
-            <p className="text-sm font-semibold text-ink mb-4">Tipo de operación</p>
+            <p className="text-sm font-semibold text-ink mb-4">{t('Tipo de operación')}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {([
                 { value: 'venta', icon: Tag, label: 'Venta', desc: 'Calcula precio de venta de mercado' },
@@ -242,41 +245,41 @@ export default function NewValuationPage() {
                       'text-sm font-semibold',
                       form.operation_type === op.value ? 'text-green-deep' : 'text-ink'
                     )}>
-                      {op.label}
+                      {t(op.label)}
                     </span>
                     {form.operation_type === op.value && (
                       <span className="ml-auto text-xs font-bold text-green">✓</span>
                     )}
                   </div>
-                  <p className="text-xs text-muted leading-snug">{op.desc}</p>
+                  <p className="text-xs text-muted leading-snug">{t(op.desc)}</p>
                 </button>
               ))}
             </div>
           </div>
 
           {/* ── Sección: Ubicación ───────────────────────────────────────── */}
-          <Section title="Ubicación">
+          <Section title={t('Ubicación')}>
             <PlacesAutocomplete
-              label="Dirección"
+              label={t('Dirección')}
               value={form.address}
               onChange={v => set('address', v)}
               onPlaceSelect={handlePlaceSelect}
               error={errors.address}
-              placeholder="Ej. Av. Vallarta 3233, Col. Chapalita, Guadalajara"
+              placeholder={t('Ej. Av. Vallarta 3233, Col. Chapalita, Guadalajara')}
               required
             />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Input
-                label="Ciudad"
+                label={t('Ciudad')}
                 type="text"
-                placeholder="Ej. Ciudad de México"
+                placeholder={t('Ej. Ciudad de México')}
                 value={form.city}
                 onChange={e => set('city', e.target.value)}
                 error={errors.city}
                 required
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-ink">Estado</label>
+                <label className="text-sm font-medium text-ink">{t('Estado')}</label>
                 <select
                   value={form.state}
                   onChange={e => set('state', e.target.value)}
@@ -289,7 +292,7 @@ export default function NewValuationPage() {
           </Section>
 
           {/* ── Sección: Tipo de propiedad ───────────────────────────────── */}
-          <Section title="Tipo de propiedad">
+          <Section title={t('Tipo de propiedad')}>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
               {PROPERTY_TYPES.map(pt => (
                 <button
@@ -304,17 +307,17 @@ export default function NewValuationPage() {
                   )}
                 >
                   <pt.icon className="w-5 h-5" />
-                  <span>{pt.label}</span>
+                  <span>{t(pt.label)}</span>
                 </button>
               ))}
             </div>
           </Section>
 
           {/* ── Sección: Medidas ─────────────────────────────────────────── */}
-          <Section title="Medidas y características">
+          <Section title={t('Medidas y características')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Input
-                label="Superficie total (m²) *"
+                label={t('Superficie total (m²) *')}
                 type="number"
                 placeholder="120"
                 min="1"
@@ -324,27 +327,27 @@ export default function NewValuationPage() {
                 required
               />
               <Input
-                label="Superficie construida (m²)"
+                label={t('Superficie construida (m²)')}
                 type="number"
                 placeholder="95"
                 min="1"
                 value={form.sqm_built}
                 onChange={e => set('sqm_built', e.target.value)}
-                hint="Opcional"
+                hint={t('Opcional')}
               />
             </div>
 
             {form.property_type !== 'terreno' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <NumberStepper
-                  label="Recámaras"
+                  label={t('Recámaras')}
                   value={form.bedrooms}
                   onChange={v => set('bedrooms', v)}
                   min={0}
                   max={20}
                 />
                 <NumberStepper
-                  label="Baños"
+                  label={t('Baños')}
                   value={form.bathrooms}
                   onChange={v => set('bathrooms', v)}
                   min={0}
@@ -352,7 +355,7 @@ export default function NewValuationPage() {
                   step={0.5}
                 />
                 <NumberStepper
-                  label="Estacionamientos"
+                  label={t('Estacionamientos')}
                   value={form.parking}
                   onChange={v => set('parking', v)}
                   min={0}
@@ -363,21 +366,21 @@ export default function NewValuationPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <NumberStepper
-                label="Antigüedad (años)"
+                label={t('Antigüedad (años)')}
                 value={form.age_years}
                 onChange={v => set('age_years', v)}
                 min={0}
                 max={200}
-                hint="0 = nuevo"
+                hint={t('0 = nuevo')}
               />
               <div className="flex flex-col gap-1.5">
-                <label className="text-sm font-medium text-ink">Condición</label>
+                <label className="text-sm font-medium text-ink">{t('Condición')}</label>
                 <select
                   value={form.condition}
                   onChange={e => set('condition', e.target.value as PropertyCondition)}
                   className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
                 >
-                  {CONDITIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                  {CONDITIONS.map(c => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
                 </select>
               </div>
             </div>
@@ -385,7 +388,7 @@ export default function NewValuationPage() {
 
           {/* ── Sección: Amenidades ──────────────────────────────────────── */}
           {form.property_type !== 'terreno' && (
-            <Section title="Amenidades">
+            <Section title={t('Amenidades')}>
               <div className="flex flex-wrap gap-2">
                 {AMENITIES_OPTIONS.map(a => (
                   <button
@@ -399,7 +402,7 @@ export default function NewValuationPage() {
                         : 'bg-card text-muted border-line hover:border-muted hover:text-ink'
                     )}
                   >
-                    {a}
+                    {t(a)}
                   </button>
                 ))}
               </div>
@@ -407,10 +410,10 @@ export default function NewValuationPage() {
           )}
 
           {/* ── Sección: Notas ───────────────────────────────────────────── */}
-          <Section title="Notas adicionales (opcional)">
+          <Section title={t('Notas adicionales (opcional)')}>
             <div className="flex flex-col gap-1.5">
               <textarea
-                placeholder="Ej. Propiedad con vista a parque, zona de alta plusvalía, cerca de metro..."
+                placeholder={t('Ej. Propiedad con vista a parque, zona de alta plusvalía, cerca de metro...')}
                 value={form.notes}
                 onChange={e => set('notes', e.target.value)}
                 rows={3}
@@ -431,14 +434,14 @@ export default function NewValuationPage() {
           {/* ── Submit ───────────────────────────────────────────────────── */}
           <div className="flex items-center gap-4 pb-8">
             <Button type="submit" loading={loading} className="px-8">
-              {isRenta ? 'Calcular precio de renta con IA' : 'Generar valuación con IA'}
+              {isRenta ? t('Calcular precio de renta con IA') : t('Generar valuación con IA')}
             </Button>
             <button
               type="button"
               onClick={() => router.back()}
               className="text-sm text-muted hover:text-ink transition-colors"
             >
-              Cancelar
+              {t('Cancelar')}
             </button>
           </div>
         </form>
@@ -458,7 +461,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) {
     return { redirect: { destination: '/auth/login', permanent: false } };
   }

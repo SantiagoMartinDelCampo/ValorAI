@@ -2,14 +2,17 @@ import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Logo from '@/components/ui/Logo';
 import AuthLayout from '@/components/layout/AuthLayout';
+import { useTranslation } from '@/lib/i18n';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const token = (router.query.token as string) ?? '';
 
   const [password, setPassword] = useState('');
@@ -23,15 +26,15 @@ export default function ResetPasswordPage() {
     setError('');
 
     if (!token) {
-      setError('El enlace es inválido. Solicita uno nuevo.');
+      setError(t('El enlace es inválido. Solicita uno nuevo.'));
       return;
     }
     if (password.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres.');
+      setError(t('La contraseña debe tener al menos 8 caracteres.'));
       return;
     }
     if (password !== confirm) {
-      setError('Las contraseñas no coinciden.');
+      setError(t('Las contraseñas no coinciden.'));
       return;
     }
 
@@ -43,11 +46,11 @@ export default function ResetPasswordPage() {
         body: JSON.stringify({ token, password }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'Error al restablecer la contraseña');
+      if (!res.ok) throw new Error(json.error ?? t('Error al restablecer la contraseña'));
       setDone(true);
       setTimeout(() => router.push('/auth/login'), 2500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al restablecer la contraseña');
+      setError(err instanceof Error ? err.message : t('Error al restablecer la contraseña'));
     } finally {
       setLoading(false);
     }
@@ -60,32 +63,32 @@ export default function ResetPasswordPage() {
           <Link href="/" className="inline-flex justify-center text-ink">
             <Logo height={26} />
           </Link>
-          <p className="text-muted text-sm mt-3">Crea una nueva contraseña</p>
+          <p className="text-muted text-sm mt-3">{t('Crea una nueva contraseña')}</p>
         </div>
 
         <div className="bg-card border border-line rounded-2xl p-5 sm:p-8 shadow-sm">
           {done ? (
             <div className="text-center">
-              <h1 className="text-lg font-semibold text-ink mb-2">Contraseña actualizada</h1>
+              <h1 className="text-lg font-semibold text-ink mb-2">{t('Contraseña actualizada')}</h1>
               <p className="text-sm text-muted leading-relaxed">
-                Tu contraseña se restableció correctamente. Te redirigimos para iniciar sesión…
+                {t('Tu contraseña se restableció correctamente. Te redirigimos para iniciar sesión…')}
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
               <Input
-                label="Nueva contraseña"
+                label={t('Nueva contraseña')}
                 type="password"
-                placeholder="Mínimo 8 caracteres"
+                placeholder={t('Mínimo 8 caracteres')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
                 required
               />
               <Input
-                label="Confirmar contraseña"
+                label={t('Confirmar contraseña')}
                 type="password"
-                placeholder="Repite la contraseña"
+                placeholder={t('Repite la contraseña')}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 autoComplete="new-password"
@@ -93,7 +96,7 @@ export default function ResetPasswordPage() {
                 required
               />
               <Button type="submit" loading={loading} className="w-full mt-1">
-                Restablecer contraseña
+                {t('Restablecer contraseña')}
               </Button>
             </form>
           )}
@@ -101,7 +104,7 @@ export default function ResetPasswordPage() {
 
         <p className="text-center text-sm text-muted mt-6">
           <Link href="/auth/login" className="text-green hover:text-green-deep font-medium">
-            ← Volver a iniciar sesión
+            {t('← Volver a iniciar sesión')}
           </Link>
         </p>
       </div>
@@ -110,7 +113,7 @@ export default function ResetPasswordPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (session) {
     return { redirect: { destination: '/dashboard', permanent: false } };
   }

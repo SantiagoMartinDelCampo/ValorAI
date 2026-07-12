@@ -5,10 +5,12 @@
  */
 import { useEffect, useState } from 'react';
 import { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   Zap, Flame, TrendingUp, TrendingDown, Users, Handshake,
   ImageOff, Clock, ArrowRight, RefreshCw,
@@ -48,6 +50,7 @@ const FILTERS = [
 ];
 
 export default function OpportunitiesPage() {
+  const { t, locale } = useTranslation();
   const [opps, setOpps] = useState<Opportunity[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,30 +63,32 @@ export default function OpportunitiesPage() {
     try {
       const res = await fetch('/api/opportunities');
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'Error al cargar oportunidades');
+      if (!res.ok) throw new Error(json.error ?? t('Error al cargar oportunidades'));
       setOpps(json.data);
       setMeta(json.meta);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error de conexión');
+      setError(e instanceof Error ? e.message : t('Error de conexión'));
     } finally {
       setLoading(false);
     }
   }
 
+  // Carga única al montar
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, []);
 
   const visible = filter ? opps.filter(o => o.severity === filter) : opps;
   const altas = opps.filter(o => o.severity === 'alta').length;
 
   return (
-    <AppLayout title="Oportunidades">
+    <AppLayout title={t('Oportunidades')}>
       <div className="max-w-5xl mx-auto">
 
         <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
           <div>
-            <h2 className="text-2xl font-bold text-ink tracking-tight">Detección de oportunidades</h2>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Detección de oportunidades')}</h2>
             <p className="text-muted text-sm mt-1">
-              Alertas accionables generadas desde tus leads, valuaciones, comparables y análisis de mercado.
+              {t('Alertas accionables generadas desde tus leads, valuaciones, comparables y análisis de mercado.')}
             </p>
           </div>
           <button
@@ -92,7 +97,7 @@ export default function OpportunitiesPage() {
             className="flex items-center gap-2 text-sm text-muted hover:text-ink border border-line rounded-lg px-3 py-2 transition-colors disabled:opacity-40"
           >
             <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} />
-            Actualizar
+            {t('Actualizar')}
           </button>
         </div>
 
@@ -100,8 +105,11 @@ export default function OpportunitiesPage() {
         {!loading && opps.length > 0 && (
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
             <p className="text-sm text-muted">
-              <span className="font-semibold text-ink">{opps.length}</span> oportunidad{opps.length !== 1 ? 'es' : ''} detectada{opps.length !== 1 ? 's' : ''}
-              {altas > 0 && <> · <span className="font-semibold text-red-600">{altas} de prioridad alta</span></>}
+              <span className="font-semibold text-ink">{opps.length}</span>{' '}
+              {locale === 'en'
+                ? `opportunit${opps.length !== 1 ? 'ies' : 'y'} detected`
+                : `oportunidad${opps.length !== 1 ? 'es' : ''} detectada${opps.length !== 1 ? 's' : ''}`}
+              {altas > 0 && <> · <span className="font-semibold text-red-600">{locale === 'en' ? `${altas} high priority` : `${altas} de prioridad alta`}</span></>}
             </p>
             <div className="flex gap-1.5">
               {FILTERS.map(f => (
@@ -115,7 +123,7 @@ export default function OpportunitiesPage() {
                       : 'bg-card text-muted border-line hover:text-ink'
                   )}
                 >
-                  {f.label}
+                  {t(f.label)}
                 </button>
               ))}
             </div>
@@ -158,7 +166,7 @@ export default function OpportunitiesPage() {
                           ? 'bg-red-50 text-red-700 border-red-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                       )}>
-                        {alta ? 'Alta' : 'Media'}
+                        {alta ? t('Alta') : t('Media')}
                       </span>
                     </div>
                     <p className="text-sm text-muted mt-1 leading-relaxed">{opp.description}</p>
@@ -180,21 +188,21 @@ export default function OpportunitiesPage() {
               <Zap className="w-7 h-7 text-green-deep" />
             </div>
             <h3 className="text-lg font-semibold text-ink mb-2">
-              {opps.length > 0 ? 'Sin oportunidades con este filtro' : 'Todo en orden por ahora'}
+              {opps.length > 0 ? t('Sin oportunidades con este filtro') : t('Todo en orden por ahora')}
             </h3>
             <p className="text-muted text-sm max-w-md leading-relaxed">
               {opps.length > 0
-                ? 'Cambia el filtro para ver el resto de tus oportunidades.'
+                ? t('Cambia el filtro para ver el resto de tus oportunidades.')
                 : meta && (meta.leads_count === 0 || meta.valuations_count === 0)
-                  ? 'Las oportunidades se generan desde tus datos. Agrega leads en el CRM, crea valuaciones con comparables y corre análisis de mercado — entre más uses ValorAI, más detecta.'
-                  : 'No detectamos leads desatendidos, desviaciones de precio ni pendientes. Vuelve mañana o actualiza después de mover tu pipeline.'}
+                  ? t('Las oportunidades se generan desde tus datos. Agrega leads en el CRM, crea valuaciones con comparables y corre análisis de mercado — entre más uses ValorAI, más detecta.')
+                  : t('No detectamos leads desatendidos, desviaciones de precio ni pendientes. Vuelve mañana o actualiza después de mover tu pipeline.')}
             </p>
             {meta && meta.valuations_count === 0 && (
               <Link
                 href="/valuations/new"
                 className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-green-deep hover:text-green"
               >
-                Crear primera valuación <ArrowRight className="w-4 h-4" />
+                {t('Crear primera valuación')} <ArrowRight className="w-4 h-4" />
               </Link>
             )}
           </div>
@@ -206,7 +214,7 @@ export default function OpportunitiesPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) return { redirect: { destination: '/auth/login', permanent: false } };
   return { props: {} };
 };

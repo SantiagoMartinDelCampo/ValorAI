@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
@@ -9,6 +10,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading, children, className, disabled, ...props }, ref) => {
+    const { t } = useTranslation();
     const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-full transition-all duration-150 disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variants = {
@@ -34,7 +36,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {loading ? (
           <>
             <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-            <span>Cargando…</span>
+            <span>{t('Cargando…')}</span>
           </>
         ) : children}
       </button>

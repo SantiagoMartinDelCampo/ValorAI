@@ -7,6 +7,11 @@ const nextConfig = {
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],
   },
+  i18n: {
+    locales: ['es', 'en'],
+    defaultLocale: 'es',
+    localeDetection: false,
+  },
   // Redirect root to /dashboard if logged in (handled via middleware)
   async redirects() {
     return [];

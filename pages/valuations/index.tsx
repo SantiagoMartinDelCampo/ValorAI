@@ -3,11 +3,13 @@
  */
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import type { GetServerSideProps } from 'next';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, formatDate, cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import type { Valuation } from '@/lib/types';
 import { Building2, Key, Tag } from 'lucide-react';
 
@@ -20,6 +22,7 @@ const TREND_ICONS: Record<string, string> = {
 };
 
 export default function ValuationsPage() {
+  const { t, locale } = useTranslation();
   const [valuations, setValuations] = useState<Valuation[]>([]);
   const [loading, setLoading]       = useState(true);
   const [filter, setFilter]         = useState<'all' | 'venta' | 'renta'>('all');
@@ -47,16 +50,18 @@ export default function ValuationsPage() {
   const rentaCount = valuations.filter(v => v.operation_type === 'renta').length;
 
   return (
-    <AppLayout title="Valuaciones">
+    <AppLayout title={t('Valuaciones')}>
       <div className="max-w-5xl mx-auto">
 
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-ink tracking-tight">Valuaciones</h2>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Valuaciones')}</h2>
             <p className="text-muted text-sm mt-1">
               {loading ? (
                 <Skeleton className="h-3 w-32 inline-block" />
+              ) : locale === 'en' ? (
+                `${valuations.length} valuation${valuations.length !== 1 ? 's' : ''} in total`
               ) : (
                 `${valuations.length} valuacion${valuations.length !== 1 ? 'es' : ''} en total`
               )}
@@ -66,7 +71,7 @@ export default function ValuationsPage() {
             href="/valuations/new"
             className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors"
           >
-            + Nueva valuación
+            {t('+ Nueva valuación')}
           </Link>
         </div>
 
@@ -74,9 +79,9 @@ export default function ValuationsPage() {
         {!loading && valuations.length > 0 && (
           <div className="flex items-center gap-2 mb-5">
             {([
-              { key: 'all',   label: `Todas (${valuations.length})` },
-              { key: 'venta', label: `Venta (${ventaCount})` },
-              { key: 'renta', label: `Renta (${rentaCount})` },
+              { key: 'all',   label: `${t('Todas')} (${valuations.length})` },
+              { key: 'venta', label: `${t('Venta')} (${ventaCount})` },
+              { key: 'renta', label: `${t('Renta')} (${rentaCount})` },
             ] as const).map(f => (
               <button
                 key={f.key}
@@ -105,23 +110,23 @@ export default function ValuationsPage() {
           /* Empty state */
           <div className="bg-card border border-line rounded-2xl p-16 text-center">
             <Building2 className="w-10 h-10 text-muted mx-auto mb-4 opacity-40" />
-            <h3 className="text-lg font-semibold text-ink mb-2">Aún no hay valuaciones</h3>
+            <h3 className="text-lg font-semibold text-ink mb-2">{t('Aún no hay valuaciones')}</h3>
             <p className="text-muted text-sm mb-6">
-              Valúa tu primera propiedad — venta o renta — con IA en segundos.
+              {t('Valúa tu primera propiedad — venta o renta — con IA en segundos.')}
             </p>
             <Link
               href="/valuations/new"
               className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-green-deep transition-colors"
             >
-              Empezar ahora
+              {t('Empezar ahora')}
             </Link>
           </div>
         ) : filtered.length === 0 ? (
           <div className="bg-card border border-line rounded-2xl p-12 text-center">
             <p className="text-muted text-sm">
-              No tienes valuaciones de {filter} aún.{' '}
+              {t('No tienes valuaciones de {tipo} aún.', { tipo: t(filter) })}{' '}
               <button onClick={() => setFilter('all')} className="text-green hover:underline">
-                Ver todas
+                {t('Ver todas')}
               </button>
             </p>
           </div>
@@ -160,6 +165,7 @@ function ValuationRowSkeleton() {
 
 // ─── Fila de valuación ────────────────────────────────────────────────────────
 function ValuationRow({ valuation: v }: { valuation: Valuation }) {
+  const { t } = useTranslation();
   const isRenta    = v.operation_type === 'renta';
   const isComplete = v.status === 'complete';
   const trend      = v.market_trend ? TREND_ICONS[v.market_trend] : '';
@@ -183,7 +189,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-0.5 flex-wrap">
           <p className="font-semibold text-ink truncate">
-            {v.title?.trim() || `${TYPE_LABELS[v.property_type] ?? v.property_type} en ${v.city}`}
+            {v.title?.trim() || `${t(TYPE_LABELS[v.property_type] ?? v.property_type)} ${t('en')} ${v.city}`}
           </p>
           <span className={cn(
             'text-xs font-medium px-2 py-0.5 rounded-full border flex-shrink-0',
@@ -191,7 +197,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
               ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900/60'
               : 'bg-green-soft text-green-deep border-green-line'
           )}>
-            {isRenta ? 'Renta' : 'Venta'}
+            {isRenta ? t('Renta') : t('Venta')}
           </span>
         </div>
         <p className="text-xs text-muted truncate">{v.address}</p>
@@ -204,20 +210,20 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
           <>
             <p className="font-bold text-ink">
               {formatMXN(v.price_estimate!)}
-              {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+              {isRenta && <span className="text-xs text-muted font-normal">{t('/mes')}</span>}
             </p>
             <p className="text-xs text-muted mt-0.5">
-              {trend} {v.confidence}% confianza
+              {trend} {v.confidence}% {t('confianza')}
             </p>
             {isRenta && v.annual_yield_pct != null && (
               <p className="text-xs text-green-deep font-medium mt-0.5">
-                {v.annual_yield_pct.toFixed(1)}% rendimiento
+                {v.annual_yield_pct.toFixed(1)}% {t('rendimiento')}
               </p>
             )}
           </>
         ) : (
           <span className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-2 py-1 rounded-full">
-            Pendiente
+            {t('Pendiente')}
           </span>
         )}
       </div>
@@ -234,7 +240,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) {
     return { redirect: { destination: '/auth/login', permanent: false } };
   }

@@ -1,6 +1,8 @@
+import { useTranslation } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 
 export default function ThemeToggle() {
+  const { t } = useTranslation();
   const [dark, setDark] = useState(false);
 
   // Inicializa desde localStorage al montar
@@ -22,7 +24,7 @@ export default function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      aria-label={dark ? 'Activar modo claro' : 'Activar modo oscuro'}
+      aria-label={dark ? t('Activar modo claro') : t('Activar modo oscuro')}
       className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors"
     >
       {dark ? (

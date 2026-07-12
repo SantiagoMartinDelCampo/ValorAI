@@ -5,8 +5,11 @@
  * Modal para crear / editar leads
  */
 import { useState, useEffect, useRef, FormEvent } from 'react';
-import { getSession, useSession } from 'next-auth/react';
+import { useSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import type { GetServerSideProps } from 'next';
+import { useTranslation } from '@/lib/i18n';
 import AppLayout from '@/components/layout/AppLayout';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
@@ -76,6 +79,7 @@ function initials(name: string) {
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 export default function CRMPage() {
+  const { t } = useTranslation();
   const { data: session } = useSession();
   const isTrial = (session?.user as any)?.plan === 'trial' || !(session?.user as any)?.plan;
 
@@ -153,10 +157,10 @@ export default function CRMPage() {
   // ── Validación ──────────────────────────────────────────────────────────────
   function validate(): boolean {
     const errs: Partial<Record<keyof LeadFormState, string>> = {};
-    if (form.name.trim().length < 2) errs.name = 'Nombre requerido';
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Email inválido';
-    if (form.budget_min && isNaN(Number(form.budget_min))) errs.budget_min = 'Número inválido';
-    if (form.budget_max && isNaN(Number(form.budget_max))) errs.budget_max = 'Número inválido';
+    if (form.name.trim().length < 2) errs.name = t('Nombre requerido');
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = t('Email inválido');
+    if (form.budget_min && isNaN(Number(form.budget_min))) errs.budget_min = t('Número inválido');
+    if (form.budget_max && isNaN(Number(form.budget_max))) errs.budget_max = t('Número inválido');
     setFormErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -225,10 +229,10 @@ export default function CRMPage() {
         setScoreResult({ label: json.label, reasoning: json.reasoning, actions: json.actions ?? [] });
         setLeads(prev => prev.map(l => l.id === editLead.id ? { ...l, score: json.score } : l));
       } else {
-        setScoreError(json.error ?? 'No se pudo calcular el score. Intenta de nuevo.');
+        setScoreError(json.error ?? t('No se pudo calcular el score. Intenta de nuevo.'));
       }
     } catch {
-      setScoreError('Error de conexión al calcular el score.');
+      setScoreError(t('Error de conexión al calcular el score.'));
     } finally {
       setScoring(false);
     }
@@ -271,10 +275,9 @@ export default function CRMPage() {
       <AppLayout title="CRM">
         <div className="max-w-xl mx-auto mt-20 text-center">
           <Users className="w-12 h-12 text-muted mx-auto mb-5 opacity-40" />
-          <h2 className="text-2xl font-bold text-ink mb-3">CRM disponible en planes de pago</h2>
+          <h2 className="text-2xl font-bold text-ink mb-3">{t('CRM disponible en planes de pago')}</h2>
           <p className="text-muted text-sm mb-8 leading-relaxed">
-            El CRM con Kanban, seguimiento de leads y pipeline de ventas está disponible
-            a partir del plan Starter. Activa tu plan para empezar a gestionar tus clientes.
+            {t('El CRM con Kanban, seguimiento de leads y pipeline de ventas está disponible a partir del plan Starter. Activa tu plan para empezar a gestionar tus clientes.')}
           </p>
           <Link
             href="/pricing"
@@ -316,7 +319,7 @@ export default function CRMPage() {
             >
               <div className="flex items-center gap-2 px-4 py-3 border-b border-inherit">
                 <span className={cn('w-2 h-2 rounded-full', col.dot)} />
-                <span className="text-sm font-semibold text-ink">{col.label}</span>
+                <span className="text-sm font-semibold text-ink">{t(col.label)}</span>
               </div>
               <div className="flex flex-col gap-2 p-3">
                 {[0, 1].map(i => (
@@ -389,6 +392,7 @@ function KanbanColumn({
   onEdit: (l: Lead) => void;
   onAddClick: () => void;
 }) {
+  const { t } = useTranslation();
   const [dragOver, setDragOver] = useState(false);
 
   return (
@@ -406,7 +410,7 @@ function KanbanColumn({
       <div className="flex items-center justify-between px-4 py-3 border-b border-inherit">
         <div className="flex items-center gap-2">
           <span className={cn('w-2 h-2 rounded-full', col.dot)} />
-          <span className="text-sm font-semibold text-ink">{col.label}</span>
+          <span className="text-sm font-semibold text-ink">{t(col.label)}</span>
           <span className="text-xs text-muted bg-white/60 dark:bg-white/10 rounded-full px-1.5 py-0.5 font-medium">
             {leads.length}
           </span>
@@ -414,7 +418,7 @@ function KanbanColumn({
         <button
           onClick={onAddClick}
           className="w-6 h-6 flex items-center justify-center text-muted hover:text-green hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-lg leading-none"
-          title="Agregar lead"
+          title={t('Agregar lead')}
         >
           +
         </button>
@@ -427,7 +431,7 @@ function KanbanColumn({
         ))}
         {leads.length === 0 && (
           <div className="flex-1 flex items-center justify-center text-xs text-muted py-4">
-            Sin leads
+            {t('Sin leads')}
           </div>
         )}
       </div>
@@ -529,6 +533,7 @@ function LeadModal({
   onDeleteCancel: () => void;
   onAiScore: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
@@ -538,7 +543,7 @@ function LeadModal({
         {/* Modal header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-line sticky top-0 bg-card rounded-t-2xl z-10">
           <h3 className="font-bold text-ink text-lg">
-            {isEdit ? 'Editar lead' : 'Nuevo lead'}
+            {isEdit ? t('Editar lead') : t('Nuevo lead')}
           </h3>
           <button
             onClick={onClose}
@@ -551,7 +556,7 @@ function LeadModal({
         <form onSubmit={onSave} className="p-6 flex flex-col gap-4">
           {/* Nombre */}
           <Input
-            label="Nombre *"
+            label={t('Nombre *')}
             type="text"
             placeholder="Juan García"
             value={form.name}
@@ -571,7 +576,7 @@ function LeadModal({
               error={errors.email}
             />
             <Input
-              label="Teléfono"
+              label={t('Teléfono')}
               type="tel"
               placeholder="+52 55 1234 5678"
               value={form.phone}
@@ -582,7 +587,7 @@ function LeadModal({
           {/* Fuente + Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-ink">Fuente</label>
+              <label className="text-sm font-medium text-ink">{t('Fuente')}</label>
               <select
                 value={form.source}
                 onChange={e => setField('source', e.target.value)}
@@ -594,7 +599,7 @@ function LeadModal({
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-ink">Estado</label>
+              <label className="text-sm font-medium text-ink">{t('Estado')}</label>
               <select
                 value={form.status}
                 onChange={e => setField('status', e.target.value as LeadStatus)}
@@ -610,7 +615,7 @@ function LeadModal({
           {/* Presupuesto */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input
-              label="Presupuesto mínimo (MXN)"
+              label={t('Presupuesto mínimo (MXN)')}
               type="number"
               placeholder="1500000"
               value={form.budget_min}
@@ -618,7 +623,7 @@ function LeadModal({
               error={errors.budget_min}
             />
             <Input
-              label="Presupuesto máximo (MXN)"
+              label={t('Presupuesto máximo (MXN)')}
               type="number"
               placeholder="3000000"
               value={form.budget_max}
@@ -629,13 +634,13 @@ function LeadModal({
 
           {/* Tipo de propiedad */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-ink">Tipo de propiedad</label>
+            <label className="text-sm font-medium text-ink">{t('Tipo de propiedad')}</label>
             <select
               value={form.property_type}
               onChange={e => setField('property_type', e.target.value)}
               className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
             >
-              <option value="">Sin especificar</option>
+              <option value="">{t('Sin especificar')}</option>
               {PROPERTY_TYPES.map(pt => (
                 <option key={pt.value} value={pt.value}>{pt.label}</option>
               ))}
@@ -699,7 +704,7 @@ function LeadModal({
                   </ul>
                 )}
                 {scoreResult.reasoning && (
-                  <AIRationale text={scoreResult.reasoning} label="Ver razonamiento del score" />
+                  <AIRationale text={scoreResult.reasoning} label={t('Ver razonamiento del score')} />
                 )}
               </div>
             )}
@@ -707,9 +712,9 @@ function LeadModal({
 
           {/* Notas */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-ink">Notas</label>
+            <label className="text-sm font-medium text-ink">{t('Notas')}</label>
             <textarea
-              placeholder="Interesado en zona norte, busca propiedad con jardín..."
+              placeholder={t('Interesado en zona norte, busca propiedad con jardín...')}
               value={form.notes}
               onChange={e => setField('notes', e.target.value)}
               rows={3}
@@ -726,7 +731,7 @@ function LeadModal({
           {/* Acciones */}
           <div className="flex items-center gap-3 pt-2">
             <Button type="submit" loading={saving} className="flex-1">
-              {isEdit ? 'Guardar cambios' : 'Crear lead'}
+              {isEdit ? t('Guardar cambios') : t('Crear lead')}
             </Button>
             <button
               type="button"
@@ -742,7 +747,7 @@ function LeadModal({
             <div className="border-t border-line pt-4">
               {deleteConfirm ? (
                 <div className="flex items-center gap-3">
-                  <span className="text-sm text-red-600 flex-1">¿Eliminar este lead?</span>
+                  <span className="text-sm text-red-600 flex-1">{t('¿Eliminar este lead?')}</span>
                   <button
                     type="button"
                     onClick={onDeleteConfirm}
@@ -764,7 +769,7 @@ function LeadModal({
                   onClick={onDeleteRequest}
                   className="text-sm text-red-500 hover:text-red-700 transition-colors"
                 >
-                  Eliminar lead
+                  {t('Eliminar lead')}
                 </button>
               )}
             </div>
@@ -776,7 +781,7 @@ function LeadModal({
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) {
     return { redirect: { destination: '/auth/login', permanent: false } };
   }

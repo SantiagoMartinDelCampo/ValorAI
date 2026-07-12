@@ -3,11 +3,13 @@
  */
 import { useState, useEffect, ComponentType } from 'react';
 import { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import Link from 'next/link';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import { ArrowLeftRight, Users, Building2 } from 'lucide-react';
 import type { MatchResult } from '@/lib/types';
 
@@ -28,11 +30,14 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export default function MatchingPage() {
+  const { t, locale } = useTranslation();
   const [matches, setMatches] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<{ leads_count: number; valuations_count: number; matches_count: number; has_data: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Carga única al montar
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchMatches(); }, []);
 
   async function fetchMatches() {
@@ -45,10 +50,10 @@ export default function MatchingPage() {
         setMatches(json.data ?? []);
         setMeta(json.meta ?? null);
       } else {
-        setError(json.error ?? 'Error al cargar matches');
+        setError(json.error ?? t('Error al cargar matches'));
       }
     } catch {
-      setError('Error de red');
+      setError(t('Error de red'));
     } finally {
       setLoading(false);
     }
@@ -59,19 +64,21 @@ export default function MatchingPage() {
   const hasData      = meta?.has_data;
 
   return (
-    <AppLayout title="Matching IA">
+    <AppLayout title={t('Matching IA')}>
       <div className="max-w-5xl mx-auto">
 
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-ink tracking-tight">Matching inteligente</h2>
+            <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Matching inteligente')}</h2>
             <p className="text-muted text-sm mt-1">
               {loading ? (
                 <Skeleton className="h-3 w-48 inline-block" />
               ) : meta?.has_data ? (
-                `${meta.matches_count} compatibilidades encontradas entre ${meta.leads_count} leads y ${meta.valuations_count} valuaciones`
+                t('{n} compatibilidades encontradas entre {l} leads y {v} valuaciones', {
+                  n: meta.matches_count, l: meta.leads_count, v: meta.valuations_count,
+                })
               ) : (
-                'La IA cruza tus leads con tu inventario y detecta los pares perfectos.'
+                t('La IA cruza tus leads con tu inventario y detecta los pares perfectos.')
               )}
             </p>
           </div>
@@ -80,7 +87,7 @@ export default function MatchingPage() {
               onClick={fetchMatches}
               className="text-sm text-muted hover:text-ink transition-colors"
             >
-              ↺ Actualizar
+              {t('↺ Actualizar')}
             </button>
           )}
         </div>
@@ -95,33 +102,35 @@ export default function MatchingPage() {
           <div className="bg-red-50 border border-red-200 rounded-2xl p-8 text-center">
             <p className="text-red-600 text-sm">{error}</p>
             <button onClick={fetchMatches} className="mt-3 text-sm text-red-600 hover:underline">
-              Reintentar
+              {t('Reintentar')}
             </button>
           </div>
         ) : noLeads ? (
           <EmptyState
             icon={Users}
-            title="No tienes leads aún"
-            description="Agrega leads a tu CRM primero. Una vez que tengas contactos registrados, la IA los cruzará con tus propiedades."
+            title={t('No tienes leads aún')}
+            description={t('Agrega leads a tu CRM primero. Una vez que tengas contactos registrados, la IA los cruzará con tus propiedades.')}
             href="/crm"
-            cta="Ir al CRM"
+            cta={t('Ir al CRM')}
           />
         ) : noValuations ? (
           <EmptyState
             icon={Building2}
-            title="No tienes valuaciones completadas"
-            description="Registra y valúa propiedades primero. La IA necesita tener un inventario de propiedades para cruzar con tus leads."
+            title={t('No tienes valuaciones completadas')}
+            description={t('Registra y valúa propiedades primero. La IA necesita tener un inventario de propiedades para cruzar con tus leads.')}
             href="/valuations/new"
-            cta="Nueva valuación"
+            cta={t('Nueva valuación')}
           />
         ) : matches.length === 0 ? (
           <div className="bg-card border border-line rounded-2xl p-12 text-center">
             <div className="w-14 h-14 rounded-2xl bg-green-soft flex items-center justify-center mx-auto mb-5">
               <ArrowLeftRight className="w-7 h-7 text-green-deep" />
             </div>
-            <h3 className="text-lg font-semibold text-ink mb-2">Sin matches compatibles</h3>
+            <h3 className="text-lg font-semibold text-ink mb-2">{t('Sin matches compatibles')}</h3>
             <p className="text-muted text-sm max-w-sm mx-auto leading-relaxed">
-              Tienes {meta?.leads_count} lead{meta?.leads_count !== 1 ? 's' : ''} y {meta?.valuations_count} valuacion{meta?.valuations_count !== 1 ? 'es' : ''}, pero los presupuestos y tipos de propiedad no coinciden suficientemente.
+              {locale === 'en'
+                ? `You have ${meta?.leads_count} lead${meta?.leads_count !== 1 ? 's' : ''} and ${meta?.valuations_count} valuation${meta?.valuations_count !== 1 ? 's' : ''}, but the budgets and property types don't match closely enough.`
+                : `Tienes ${meta?.leads_count} lead${meta?.leads_count !== 1 ? 's' : ''} y ${meta?.valuations_count} valuacion${meta?.valuations_count !== 1 ? 'es' : ''}, pero los presupuestos y tipos de propiedad no coinciden suficientemente.`}
             </p>
           </div>
         ) : (
@@ -138,6 +147,7 @@ export default function MatchingPage() {
 
 // ─── Match card ───────────────────────────────────────────────────────────────
 function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
+  const { t } = useTranslation();
   const isRenta = m.valuation_operation_type === 'renta';
 
   return (
@@ -150,7 +160,7 @@ function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
             'text-sm font-bold px-3 py-1 rounded-full border',
             SCORE_COLOR(m.compatibility_score)
           )}>
-            {m.compatibility_score}% compatible
+            {m.compatibility_score}% {t('compatible')}
           </span>
         </div>
 
@@ -170,16 +180,16 @@ function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
           href={`/crm`}
           className="bg-soft rounded-xl p-4 hover:bg-green-soft/50 transition-colors group"
         >
-          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">Lead</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">{t('Lead')}</p>
           <p className="font-semibold text-ink group-hover:text-green-deep transition-colors">{m.lead_name}</p>
-          <p className="text-xs text-muted mt-0.5">{STATUS_LABELS[m.lead_status] ?? m.lead_status}</p>
+          <p className="text-xs text-muted mt-0.5">{t(STATUS_LABELS[m.lead_status] ?? m.lead_status)}</p>
           {(m.lead_budget_min || m.lead_budget_max) && (
             <p className="text-xs text-muted mt-1">
-              Presupuesto: {m.lead_budget_min ? formatMXN(m.lead_budget_min) : '—'} – {m.lead_budget_max ? formatMXN(m.lead_budget_max) : '—'}
+              {t('Presupuesto:')} {m.lead_budget_min ? formatMXN(m.lead_budget_min) : '—'} – {m.lead_budget_max ? formatMXN(m.lead_budget_max) : '—'}
             </p>
           )}
           {m.lead_property_type && (
-            <p className="text-xs text-muted mt-0.5">Busca: {TYPE_LABELS[m.lead_property_type] ?? m.lead_property_type}</p>
+            <p className="text-xs text-muted mt-0.5">{t('Busca:')} {t(TYPE_LABELS[m.lead_property_type] ?? m.lead_property_type)}</p>
           )}
           {m.lead_phone && (
             <p className="text-xs text-green-deep mt-1 font-medium">{m.lead_phone}</p>
@@ -192,18 +202,18 @@ function MatchCard({ match: m, rank }: { match: MatchResult; rank: number }) {
           className="bg-soft rounded-xl p-4 hover:bg-green-soft/50 transition-colors group"
         >
           <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2">
-            Propiedad · {isRenta ? 'Renta' : 'Venta'}
+            {t('Propiedad')} · {isRenta ? t('Renta') : t('Venta')}
           </p>
           <p className="font-semibold text-ink group-hover:text-green-deep transition-colors truncate">
-            {TYPE_LABELS[m.valuation_property_type] ?? m.valuation_property_type} en {m.valuation_city}
+            {t(TYPE_LABELS[m.valuation_property_type] ?? m.valuation_property_type)} {t('en')} {m.valuation_city}
           </p>
           <p className="text-xs text-muted mt-0.5 truncate">{m.valuation_address}</p>
           <p className="text-sm font-bold text-ink mt-2">
             {formatMXN(m.valuation_price)}
-            {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+            {isRenta && <span className="text-xs text-muted font-normal">{t('/mes')}</span>}
           </p>
           {m.valuation_confidence && (
-            <p className="text-xs text-muted mt-0.5">{m.valuation_confidence}% confianza</p>
+            <p className="text-xs text-muted mt-0.5">{m.valuation_confidence}% {t('confianza')}</p>
           )}
         </Link>
       </div>
@@ -247,7 +257,7 @@ function MatchSkeleton() {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session) return { redirect: { destination: '/auth/login', permanent: false } };
   return { props: {} };
 };

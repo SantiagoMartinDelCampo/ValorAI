@@ -1,5 +1,7 @@
 import { useState, FormEvent } from 'react';
-import { signIn, getSession } from 'next-auth/react';
+import { signIn } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
@@ -7,6 +9,7 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Logo from '@/components/ui/Logo';
 import AuthLayout from '@/components/layout/AuthLayout';
+import { useTranslation } from '@/lib/i18n';
 
 interface FormErrors {
   name?: string;
@@ -18,6 +21,7 @@ interface FormErrors {
 
 export default function SignupPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,10 +31,10 @@ export default function SignupPage() {
 
   function validate(): boolean {
     const errs: FormErrors = {};
-    if (name.trim().length < 2) errs.name = 'Nombre muy corto';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = 'Email inválido';
-    if (password.length < 8) errs.password = 'Mínimo 8 caracteres';
-    if (password !== confirmPassword) errs.confirmPassword = 'Las contraseñas no coinciden';
+    if (name.trim().length < 2) errs.name = t('Nombre muy corto');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) errs.email = t('Email inválido');
+    if (password.length < 8) errs.password = t('Mínimo 8 caracteres');
+    if (password !== confirmPassword) errs.confirmPassword = t('Las contraseñas no coinciden');
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -53,7 +57,7 @@ export default function SignupPage() {
 
     if (!registerRes.ok) {
       setLoading(false);
-      setErrors({ general: registerData.error ?? 'Error al crear cuenta' });
+      setErrors({ general: registerData.error ?? t('Error al crear cuenta') });
       return;
     }
 
@@ -67,7 +71,7 @@ export default function SignupPage() {
     setLoading(false);
 
     if (result?.error) {
-      setErrors({ general: 'Cuenta creada. Por favor inicia sesión.' });
+      setErrors({ general: t('Cuenta creada. Por favor inicia sesión.') });
       router.push('/auth/login');
     } else {
       router.push('/pricing?welcome=1');
@@ -82,14 +86,14 @@ export default function SignupPage() {
           <Link href="/" className="inline-flex justify-center text-ink">
             <Logo height={26} />
           </Link>
-          <p className="text-muted text-sm mt-3">Crea tu cuenta — gratis por 14 días</p>
+          <p className="text-muted text-sm mt-3">{t('Crea tu cuenta — gratis por 14 días')}</p>
         </div>
 
         {/* Card */}
         <div className="bg-card border border-line rounded-2xl p-5 sm:p-8 shadow-sm">
           <form onSubmit={handleSubmit} className="flex flex-col gap-5">
             <Input
-              label="Nombre completo"
+              label={t('Nombre completo')}
               type="text"
               placeholder="Juan Pérez"
               value={name}
@@ -111,21 +115,21 @@ export default function SignupPage() {
             />
 
             <Input
-              label="Contraseña"
+              label={t('Contraseña')}
               type="password"
-              placeholder="Mínimo 8 caracteres"
+              placeholder={t('Mínimo 8 caracteres')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
               error={errors.password}
-              hint="Mínimo 8 caracteres"
+              hint={t('Mínimo 8 caracteres')}
               required
             />
 
             <Input
-              label="Confirmar contraseña"
+              label={t('Confirmar contraseña')}
               type="password"
-              placeholder="Repite tu contraseña"
+              placeholder={t('Repite tu contraseña')}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
@@ -140,23 +144,23 @@ export default function SignupPage() {
             )}
 
             <Button type="submit" loading={loading} className="w-full mt-1">
-              Crear cuenta gratis
+              {t('Crear cuenta gratis')}
             </Button>
 
             <p className="text-xs text-muted text-center">
-              Al registrarte aceptas nuestros{' '}
-              <Link href="/terms" className="text-green hover:underline">Términos de uso</Link>
-              {' '}y{' '}
-              <Link href="/privacy" className="text-green hover:underline">Política de privacidad</Link>
+              {t('Al registrarte aceptas nuestros')}{' '}
+              <Link href="/terms" className="text-green hover:underline">{t('Términos de uso')}</Link>
+              {' '}{t('y')}{' '}
+              <Link href="/privacy" className="text-green hover:underline">{t('Política de privacidad')}</Link>
             </p>
           </form>
         </div>
 
         {/* Footer */}
         <p className="text-center text-sm text-muted mt-6">
-          ¿Ya tienes cuenta?{' '}
+          {t('¿Ya tienes cuenta?')}{' '}
           <Link href="/auth/login" className="text-green hover:text-green-deep font-medium">
-            Inicia sesión
+            {t('Inicia sesión')}
           </Link>
         </p>
       </div>
@@ -165,7 +169,7 @@ export default function SignupPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (session) {
     return { redirect: { destination: '/dashboard', permanent: false } };
   }

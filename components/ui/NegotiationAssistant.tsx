@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Handshake, Copy, Check } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
 
 interface Script { title: string; message: string }
 interface NegotiationResult {
@@ -12,6 +13,7 @@ interface NegotiationResult {
 }
 
 export default function NegotiationAssistant({ valuationId }: { valuationId: string }) {
+  const { t } = useTranslation();
   const [scenario, setScenario] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,10 +30,10 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
         body: JSON.stringify({ scenario: scenario.trim() || null }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'No se pudo generar la estrategia');
+      if (!res.ok) throw new Error(json.error ?? t('No se pudo generar la estrategia'));
       setResult(json.data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al generar la estrategia');
+      setError(err instanceof Error ? err.message : t('Error al generar la estrategia'));
     } finally {
       setLoading(false);
     }
@@ -47,10 +49,10 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
     <div className="bg-card border border-line rounded-2xl p-6">
       <div className="flex items-center gap-2 mb-1">
         <Handshake className="w-5 h-5 text-green" />
-        <h3 className="font-semibold text-ink">Asistente de negociación</h3>
+        <h3 className="font-semibold text-ink">{t('Asistente de negociación')}</h3>
       </div>
       <p className="text-sm text-muted mb-4">
-        Describe la situación (oferta del comprador, objeción, urgencia…) y la IA arma tu estrategia y mensajes.
+        {t('Describe la situación (oferta del comprador, objeción, urgencia…) y la IA arma tu estrategia y mensajes.')}
       </p>
 
       <textarea
@@ -58,7 +60,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
         onChange={e => setScenario(e.target.value)}
         rows={3}
         maxLength={2000}
-        placeholder="Ej: El comprador ofrece 12% abajo del precio y dice que vio otra casa más barata en la zona."
+        placeholder={t('Ej: El comprador ofrece 12% abajo del precio y dice que vio otra casa más barata en la zona.')}
         className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none mb-3"
       />
 
@@ -67,7 +69,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
         disabled={loading}
         className="text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors disabled:opacity-50"
       >
-        {loading ? 'Analizando…' : result ? '↺ Regenerar estrategia' : '◈ Generar estrategia'}
+        {loading ? t('Analizando…') : result ? t('↺ Regenerar estrategia') : t('◈ Generar estrategia')}
       </button>
 
       {error && <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-3">{error}</p>}
@@ -78,7 +80,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
 
           {result.suggested_counter && (
             <div className="bg-green-soft border border-green-line rounded-xl p-3">
-              <p className="text-xs font-bold text-green-deep uppercase tracking-wide mb-1">Contraoferta sugerida</p>
+              <p className="text-xs font-bold text-green-deep uppercase tracking-wide mb-1">{t('Contraoferta sugerida')}</p>
               <p className="text-sm text-ink">{result.suggested_counter}</p>
             </div>
           )}
@@ -86,7 +88,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {result.leverage_points?.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-ink mb-1.5">A tu favor</p>
+                <p className="text-xs font-semibold text-ink mb-1.5">{t('A tu favor')}</p>
                 <ul className="space-y-1">
                   {result.leverage_points.map((p, i) => (
                     <li key={i} className="text-xs text-muted flex gap-1.5"><span className="text-green">↑</span>{p}</li>
@@ -96,7 +98,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
             )}
             {result.risks?.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-ink mb-1.5">Cuidado con</p>
+                <p className="text-xs font-semibold text-ink mb-1.5">{t('Cuidado con')}</p>
                 <ul className="space-y-1">
                   {result.risks.map((r, i) => (
                     <li key={i} className="text-xs text-muted flex gap-1.5"><span className="text-amber-500">!</span>{r}</li>
@@ -108,12 +110,12 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
 
           {result.scripts?.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-ink">Mensajes listos para enviar</p>
+              <p className="text-xs font-semibold text-ink">{t('Mensajes listos para enviar')}</p>
               {result.scripts.map((s, i) => (
                 <div key={i} className="border border-line rounded-xl p-3">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-xs font-medium text-green-deep">{s.title}</span>
-                    <button onClick={() => copyScript(s.message, i)} className="text-muted hover:text-green transition-colors" title="Copiar">
+                    <button onClick={() => copyScript(s.message, i)} className="text-muted hover:text-green transition-colors" title={t('Copiar')}>
                       {copiedIdx === i ? <Check className="w-3.5 h-3.5 text-green" /> : <Copy className="w-3.5 h-3.5" />}
                     </button>
                   </div>
@@ -125,7 +127,7 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
 
           {result.recommendation && (
             <div className="border-t border-line pt-3">
-              <p className="text-xs font-semibold text-ink mb-1">Recomendación</p>
+              <p className="text-xs font-semibold text-ink mb-1">{t('Recomendación')}</p>
               <p className="text-sm text-muted leading-relaxed">{result.recommendation}</p>
             </div>
           )}

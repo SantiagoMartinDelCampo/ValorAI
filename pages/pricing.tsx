@@ -3,8 +3,10 @@ import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Logo from '@/components/ui/Logo';
+import LanguageToggle from '@/components/ui/LanguageToggle';
 import { PLANS } from '@/lib/stripe';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import { ChevronDown, CheckCircle2, ArrowRight } from 'lucide-react';
 
 const CHECK = (
@@ -24,15 +26,16 @@ const FAQ_ITEMS = [
 ];
 
 function FaqItem({ q, a }: { q: string; a: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="bg-card border border-line rounded-xl overflow-hidden">
       <button onClick={() => setOpen(o => !o)} className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-soft transition-colors">
-        <span className="font-semibold text-ink text-sm pr-4">{q}</span>
+        <span className="font-semibold text-ink text-sm pr-4">{t(q)}</span>
         <ChevronDown className={cn('w-4 h-4 text-muted flex-shrink-0 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       <div className={cn('overflow-hidden transition-all duration-200', open ? 'max-h-48' : 'max-h-0')}>
-        <p className="text-muted text-sm px-5 pb-4 leading-relaxed">{a}</p>
+        <p className="text-muted text-sm px-5 pb-4 leading-relaxed">{t(a)}</p>
       </div>
     </div>
   );
@@ -61,6 +64,7 @@ const TABLE_ROWS: { label: string; values: (string | React.ReactNode)[] }[] = [
 
 export default function PricingPage() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { data: session } = useSession();
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -92,10 +96,10 @@ export default function PricingPage() {
         body: JSON.stringify({ priceId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Error al procesar pago');
+      if (!res.ok) throw new Error(data.error ?? t('Error al procesar pago'));
       window.location.href = data.url;
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Error desconocido');
+      setError(err instanceof Error ? err.message : t('Error desconocido'));
       setLoading(null);
     }
   }
@@ -110,15 +114,16 @@ export default function PricingPage() {
             <Logo height={22} />
           </Link>
           <div className="flex items-center gap-4">
+            <LanguageToggle />
             {session ? (
               <Link href="/dashboard" className="text-sm font-medium text-ink hover:text-green transition-colors flex items-center gap-1.5">
-                Ir al dashboard <ArrowRight className="w-3.5 h-3.5" />
+                {t('Ir al dashboard')} <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             ) : (
               <>
-                <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors">Iniciar sesión</Link>
+                <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors">{t('Iniciar sesión')}</Link>
                 <Link href="/auth/signup" className="text-sm font-medium bg-green text-white px-4 py-1.5 rounded-full hover:bg-green-deep transition-colors">
-                  Empezar gratis
+                  {t('Empezar gratis')}
                 </Link>
               </>
             )}
@@ -132,25 +137,25 @@ export default function PricingPage() {
           <>
             <div className="inline-flex items-center gap-2 bg-green-soft border border-green-line text-green-deep text-sm font-semibold px-4 py-2 rounded-full mb-6">
               <CheckCircle2 className="w-4 h-4" />
-              ¡Cuenta creada exitosamente!
+              {t('¡Cuenta creada exitosamente!')}
             </div>
             <h1 className="text-4xl font-extrabold text-ink tracking-tight mb-4">
-              Elige cómo quieres empezar
+              {t('Elige cómo quieres empezar')}
             </h1>
             <p className="text-muted text-lg max-w-xl mx-auto">
-              Empieza gratis con el Trial 14 días, o activa tu plan ahora para acceder a todas las herramientas de IA desde el primer momento.
+              {t('Empieza gratis con el Trial 14 días, o activa tu plan ahora para acceder a todas las herramientas de IA desde el primer momento.')}
             </p>
           </>
         ) : (
           <>
-            <h1 className="text-4xl font-extrabold text-ink tracking-tight mb-4">Elige tu plan</h1>
-            <p className="text-muted text-lg max-w-xl mx-auto">Sin tarjeta de crédito en el Trial. Cancela cuando quieras.</p>
+            <h1 className="text-4xl font-extrabold text-ink tracking-tight mb-4">{t('Elige tu plan')}</h1>
+            <p className="text-muted text-lg max-w-xl mx-auto">{t('Sin tarjeta de crédito en el Trial. Cancela cuando quieras.')}</p>
           </>
         )}
 
         {canceled && (
           <div className="mt-4 inline-flex items-center gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 px-4 py-2 rounded-full">
-            Pago cancelado — puedes seleccionar un plan cuando quieras.
+            {t('Pago cancelado — puedes seleccionar un plan cuando quieras.')}
           </div>
         )}
         {error && (
@@ -179,37 +184,37 @@ export default function PricingPage() {
               >
                 {isHighlight && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="bg-green text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">Más popular</span>
+                    <span className="bg-green text-white text-xs font-bold px-3 py-1 rounded-full whitespace-nowrap">{t('Más popular')}</span>
                   </div>
                 )}
 
                 <div className="mb-5">
-                  <h2 className="text-lg font-bold text-ink">{plan.name}</h2>
+                  <h2 className="text-lg font-bold text-ink">{t(plan.name)}</h2>
                   <div className="mt-2 flex items-baseline gap-1">
                     {plan.priceMXN === 0 ? (
-                      <span className="text-3xl font-extrabold text-ink">Gratis</span>
+                      <span className="text-3xl font-extrabold text-ink">{t('Gratis')}</span>
                     ) : (
                       <>
                         <span className="text-3xl font-extrabold text-ink">${plan.priceMXN.toLocaleString('es-MX')}</span>
-                        <span className="text-muted text-sm">MXN/mes</span>
+                        <span className="text-muted text-sm">{t('MXN/mes')}</span>
                       </>
                     )}
                   </div>
-                  {plan.key === 'trial' && <p className="text-xs text-muted mt-1">14 días · sin tarjeta</p>}
+                  {plan.key === 'trial' && <p className="text-xs text-muted mt-1">{t('14 días · sin tarjeta')}</p>}
                 </div>
 
                 <ul className="flex flex-col gap-2.5 flex-1 mb-6">
                   {plan.features.map((f) => (
                     <li key={f} className="flex items-start gap-2 text-sm text-ink">
                       {CHECK}
-                      <span>{f}</span>
+                      <span>{t(f)}</span>
                     </li>
                   ))}
                 </ul>
 
                 {isCurrent ? (
                   <div className="w-full text-center text-sm font-medium text-green-deep bg-green-soft border border-green-line rounded-full py-2.5">
-                    Plan actual ✓
+                    {t('Plan actual ✓')}
                   </div>
                 ) : (
                   <button
@@ -223,10 +228,10 @@ export default function PricingPage() {
                     )}
                   >
                     {loading === plan.key
-                      ? 'Redirigiendo…'
+                      ? t('Redirigiendo…')
                       : plan.key === 'trial'
-                        ? isWelcome ? 'Entrar con Trial gratuito' : 'Empezar gratis'
-                        : 'Comenzar ahora'}
+                        ? isWelcome ? t('Entrar con Trial gratuito') : t('Empezar gratis')
+                        : t('Comenzar ahora')}
                   </button>
                 )}
               </div>
@@ -236,20 +241,20 @@ export default function PricingPage() {
 
         {/* Comparison table */}
         <div className="mt-16">
-          <h2 className="text-2xl font-bold text-ink text-center mb-2 tracking-tight">Comparativa completa</h2>
-          <p className="text-muted text-center text-sm mb-8">Todo lo que incluye cada plan, sin letra pequeña.</p>
+          <h2 className="text-2xl font-bold text-ink text-center mb-2 tracking-tight">{t('Comparativa completa')}</h2>
+          <p className="text-muted text-center text-sm mb-8">{t('Todo lo que incluye cada plan, sin letra pequeña.')}</p>
           <div className="bg-card border border-line rounded-2xl overflow-x-auto">
             <table className="w-full text-sm min-w-[640px]">
               <thead>
                 <tr className="border-b-2 border-line bg-soft">
-                  <th className="text-left px-5 py-3.5 font-semibold text-ink w-[40%]">Función</th>
+                  <th className="text-left px-5 py-3.5 font-semibold text-ink w-[40%]">{t('Función')}</th>
                   {PLANS.map((p, i) => (
                     <th
                       key={p.key}
                       className={cn('text-center px-4 py-3.5 font-bold text-sm', p.highlight ? 'text-green-deep bg-green-soft' : 'text-ink')}
                     >
-                      {p.name}
-                      {p.highlight && <div className="text-[10px] font-medium text-green mt-0.5">★ Recomendado</div>}
+                      {t(p.name)}
+                      {p.highlight && <div className="text-[10px] font-medium text-green mt-0.5">{t('★ Recomendado')}</div>}
                     </th>
                   ))}
                 </tr>
@@ -257,14 +262,14 @@ export default function PricingPage() {
               <tbody>
                 {TABLE_ROWS.map((row, i) => (
                   <tr key={i} className={cn('border-t border-line transition-colors hover:bg-soft/50', i % 2 === 0 ? 'bg-card' : 'bg-soft/30')}>
-                    <td className="px-5 py-3 text-ink">{row.label}</td>
+                    <td className="px-5 py-3 text-ink">{t(row.label)}</td>
                     {row.values.map((v, j) => (
                       <td
                         key={j}
                         className={cn('px-4 py-3 text-center', PLANS[j]?.highlight ? 'bg-green-soft/40' : '')}
                       >
                         {typeof v === 'string' ? (
-                          <span className="text-ink font-medium">{v}</span>
+                          <span className="text-ink font-medium">{t(v)}</span>
                         ) : v}
                       </td>
                     ))}
@@ -277,8 +282,8 @@ export default function PricingPage() {
 
         {/* FAQ */}
         <div className="mt-16 max-w-2xl mx-auto">
-          <h2 className="text-2xl font-bold text-ink text-center mb-2 tracking-tight">Preguntas frecuentes</h2>
-          <p className="text-muted text-center text-sm mb-8">Todo lo que necesitas saber antes de empezar.</p>
+          <h2 className="text-2xl font-bold text-ink text-center mb-2 tracking-tight">{t('Preguntas frecuentes')}</h2>
+          <p className="text-muted text-center text-sm mb-8">{t('Todo lo que necesitas saber antes de empezar.')}</p>
           <div className="flex flex-col gap-3">
             {FAQ_ITEMS.map((item, i) => (
               <FaqItem key={i} q={item.q} a={item.a} />
@@ -289,10 +294,10 @@ export default function PricingPage() {
         {/* Bottom CTA */}
         {!session && (
           <div className="mt-16 text-center bg-card border border-line rounded-2xl p-10">
-            <h3 className="text-2xl font-bold text-ink tracking-tight mb-3">¿Listo para empezar?</h3>
-            <p className="text-muted mb-6">14 días gratis, sin tarjeta de crédito. Cancela cuando quieras.</p>
+            <h3 className="text-2xl font-bold text-ink tracking-tight mb-3">{t('¿Listo para empezar?')}</h3>
+            <p className="text-muted mb-6">{t('14 días gratis, sin tarjeta de crédito. Cancela cuando quieras.')}</p>
             <Link href="/auth/signup" className="inline-flex items-center gap-2 bg-green text-white font-semibold px-8 py-3 rounded-full hover:bg-green-deep transition-colors text-sm">
-              Crear cuenta gratis <ArrowRight className="w-4 h-4" />
+              {t('Crear cuenta gratis')} <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
         )}

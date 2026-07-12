@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 
 interface Props {
   text: string;
@@ -7,6 +8,7 @@ interface Props {
 }
 
 export default function AIRationale({ text, label = 'Ver razonamiento IA' }: Props) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
@@ -24,14 +26,14 @@ export default function AIRationale({ text, label = 'Ver razonamiento IA' }: Pro
         </span>
         <span className="flex items-center gap-1.5">
           <span className="text-green text-[10px]">◈</span>
-          {label}
+          {t(label)}
         </span>
       </button>
 
       {open && (
         <div className="mt-3 bg-soft rounded-xl p-4 border border-line">
           <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
-            <span className="text-green">◈</span> Razonamiento de la IA
+            <span className="text-green">◈</span> {t('Razonamiento de la IA')}
           </p>
           <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{text}</p>
         </div>

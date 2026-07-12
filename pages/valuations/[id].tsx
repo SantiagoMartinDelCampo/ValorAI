@@ -4,10 +4,12 @@
  */
 import { useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/router';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import type { GetServerSideProps } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useTranslation } from '@/lib/i18n';
 import AppLayout from '@/components/layout/AppLayout';
 import NegotiationAssistant from '@/components/ui/NegotiationAssistant';
 import ComparablesPanel from '@/components/ui/ComparablesPanel';
@@ -45,6 +47,7 @@ function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
@@ -61,7 +64,7 @@ function ConfirmModal({
             onClick={onConfirm}
             className="flex-1 py-2.5 text-sm font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
           >
-            {confirmLabel}
+            {t(confirmLabel)}
           </button>
           <button
             onClick={onCancel}
@@ -76,6 +79,7 @@ function ConfirmModal({
 }
 
 export default function ValuationDetailPage({ valuation: initial }: Props) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [valuation, setValuation] = useState(initial);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -174,7 +178,7 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
         setValuation(json.data);
         setEditingPrice(false);
       } else {
-        alert(json.error ?? 'Error al guardar precio');
+        alert(json.error ?? t('Error al guardar precio'));
       }
     } finally {
       setSavingPrice(false);
@@ -188,7 +192,7 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
       const res = await fetch(`/api/valuations/${valuation.id}/estimate`, { method: 'POST' });
       const data = await res.json();
       if (res.ok) setValuation(data.data);
-      else alert(data.error ?? 'Error al regenerar');
+      else alert(data.error ?? t('Error al regenerar'));
     } finally {
       setRegenerating(false);
     }
@@ -212,7 +216,7 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
     setDownloadingPdf(true);
     try {
       const res = await fetch(`/api/valuations/${valuation.id}/pdf`);
-      if (!res.ok) throw new Error('Error al generar PDF');
+      if (!res.ok) throw new Error(t('Error al generar PDF'));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -233,11 +237,11 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
 
   // ─── Copiar resumen completo ────────────────────────────────────────────────
   function handleCopy() {
-    const opLabel  = isRenta ? 'Renta mensual' : 'Precio de venta';
-    const sqmLabel = isRenta ? 'Renta/m²/mes' : 'Precio/m²';
-    const text = `${isRenta ? 'Estimación de renta' : 'Valuación'} — ValorAI
+    const opLabel  = isRenta ? t('Renta mensual') : t('Precio de venta');
+    const sqmLabel = isRenta ? t('Renta/m²/mes') : t('Precio/m²');
+    const text = `${isRenta ? t('Estimación de renta') : t('Valuación')} — ValorAI
 ${valuation.property_type.toUpperCase()} en ${valuation.address}, ${valuation.city}
-${opLabel}: ${isComplete ? formatMXN(valuation.price_estimate!) : 'Pendiente'}${isRenta ? '/mes' : ''}
+${opLabel}: ${isComplete ? formatMXN(valuation.price_estimate!) : t('Pendiente')}${isRenta ? '/mes' : ''}
 Rango: ${isComplete ? `${formatMXN(valuation.price_low!)} – ${formatMXN(valuation.price_high!)}` : '—'}
 ${sqmLabel}: ${isComplete ? formatMXN(valuation.price_per_sqm!) : '—'}
 ${isRenta && valuation.annual_yield_pct ? `Rendimiento anual: ${valuation.annual_yield_pct.toFixed(1)}%` : ''}
@@ -261,7 +265,7 @@ Generado por ValorAI — valorai.mx`;
         setPredictiveData(data.data);
         setValuation(prev => ({ ...prev, predictive_data: data.data }));
       } else {
-        setPredictError(data.error ?? 'Error al generar proyección');
+        setPredictError(data.error ?? t('Error al generar proyección'));
       }
     } finally {
       setPredicting(false);
@@ -279,7 +283,7 @@ Generado por ValorAI — valorai.mx`;
         setPhotoAnalysis(data.data);
         setValuation(prev => ({ ...prev, photo_analysis: data.data }));
       } else {
-        setPhotoAnalysisError(data.error ?? 'Error al analizar fotos');
+        setPhotoAnalysisError(data.error ?? t('Error al analizar fotos'));
       }
     } finally {
       setAnalyzingPhotos(false);
@@ -332,15 +336,15 @@ Generado por ValorAI — valorai.mx`;
           setUploadError(`Advertencias: ${data.errors.join('; ')}`);
         }
       } else {
-        setUploadError(data.error ?? 'Error al subir fotos');
+        setUploadError(data.error ?? t('Error al subir fotos'));
       }
     } catch {
-      setUploadError('Error de red al subir fotos');
+      setUploadError(t('Error de red al subir fotos'));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }, [valuation.id, photos.length]);
+  }, [valuation.id, photos.length, t]);
 
   function handleDrag(e: React.DragEvent) {
     e.preventDefault();
@@ -369,7 +373,7 @@ Generado por ValorAI — valorai.mx`;
       if (res.ok) {
         setValuation(prev => ({ ...prev, photos: data.photos ?? [] }));
       } else {
-        alert(data.error ?? 'Error al eliminar la foto');
+        alert(data.error ?? t('Error al eliminar la foto'));
       }
     } catch {
       alert('Error de red');
@@ -388,7 +392,7 @@ Generado por ValorAI — valorai.mx`;
       if (res.ok) {
         setValuation(prev => ({ ...prev, ai_description: data.description }));
       } else {
-        setDescribeError(data.error ?? 'Error al generar descripción');
+        setDescribeError(data.error ?? t('Error al generar descripción'));
       }
     } finally {
       setDescribing(false);
@@ -396,12 +400,12 @@ Generado por ValorAI — valorai.mx`;
   }
 
   return (
-    <AppLayout title="Resultado de valuación">
+    <AppLayout title={t('Resultado de valuación')}>
       <div className="max-w-2xl mx-auto">
 
         {/* ── Breadcrumb ───────────────────────────────────────────────── */}
         <nav className="flex items-center gap-2 text-sm text-muted mb-6">
-          <Link href="/valuations" className="hover:text-ink transition-colors">Valuaciones</Link>
+          <Link href="/valuations" className="hover:text-ink transition-colors">{t('Valuaciones')}</Link>
           <span>/</span>
           <span className="text-ink truncate">{valuation.address}</span>
         </nav>
@@ -430,10 +434,10 @@ Generado por ValorAI — valorai.mx`;
                   onKeyDown={e => { if (e.key === 'Enter') handleSaveTitle(); if (e.key === 'Escape') setEditingTitle(false); }}
                   className="text-2xl font-bold text-ink tracking-tight bg-transparent border-b-2 border-green outline-none w-full max-w-md"
                 />
-                <button onClick={handleSaveTitle} disabled={savingTitle} className="text-green hover:text-green-deep flex-shrink-0" title="Guardar">
+                <button onClick={handleSaveTitle} disabled={savingTitle} className="text-green hover:text-green-deep flex-shrink-0" title={t('Guardar')}>
                   <Check className="w-5 h-5" />
                 </button>
-                <button onClick={() => setEditingTitle(false)} className="text-muted hover:text-ink flex-shrink-0" title="Cancelar">
+                <button onClick={() => setEditingTitle(false)} className="text-muted hover:text-ink flex-shrink-0" title={t('Cancelar')}>
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -443,7 +447,7 @@ Generado por ValorAI — valorai.mx`;
                 <button
                   onClick={() => { setTitleDraft(valuation.title ?? ''); setEditingTitle(true); }}
                   className="text-muted hover:text-green transition-colors flex-shrink-0"
-                  title="Cambiar nombre"
+                  title={t('Cambiar nombre')}
                 >
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -457,7 +461,7 @@ Generado por ValorAI — valorai.mx`;
               ? 'bg-green-soft text-green-deep border-green-line'
               : 'bg-amber-50 text-amber-700 border-amber-200'
           )}>
-            {isComplete ? 'Completada' : 'En proceso'}
+            {isComplete ? t('Completada') : t('En proceso')}
           </span>
         </div>
 
@@ -465,7 +469,7 @@ Generado por ValorAI — valorai.mx`;
         {isComplete ? (
           <div className="bg-card border border-line rounded-2xl p-6 mb-4">
             <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-3">
-              {isRenta ? 'Renta mensual estimada' : 'Precio estimado de venta'}
+              {isRenta ? t('Renta mensual estimada') : t('Precio estimado de venta')}
             </p>
             <div className="flex items-end gap-4 flex-wrap">
               {editingPrice ? (
@@ -481,14 +485,14 @@ Generado por ValorAI — valorai.mx`;
                     onClick={handleSavePrice}
                     disabled={savingPrice}
                     className="text-green hover:text-green-deep transition-colors disabled:opacity-40"
-                    title="Guardar precio"
+                    title={t('Guardar precio')}
                   >
                     <Check className="w-5 h-5" />
                   </button>
                   <button
                     onClick={() => setEditingPrice(false)}
                     className="text-muted hover:text-ink transition-colors"
-                    title="Cancelar"
+                    title={t('Cancelar')}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -505,73 +509,73 @@ Generado por ValorAI — valorai.mx`;
                         setEditingPrice(true);
                       }}
                       className="text-muted hover:text-green transition-colors flex-shrink-0"
-                      title="Ajustar precio manualmente"
+                      title={t('Ajustar precio manualmente')}
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                   </div>
                   {isRenta && (
-                    <p className="text-sm text-muted mt-1 font-medium">por mes</p>
+                    <p className="text-sm text-muted mt-1 font-medium">{t('por mes')}</p>
                   )}
                 </div>
               )}
               <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', trend.color)}>
-                {trend.label}
+                {t(trend.label)}
               </span>
               <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', confidenceBadge(valuation.confidence).color)}>
                 {confidenceBadge(valuation.confidence).label}
               </span>
               {valuation.price_manually_edited && (
                 <span className="px-2.5 py-1 rounded-full text-xs font-medium border text-purple-700 bg-purple-50 border-purple-200">
-                  Ajustado por el agente
+                  {t('Ajustado por el agente')}
                 </span>
               )}
             </div>
             <div className="flex items-center gap-3 mt-4">
               <div className="flex-1 bg-soft rounded-lg px-4 py-3 text-center">
-                <p className="text-xs text-muted mb-1">{isRenta ? 'Renta mínima' : 'Mínimo'}</p>
+                <p className="text-xs text-muted mb-1">{isRenta ? t('Renta mínima') : t('Mínimo')}</p>
                 <p className="font-bold text-ink">{formatMXN(valuation.price_low!)}</p>
               </div>
               <div className="text-muted text-sm">–</div>
               <div className="flex-1 bg-soft rounded-lg px-4 py-3 text-center">
-                <p className="text-xs text-muted mb-1">{isRenta ? 'Renta máxima' : 'Máximo'}</p>
+                <p className="text-xs text-muted mb-1">{isRenta ? t('Renta máxima') : t('Máximo')}</p>
                 <p className="font-bold text-ink">{formatMXN(valuation.price_high!)}</p>
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
               <MetricCard
-                label={isRenta ? 'Renta/m²/mes' : 'Precio por m²'}
+                label={isRenta ? t('Renta/m²/mes') : t('Precio por m²')}
                 value={formatMXN(valuation.price_per_sqm!)}
               />
               {isRenta && valuation.annual_yield_pct != null ? (
                 <MetricCard
-                  label="Rendimiento anual"
+                  label={t('Rendimiento anual')}
                   value={`${valuation.annual_yield_pct.toFixed(1)}%`}
                   hint="Rendimiento bruto estimado"
                 />
               ) : (
                 <MetricCard
-                  label="Confianza IA"
+                  label={t('Confianza IA')}
                   value={`${valuation.confidence ?? 0}%`}
-                  hint={confidenceLabel(valuation.confidence)}
+                  hint={t(confidenceLabel(valuation.confidence))}
                 />
               )}
             </div>
             {isRenta && valuation.annual_yield_pct != null && (
               <div className="mt-3 pt-3 border-t border-line">
                 <MetricCard
-                  label="Confianza IA"
+                  label={t('Confianza IA')}
                   value={`${valuation.confidence ?? 0}%`}
-                  hint={confidenceLabel(valuation.confidence)}
+                  hint={t(confidenceLabel(valuation.confidence))}
                 />
               </div>
             )}
           </div>
         ) : (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-4 text-center">
-            <p className="text-amber-700 font-medium">Esta valuación no tiene estimación aún.</p>
+            <p className="text-amber-700 font-medium">{t('Esta valuación no tiene estimación aún.')}</p>
             <Button onClick={handleRegenerate} loading={regenerating} className="mt-4" size="sm">
-              Generar valuación con IA
+              {t('Generar valuación con IA')}
             </Button>
           </div>
         )}
@@ -598,8 +602,8 @@ Generado por ValorAI — valorai.mx`;
           <div className="bg-card border border-line rounded-2xl p-6 mb-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <p className="text-xs font-semibold text-muted uppercase tracking-widest">Proyección predictiva</p>
-                <p className="text-xs text-muted mt-0.5">Análisis de valor a 6, 12 meses · 2, 3 y 5 años</p>
+                <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Proyección predictiva')}</p>
+                <p className="text-xs text-muted mt-0.5">{t('Análisis de valor a 6, 12 meses · 2, 3 y 5 años')}</p>
               </div>
               <Button
                 onClick={handlePredict}
@@ -608,7 +612,7 @@ Generado por ValorAI — valorai.mx`;
                 variant="outline"
                 disabled={predicting}
               >
-                {predictiveData ? '↺ Regenerar' : '◈ Generar proyección'}
+                {predictiveData ? t('↺ Regenerar') : t('◈ Generar proyección')}
               </Button>
             </div>
 
@@ -621,7 +625,7 @@ Generado por ValorAI — valorai.mx`;
             ) : !predicting ? (
               <div className="border border-dashed border-line rounded-xl p-6 text-center">
                 <p className="text-sm text-muted">
-                  Proyecta cómo evolucionará el valor de esta propiedad en los próximos 6 y 12 meses.
+                  {t('Proyecta cómo evolucionará el valor de esta propiedad en los próximos 6 y 12 meses.')}
                 </p>
               </div>
             ) : null}
@@ -632,7 +636,7 @@ Generado por ValorAI — valorai.mx`;
         <div className="bg-card border border-line rounded-2xl p-6 mb-4">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <p className="text-xs font-semibold text-muted uppercase tracking-widest">Fotos de la propiedad</p>
+              <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Fotos de la propiedad')}</p>
               {photos.length > 0 && (
                 <p className="text-xs text-muted mt-0.5">{photos.length}/{MAX_PHOTOS} fotos subidas</p>
               )}
@@ -647,7 +651,7 @@ Generado por ValorAI — valorai.mx`;
                     variant="outline"
                     disabled={analyzingPhotos}
                   >
-                    {photoAnalysis ? '↺ Re-analizar precio' : '◈ Analizar precio con fotos'}
+                    {photoAnalysis ? t('↺ Re-analizar precio') : t('◈ Analizar precio con fotos')}
                   </Button>
                 )}
                 <Button
@@ -670,7 +674,7 @@ Generado por ValorAI — valorai.mx`;
                 <div key={url} className="relative group aspect-[4/3] rounded-xl overflow-hidden bg-soft">
                   <Image
                     src={url}
-                    alt="Foto de la propiedad"
+                    alt={t('Foto de la propiedad')}
                     fill
                     className="object-cover transition-opacity group-hover:opacity-90"
                     sizes="(max-width: 640px) 50vw, 33vw"
@@ -682,7 +686,7 @@ Generado por ValorAI — valorai.mx`;
                     className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/60 text-white text-xs
                                flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity
                                hover:bg-red-600 disabled:opacity-40"
-                    title="Eliminar foto"
+                    title={t('Eliminar foto')}
                   >
                     {removingPhoto === url ? '…' : '×'}
                   </button>
@@ -717,16 +721,16 @@ Generado por ValorAI — valorai.mx`;
               {uploading ? (
                 <div className="flex items-center justify-center gap-2 text-muted">
                   <span className="animate-spin inline-block text-green text-lg">◌</span>
-                  <span className="text-sm">Subiendo fotos…</span>
+                  <span className="text-sm">{t('Subiendo fotos…')}</span>
                 </div>
               ) : (
                 <>
                   <div className="text-3xl mb-2">📷</div>
                   <p className="text-sm font-medium text-ink">
-                    {photos.length === 0 ? 'Sube fotos de la propiedad' : 'Agregar más fotos'}
+                    {photos.length === 0 ? t('Sube fotos de la propiedad') : t('Agregar más fotos')}
                   </p>
                   <p className="text-xs text-muted mt-1">
-                    Arrastra fotos aquí o haz clic · JPG, PNG, WebP · máx. 8MB
+                    {t('Arrastra fotos aquí o haz clic · JPG, PNG, WebP · máx. 8MB')}
                   </p>
                   <p className="text-xs text-muted mt-0.5">
                     {MAX_PHOTOS - photos.length} foto{MAX_PHOTOS - photos.length !== 1 ? 's' : ''} disponible{MAX_PHOTOS - photos.length !== 1 ? 's' : ''}
@@ -760,7 +764,7 @@ Generado por ValorAI — valorai.mx`;
         {valuation.ai_description ? (
           <div className="bg-card border border-line rounded-2xl p-6 mb-4">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-semibold text-muted uppercase tracking-widest">Descripción para listing</p>
+              <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Descripción para listing')}</p>
               <span className="text-xs text-green font-medium">◈ Gemini Vision</span>
             </div>
             <p className="text-ink text-sm leading-relaxed whitespace-pre-line">{valuation.ai_description}</p>
@@ -768,7 +772,7 @@ Generado por ValorAI — valorai.mx`;
               onClick={handleCopyDesc}
               className="mt-3 text-xs text-muted hover:text-ink transition-colors"
             >
-              {descCopied ? '✓ Copiada' : 'Copiar descripción'}
+              {descCopied ? t('✓ Copiada') : t('Copiar descripción')}
             </button>
           </div>
         ) : photos.length > 0 ? (
@@ -785,22 +789,22 @@ Generado por ValorAI — valorai.mx`;
 
         {/* ── Datos de la propiedad ─────────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-4">
-          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-4">Datos de la propiedad</p>
+          <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-4">{t('Datos de la propiedad')}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
-            <DataField label="Tipo"       value={capitalize(valuation.property_type)} />
-            <DataField label="Ciudad"     value={valuation.city} />
-            <DataField label="Estado"     value={valuation.state} />
-            <DataField label="Superficie total" value={`${valuation.sqm_total} m²`} />
-            {valuation.sqm_built && <DataField label="Sup. construida" value={`${valuation.sqm_built} m²`} />}
-            {valuation.bedrooms != null && <DataField label="Recámaras" value={String(valuation.bedrooms)} />}
-            {valuation.bathrooms != null && <DataField label="Baños" value={String(valuation.bathrooms)} />}
-            {valuation.parking != null && <DataField label="Estacionamientos" value={String(valuation.parking)} />}
-            {valuation.age_years != null && <DataField label="Antigüedad" value={`${valuation.age_years} años`} />}
-            <DataField label="Condición" value={capitalize(valuation.condition ?? '')} />
+            <DataField label={t('Tipo')}       value={capitalize(valuation.property_type)} />
+            <DataField label={t('Ciudad')}     value={valuation.city} />
+            <DataField label={t('Estado')}     value={valuation.state} />
+            <DataField label={t('Superficie total')} value={`${valuation.sqm_total} m²`} />
+            {valuation.sqm_built && <DataField label={t('Sup. construida')} value={`${valuation.sqm_built} m²`} />}
+            {valuation.bedrooms != null && <DataField label={t('Recámaras')} value={String(valuation.bedrooms)} />}
+            {valuation.bathrooms != null && <DataField label={t('Baños')} value={String(valuation.bathrooms)} />}
+            {valuation.parking != null && <DataField label={t('Estacionamientos')} value={String(valuation.parking)} />}
+            {valuation.age_years != null && <DataField label={t('Antigüedad')} value={`${valuation.age_years} años`} />}
+            <DataField label={t('Condición')} value={capitalize(valuation.condition ?? '')} />
           </div>
           {valuation.amenities?.length > 0 && (
             <div className="mt-4 pt-4 border-t border-line">
-              <p className="text-xs text-muted mb-2">Amenidades</p>
+              <p className="text-xs text-muted mb-2">{t('Amenidades')}</p>
               <div className="flex flex-wrap gap-2">
                 {(valuation.amenities as string[]).map(a => (
                   <span key={a} className="px-2.5 py-1 rounded-full bg-green-soft text-green-deep text-xs font-medium">
@@ -822,21 +826,21 @@ Generado por ValorAI — valorai.mx`;
         {/* ── Acciones ─────────────────────────────────────────────────── */}
         <div className="flex flex-wrap items-center gap-3 pb-8">
           <Button onClick={handleCopy} variant="outline" size="sm">
-            {copied ? '✓ Copiado' : 'Copiar resumen'}
+            {copied ? t('✓ Copiado') : t('Copiar resumen')}
           </Button>
           {isComplete && (
             <Button onClick={handleDownloadPdf} loading={downloadingPdf} size="sm">
-              {downloadingPdf ? 'Generando PDF…' : '↓ Descargar PDF'}
+              {downloadingPdf ? t('Generando PDF…') : t('↓ Descargar PDF')}
             </Button>
           )}
           {isComplete && (
             <Button onClick={() => router.push(`/social?valuation=${valuation.id}`)} variant="outline" size="sm">
-              Publicar en redes
+              {t('Publicar en redes')}
             </Button>
           )}
           {isComplete && (
             <Button onClick={handleRegenerate} loading={regenerating} variant="outline" size="sm">
-              Regenerar valuación
+              {t('Regenerar valuación')}
             </Button>
           )}
           <button
@@ -844,7 +848,7 @@ Generado por ValorAI — valorai.mx`;
             disabled={deleting}
             className="ml-auto text-sm text-red-500 hover:text-red-700 disabled:opacity-50 transition-colors"
           >
-            {deleting ? 'Eliminando…' : 'Eliminar'}
+            {deleting ? t('Eliminando…') : t('Eliminar')}
           </button>
         </div>
       </div>
@@ -852,8 +856,8 @@ Generado por ValorAI — valorai.mx`;
       {/* ── Modales de confirmación ───────────────────────────────────── */}
       {deleteValuationModal && (
         <ConfirmModal
-          title="Eliminar valuación"
-          message="Esta acción no se puede deshacer. Se eliminará la valuación y todas sus fotos."
+          title={t('Eliminar valuación')}
+          message={t('Esta acción no se puede deshacer. Se eliminará la valuación y todas sus fotos.')}
           onConfirm={handleDelete}
           onCancel={() => setDeleteValuationModal(false)}
         />
@@ -861,9 +865,9 @@ Generado por ValorAI — valorai.mx`;
 
       {deletePhotoModal && (
         <ConfirmModal
-          title="Eliminar foto"
-          message="¿Quieres eliminar esta foto? Esta acción no se puede deshacer."
-          confirmLabel="Eliminar foto"
+          title={t('Eliminar foto')}
+          message={t('¿Quieres eliminar esta foto? Esta acción no se puede deshacer.')}
+          confirmLabel={t('Eliminar foto')}
           onConfirm={() => handleRemovePhoto(deletePhotoModal)}
           onCancel={() => setDeletePhotoModal(null)}
         />
@@ -919,6 +923,7 @@ function HorizonCard({ label, month, isRenta, muted = false }: {
   isRenta: boolean;
   muted?: boolean;
 }) {
+  const { t } = useTranslation();
   const isPositive = month.change_pct >= 0;
   return (
     <div className={cn('rounded-xl p-4', muted ? 'bg-soft/60 border border-dashed border-line' : 'bg-soft')}>
@@ -933,7 +938,7 @@ function HorizonCard({ label, month, isRenta, muted = false }: {
       </div>
       <p className={cn('font-bold text-lg', muted ? 'text-muted' : 'text-ink')}>
         {formatMXN(month.mid)}
-        {isRenta && <span className="text-xs text-muted font-normal">/mes</span>}
+        {isRenta && <span className="text-xs text-muted font-normal">{t('/mes')}</span>}
       </p>
       <p className="text-xs text-muted mt-1">
         {formatMXN(month.low)} – {formatMXN(month.high)}
@@ -947,11 +952,12 @@ function PredictivePanel({ data, basePrice, isRenta }: {
   basePrice: number;
   isRenta: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       {/* Corto plazo */}
       <div>
-        <p className="text-xs text-muted mb-2 font-medium">Corto plazo</p>
+        <p className="text-xs text-muted mb-2 font-medium">{t('Corto plazo')}</p>
         <div className="grid grid-cols-2 gap-3">
           <HorizonCard label="6 meses"  month={data.months_6}  isRenta={isRenta} />
           <HorizonCard label="12 meses" month={data.months_12} isRenta={isRenta} />
@@ -961,10 +967,10 @@ function PredictivePanel({ data, basePrice, isRenta }: {
       {/* Mediano plazo */}
       {(data.years_2 || data.years_3) && (
         <div>
-          <p className="text-xs text-muted mb-2 font-medium">Mediano plazo</p>
+          <p className="text-xs text-muted mb-2 font-medium">{t('Mediano plazo')}</p>
           <div className="grid grid-cols-2 gap-3">
-            {data.years_2 && <HorizonCard label="2 años" month={data.years_2} isRenta={isRenta} />}
-            {data.years_3 && <HorizonCard label="3 años" month={data.years_3} isRenta={isRenta} />}
+            {data.years_2 && <HorizonCard label={t('2 años')} month={data.years_2} isRenta={isRenta} />}
+            {data.years_3 && <HorizonCard label={t('3 años')} month={data.years_3} isRenta={isRenta} />}
           </div>
         </div>
       )}
@@ -973,14 +979,14 @@ function PredictivePanel({ data, basePrice, isRenta }: {
       {data.years_5 && (
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <p className="text-xs text-muted font-medium">Largo plazo</p>
+            <p className="text-xs text-muted font-medium">{t('Largo plazo')}</p>
             <span className="text-[10px] text-amber-600 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-full font-medium">
               referencial
             </span>
           </div>
-          <HorizonCard label="5 años" month={data.years_5} isRenta={isRenta} muted />
+          <HorizonCard label={t('5 años')} month={data.years_5} isRenta={isRenta} muted />
           <p className="text-xs text-muted mt-2 leading-relaxed">
-            Proyección referencial. Ciclos económicos, tasas Banxico y cambios regulatorios pueden alterar significativamente estos valores.
+            {t('Proyección referencial. Ciclos económicos, tasas Banxico y cambios regulatorios pueden alterar significativamente estos valores.')}
           </p>
         </div>
       )}
@@ -988,7 +994,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
       {/* Confianza y recomendación */}
       <div className="bg-soft rounded-xl p-4 space-y-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted">Confianza (corto plazo):</span>
+          <span className="text-xs text-muted">{t('Confianza (corto plazo):')}</span>
           <span className="text-xs font-bold text-ink">{data.confidence}%</span>
         </div>
         <p className="text-sm text-ink leading-relaxed">{data.recommendation}</p>
@@ -999,7 +1005,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {data.risk_factors?.length > 0 && (
             <div className="bg-red-50 dark:bg-red-950/20 rounded-xl p-4 border border-red-100 dark:border-red-900/40">
-              <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2">Factores de riesgo</p>
+              <p className="text-xs font-semibold text-red-700 dark:text-red-400 mb-2">{t('Factores de riesgo')}</p>
               <ul className="space-y-1">
                 {data.risk_factors.map(r => (
                   <li key={r} className="text-xs text-red-700 dark:text-red-400 flex gap-1.5">
@@ -1011,7 +1017,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
           )}
           {data.catalysts?.length > 0 && (
             <div className="bg-green-soft rounded-xl p-4 border border-green-line">
-              <p className="text-xs font-semibold text-green-deep mb-2">Catalizadores</p>
+              <p className="text-xs font-semibold text-green-deep mb-2">{t('Catalizadores')}</p>
               <ul className="space-y-1">
                 {data.catalysts.map(c => (
                   <li key={c} className="text-xs text-green-deep flex gap-1.5">
@@ -1024,7 +1030,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
         </div>
       )}
 
-      {data.rationale && <AIRationale text={data.rationale} label="Ver metodología y supuestos" />}
+      {data.rationale && <AIRationale text={data.rationale} label={t('Ver metodología y supuestos')} />}
 
       <p className="text-xs text-muted">
         Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en {formatMXN(basePrice)}
@@ -1035,19 +1041,20 @@ function PredictivePanel({ data, basePrice, isRenta }: {
 
 // ─── Panel de análisis por fotos ──────────────────────────────────────────────
 function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
+  const { t } = useTranslation();
   const adjustSign = a.adjustment_pct > 0 ? '+' : '';
   const hasAdjustment = Math.abs(a.adjustment_pct) >= 0.5;
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-xs font-semibold text-muted uppercase tracking-wide">Valuación visual</span>
+        <span className="text-xs font-semibold text-muted uppercase tracking-wide">{t('Valuación visual')}</span>
         <span className="text-xs text-green font-medium">◈ Gemini Vision</span>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">
         <div className="bg-soft rounded-lg px-3 py-2">
-          <p className="text-xs text-muted">Condición real</p>
+          <p className="text-xs text-muted">{t('Condición real')}</p>
           <p className="font-semibold text-ink capitalize">{a.condition_assessed}</p>
         </div>
         {hasAdjustment ? (
@@ -1055,26 +1062,26 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
             'rounded-lg px-3 py-2',
             a.adjustment_pct > 0 ? 'bg-green-soft' : 'bg-red-50 dark:bg-red-950/20'
           )}>
-            <p className="text-xs text-muted">Ajuste sugerido</p>
+            <p className="text-xs text-muted">{t('Ajuste sugerido')}</p>
             <p className={cn('font-bold', a.adjustment_pct > 0 ? 'text-green-deep' : 'text-red-700')}>
               {adjustSign}{a.adjustment_pct.toFixed(1)}% → {formatMXN(a.price_adjusted)}
             </p>
           </div>
         ) : (
           <div className="bg-soft rounded-lg px-3 py-2">
-            <p className="text-xs text-muted">Precio validado</p>
+            <p className="text-xs text-muted">{t('Precio validado')}</p>
             <p className="font-semibold text-green-deep">{formatMXN(a.base_price)}</p>
           </div>
         )}
         <div className="bg-soft rounded-lg px-3 py-2">
-          <p className="text-xs text-muted">Confianza</p>
+          <p className="text-xs text-muted">{t('Confianza')}</p>
           <p className="font-semibold text-ink">{a.confidence}%</p>
         </div>
       </div>
 
       {a.observations?.length > 0 && (
         <div>
-          <p className="text-xs text-green-deep font-medium mb-1">Aspectos positivos detectados</p>
+          <p className="text-xs text-green-deep font-medium mb-1">{t('Aspectos positivos detectados')}</p>
           <div className="flex flex-wrap gap-1.5">
             {a.observations.map(o => (
               <span key={o} className="text-xs bg-green-soft text-green-deep px-2 py-0.5 rounded-full">{o}</span>
@@ -1085,7 +1092,7 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
 
       {a.concerns?.length > 0 && (
         <div>
-          <p className="text-xs text-amber-700 font-medium mb-1">Observaciones</p>
+          <p className="text-xs text-amber-700 font-medium mb-1">{t('Observaciones')}</p>
           <div className="flex flex-wrap gap-1.5">
             {a.concerns.map(c => (
               <span key={c} className="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">{c}</span>
@@ -1094,7 +1101,7 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
         </div>
       )}
 
-      {a.rationale && <AIRationale text={a.rationale} label="Ver análisis detallado" />}
+      {a.rationale && <AIRationale text={a.rationale} label={t('Ver análisis detallado')} />}
 
       <p className="text-xs text-muted mt-3">
         Analizadas {a.photos_analyzed} foto{a.photos_analyzed !== 1 ? 's' : ''} · {new Date(a.analyzed_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
@@ -1105,7 +1112,7 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
 
 // ─── SSR ──────────────────────────────────────────────────────────────────────
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (!session?.user?.id) {
     return { redirect: { destination: '/auth/login', permanent: false } };
   }

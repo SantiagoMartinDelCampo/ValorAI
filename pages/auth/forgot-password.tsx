@@ -1,13 +1,16 @@
 import { useState, FormEvent } from 'react';
 import Link from 'next/link';
 import type { GetServerSideProps } from 'next';
-import { getSession } from 'next-auth/react';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import Logo from '@/components/ui/Logo';
 import AuthLayout from '@/components/layout/AuthLayout';
+import { useTranslation } from '@/lib/i18n';
 
 export default function ForgotPasswordPage() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,10 +27,10 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? 'Error al enviar el enlace');
+      if (!res.ok) throw new Error(json.error ?? t('Error al enviar el enlace'));
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al enviar el enlace');
+      setError(err instanceof Error ? err.message : t('Error al enviar el enlace'));
     } finally {
       setLoading(false);
     }
@@ -40,22 +43,21 @@ export default function ForgotPasswordPage() {
           <Link href="/" className="inline-flex justify-center text-ink">
             <Logo height={26} />
           </Link>
-          <p className="text-muted text-sm mt-3">Recupera el acceso a tu cuenta</p>
+          <p className="text-muted text-sm mt-3">{t('Recupera el acceso a tu cuenta')}</p>
         </div>
 
         <div className="bg-card border border-line rounded-2xl p-5 sm:p-8 shadow-sm">
           {sent ? (
             <div className="text-center">
-              <h1 className="text-lg font-semibold text-ink mb-2">Revisa tu correo</h1>
+              <h1 className="text-lg font-semibold text-ink mb-2">{t('Revisa tu correo')}</h1>
               <p className="text-sm text-muted leading-relaxed">
-                Si existe una cuenta con <span className="text-ink font-medium">{email.trim().toLowerCase()}</span>,
-                te enviamos un enlace para restablecer tu contraseña. Expira en 1 hora.
+                {t('Si existe una cuenta con')} <span className="text-ink font-medium">{email.trim().toLowerCase()}</span>{t(', te enviamos un enlace para restablecer tu contraseña. Expira en 1 hora.')}
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
               <p className="text-sm text-muted">
-                Ingresa tu email y te enviaremos un enlace para crear una nueva contraseña.
+                {t('Ingresa tu email y te enviaremos un enlace para crear una nueva contraseña.')}
               </p>
               <Input
                 label="Email"
@@ -68,7 +70,7 @@ export default function ForgotPasswordPage() {
                 required
               />
               <Button type="submit" loading={loading} className="w-full mt-1">
-                Enviar enlace
+                {t('Enviar enlace')}
               </Button>
             </form>
           )}
@@ -76,7 +78,7 @@ export default function ForgotPasswordPage() {
 
         <p className="text-center text-sm text-muted mt-6">
           <Link href="/auth/login" className="text-green hover:text-green-deep font-medium">
-            ← Volver a iniciar sesión
+            {t('← Volver a iniciar sesión')}
           </Link>
         </p>
       </div>
@@ -85,7 +87,7 @@ export default function ForgotPasswordPage() {
 }
 
 export const getServerSideProps: GetServerSideProps = async (ctx) => {
-  const session = await getSession(ctx);
+  const session = await getServerSession(ctx.req, ctx.res, authOptions);
   if (session) {
     return { redirect: { destination: '/dashboard', permanent: false } };
   }

@@ -4,8 +4,10 @@ import { useRouter } from 'next/router';
 import { signOut, useSession } from 'next-auth/react';
 import { LayoutDashboard, Building2, Users, Settings, Lock, Menu, TrendingUp, ArrowLeftRight, FileSearch, Zap, Share2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import Logo from '@/components/ui/Logo';
 import ThemeToggle from '@/components/ui/ThemeToggle';
+import LanguageToggle from '@/components/ui/LanguageToggle';
 
 interface NavItem {
   href: string;
@@ -33,11 +35,12 @@ interface AppLayoutProps {
 
 export default function AppLayout({ children, title }: AppLayoutProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isTrial = (session?.user as any)?.plan === 'trial' || !(session?.user as any)?.plan;
-  const userName = session?.user?.name ?? session?.user?.email ?? 'Agente';
+  const userName = session?.user?.name ?? session?.user?.email ?? t('Agente');
   const initials = userName
     .split(' ')
     .slice(0, 2)
@@ -63,7 +66,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         )}
       >
         <Icon className="w-4 h-4 flex-shrink-0" />
-        <span className="flex-1">{item.label}</span>
+        <span className="flex-1">{t(item.label)}</span>
         {showLock && (
           <Lock className="w-3 h-3 opacity-50 flex-shrink-0" />
         )}
@@ -99,7 +102,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             </div>
             <div className="flex-1 text-left overflow-hidden">
               <div className="truncate text-ink text-xs font-medium">{userName}</div>
-              <div className="text-[10px] text-muted">Cerrar sesión</div>
+              <div className="text-[10px] text-muted">{t('Cerrar sesión')}</div>
             </div>
           </button>
         </div>
@@ -114,7 +117,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
           <button
             className="md:hidden p-2 text-muted hover:text-ink"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Menú"
+            aria-label={t('Menú')}
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -123,7 +126,8 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             {title}
           </h1>
 
-          {/* Theme toggle */}
+          {/* Language + theme toggles */}
+          <LanguageToggle />
           <ThemeToggle />
         </header>
 

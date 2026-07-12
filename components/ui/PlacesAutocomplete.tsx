@@ -9,6 +9,7 @@
  * Requiere: NEXT_PUBLIC_GOOGLE_MAPS_KEY en .env.local
  */
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface PlaceResult {
   address: string; // dirección completa formateada
@@ -109,6 +110,7 @@ export default function PlacesAutocomplete({
   label = 'Dirección',
   required,
 }: Props) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const [ready, setReady] = useState(false);
@@ -161,7 +163,7 @@ export default function PlacesAutocomplete({
     <div className="flex flex-col gap-1.5">
       {label && (
         <label className="text-sm font-medium text-ink">
-          {label}
+          {t(label)}
           {required && <span className="text-red-500 ml-0.5">*</span>}
           {hasKey && (
             <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-normal text-green-deep bg-green-soft rounded px-1.5 py-0.5">
@@ -181,7 +183,7 @@ export default function PlacesAutocomplete({
           type="text"
           value={value}
           onChange={e => onChange(e.target.value)}
-          placeholder={placeholder}
+          placeholder={t(placeholder)}
           required={required}
           autoComplete="off"
           className={`w-full px-4 py-3 rounded-lg border bg-card text-ink text-sm outline-none placeholder:text-muted focus:ring-2 transition-colors ${
@@ -203,7 +205,7 @@ export default function PlacesAutocomplete({
       {error && <p className="text-xs text-red-500">{error}</p>}
       {!error && !hasKey && process.env.NODE_ENV === 'development' && (
         <p className="text-xs text-muted opacity-50">
-          Sin Google Maps key — autocompletado desactivado
+          {t('Sin Google Maps key — autocompletado desactivado')}
         </p>
       )}
     </div>

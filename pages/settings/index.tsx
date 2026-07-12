@@ -11,11 +11,13 @@ import Button from '@/components/ui/Button';
 import UsageBar from '@/components/ui/UsageBar';
 import { PLANS } from '@/lib/stripe';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import type { PlanKey, UsageSnapshot } from '@/lib/usage';
 
 export default function SettingsPage() {
   const { data: session, update } = useSession();
   const router = useRouter();
+  const { t, locale } = useTranslation();
 
   // ── Perfil ────────────────────────────────────────────────────────────────
   const [name,    setName]    = useState('');
@@ -120,12 +122,12 @@ export default function SettingsPage() {
         }),
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? 'Error al guardar');
+      if (!json.ok) throw new Error(json.error ?? t('Error al guardar'));
       if (name.trim()) await update({ name: name.trim() });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err: unknown) {
-      setSaveError(err instanceof Error ? err.message : 'Error al guardar');
+      setSaveError(err instanceof Error ? err.message : t('Error al guardar'));
     } finally {
       setSaving(false);
     }
@@ -136,11 +138,11 @@ export default function SettingsPage() {
     e.preventDefault();
     setPwError('');
     if (newPw !== confirmPw) {
-      setPwError('Las contraseñas nuevas no coinciden.');
+      setPwError(t('Las contraseñas nuevas no coinciden.'));
       return;
     }
     if (newPw.length < 8) {
-      setPwError('La nueva contraseña debe tener al menos 8 caracteres.');
+      setPwError(t('La nueva contraseña debe tener al menos 8 caracteres.'));
       return;
     }
     setPwSaving(true);
@@ -151,12 +153,12 @@ export default function SettingsPage() {
         body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? 'Error al cambiar contraseña');
+      if (!json.ok) throw new Error(json.error ?? t('Error al cambiar contraseña'));
       setPwSaved(true);
       setCurrentPw(''); setNewPw(''); setConfirmPw('');
       setTimeout(() => { setPwSaved(false); setShowPwForm(false); }, 2500);
     } catch (err: unknown) {
-      setPwError(err instanceof Error ? err.message : 'Error al cambiar contraseña');
+      setPwError(err instanceof Error ? err.message : t('Error al cambiar contraseña'));
     } finally {
       setPwSaving(false);
     }
@@ -220,10 +222,10 @@ export default function SettingsPage() {
     try {
       const res = await fetch('/api/stripe/portal', { method: 'POST' });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Error al abrir portal');
+      if (!res.ok) throw new Error(data.error ?? t('Error al abrir portal'));
       window.location.href = data.url;
     } catch (err: unknown) {
-      setPortalError(err instanceof Error ? err.message : 'Error desconocido');
+      setPortalError(err instanceof Error ? err.message : t('Error desconocido'));
       setPortalLoading(false);
     }
   }
@@ -239,21 +241,21 @@ export default function SettingsPage() {
         body: JSON.stringify({ password: deletePw }),
       });
       const json = await res.json();
-      if (!json.ok) throw new Error(json.error ?? 'Error al eliminar cuenta');
+      if (!json.ok) throw new Error(json.error ?? t('Error al eliminar cuenta'));
       await signOut({ callbackUrl: '/' });
     } catch (err: unknown) {
-      setDeleteError(err instanceof Error ? err.message : 'Error al eliminar cuenta');
+      setDeleteError(err instanceof Error ? err.message : t('Error al eliminar cuenta'));
       setDeleting(false);
     }
   }
 
   return (
-    <AppLayout title="Configuración">
+    <AppLayout title={t('Configuración')}>
 
       {/* Toast upgrade */}
       {showUpgradeToast && (
         <div className="fixed top-4 right-4 z-50 bg-green text-white text-sm font-medium px-5 py-3 rounded-xl shadow-lg flex items-center gap-2">
-          <span>¡Plan activado correctamente! Bienvenido al plan {planConfig.name}.</span>
+          <span>{t('¡Plan activado correctamente! Bienvenido al plan {plan}.', { plan: t(planConfig.name) })}</span>
         </div>
       )}
 
@@ -267,12 +269,12 @@ export default function SettingsPage() {
             className="bg-card rounded-2xl shadow-2xl w-full max-w-sm p-6"
             onClick={e => e.stopPropagation()}
           >
-            <h3 className="font-bold text-ink text-base mb-1">Eliminar cuenta</h3>
+            <h3 className="font-bold text-ink text-base mb-1">{t('Eliminar cuenta')}</h3>
             <p className="text-sm text-muted mb-5 leading-relaxed">
-              Esta acción es permanente e irreversible. Se eliminarán todas tus valuaciones, leads y datos.
+              {t('Esta acción es permanente e irreversible. Se eliminarán todas tus valuaciones, leads y datos.')}
             </p>
             <Input
-              label="Confirma tu contraseña"
+              label={t('Confirma tu contraseña')}
               type="password"
               value={deletePw}
               onChange={e => setDeletePw(e.target.value)}
@@ -287,13 +289,13 @@ export default function SettingsPage() {
                 disabled={deleting || !deletePw}
                 className="flex-1 py-2.5 text-sm font-semibold bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-40"
               >
-                {deleting ? 'Eliminando…' : 'Eliminar permanentemente'}
+                {deleting ? t('Eliminando…') : t('Eliminar permanentemente')}
               </button>
               <button
                 onClick={() => { setShowDeleteModal(false); setDeletePw(''); setDeleteError(''); }}
                 className="flex-1 py-2.5 text-sm text-muted hover:text-ink border border-line rounded-lg transition-colors"
               >
-                Cancelar
+                {t('Cancelar')}
               </button>
             </div>
           </div>
@@ -303,16 +305,16 @@ export default function SettingsPage() {
       <div className="max-w-2xl mx-auto space-y-5">
 
         <div className="mb-2">
-          <h2 className="text-2xl font-bold text-ink tracking-tight">Configuración</h2>
-          <p className="text-muted text-sm mt-1">Administra tu cuenta y suscripción.</p>
+          <h2 className="text-2xl font-bold text-ink tracking-tight">{t('Configuración')}</h2>
+          <p className="text-muted text-sm mt-1">{t('Administra tu cuenta y suscripción.')}</p>
         </div>
 
         {/* ── Plan + uso ────────────────────────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6">
           <div className="flex items-start justify-between gap-4 mb-4">
-            <h3 className="font-semibold text-ink text-sm">Tu plan</h3>
+            <h3 className="font-semibold text-ink text-sm">{t('Tu plan')}</h3>
             <Link href="/pricing" className="text-xs font-medium text-green hover:text-green-deep transition-colors">
-              Ver todos los planes →
+              {t('Ver todos los planes →')}
             </Link>
           </div>
 
@@ -326,24 +328,24 @@ export default function SettingsPage() {
                   userPlan === 'pro'     && 'bg-green-soft text-green-deep border-green-line',
                   userPlan === 'agencia' && 'bg-purple-50 text-purple-700 border-purple-200',
                 )}>
-                  {planConfig.name}
+                  {t(planConfig.name)}
                 </span>
                 {userPlan !== 'trial' && (
-                  <span className="text-xs text-muted">${planConfig.priceMXN.toLocaleString('es-MX')} MXN/mes</span>
+                  <span className="text-xs text-muted">${planConfig.priceMXN.toLocaleString('es-MX')} {t('MXN/mes')}</span>
                 )}
               </div>
               {usage?.resetAt && userPlan !== 'trial' && (
                 <p className="text-xs text-muted">
-                  Uso reinicia el {new Date(usage.resetAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
+                  {t('Uso reinicia el {fecha}', { fecha: new Date(usage.resetAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long' }) })}
                 </p>
               )}
               {userPlan === 'trial' && (
-                <p className="text-xs text-muted mt-0.5">Expira 14 días después del registro</p>
+                <p className="text-xs text-muted mt-0.5">{t('Expira 14 días después del registro')}</p>
               )}
             </div>
             {userPlan === 'trial' ? (
               <Link href="/pricing" className="flex-shrink-0 text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors">
-                Mejorar plan
+                {t('Mejorar plan')}
               </Link>
             ) : (
               <button
@@ -351,7 +353,7 @@ export default function SettingsPage() {
                 disabled={portalLoading}
                 className="flex-shrink-0 text-sm font-medium text-muted hover:text-ink border border-line hover:border-muted px-4 py-2 rounded-full transition-colors disabled:opacity-50"
               >
-                {portalLoading ? 'Cargando…' : 'Gestionar suscripción'}
+                {portalLoading ? t('Cargando…') : t('Gestionar suscripción')}
               </button>
             )}
           </div>
@@ -376,17 +378,17 @@ export default function SettingsPage() {
               </div>
             ) : usage ? (
               <>
-                <UsageBar label="Valuaciones (venta o renta)"  used={usage.valuations.used}            limit={usage.valuations.limit} />
-                <UsageBar label="Descripciones IA"             used={usage.descriptions.used}          limit={usage.descriptions.limit} />
-                <UsageBar label="Proyecciones predictivas"     used={usage.predictive_valuations.used} limit={usage.predictive_valuations.limit} />
-                <UsageBar label="Reportes PDF"                 used={usage.pdf_reports.used}           limit={usage.pdf_reports.limit} />
-                <UsageBar label="Análisis de fotos con IA"     used={usage.photo_analysis.used}        limit={usage.photo_analysis.limit} />
-                <UsageBar label="Lead scoring IA"              used={usage.lead_scoring.used}          limit={usage.lead_scoring.limit} />
-                <UsageBar label="Análisis de mercado"          used={usage.market_analysis.used}       limit={usage.market_analysis.limit} />
-                <UsageBar label="Documentos OCR"               used={usage.document_ocr.used}          limit={usage.document_ocr.limit} />
-                <UsageBar label="Publicaciones en redes"       used={usage.social_publish.used}        limit={usage.social_publish.limit} />
-                <UsageBar label="Mensajes de WhatsApp"         used={usage.whatsapp_send.used}         limit={usage.whatsapp_send.limit} />
-                <UsageBar label="Leads en CRM"                 used={usage.leads.used}                 limit={usage.leads.limit} suffix=" leads" monthly={false} />
+                <UsageBar label={t('Valuaciones (venta o renta)')}  used={usage.valuations.used}            limit={usage.valuations.limit} />
+                <UsageBar label={t('Descripciones IA')}             used={usage.descriptions.used}          limit={usage.descriptions.limit} />
+                <UsageBar label={t('Proyecciones predictivas')}     used={usage.predictive_valuations.used} limit={usage.predictive_valuations.limit} />
+                <UsageBar label={t('Reportes PDF')}                 used={usage.pdf_reports.used}           limit={usage.pdf_reports.limit} />
+                <UsageBar label={t('Análisis de fotos con IA')}     used={usage.photo_analysis.used}        limit={usage.photo_analysis.limit} />
+                <UsageBar label={t('Lead scoring IA')}              used={usage.lead_scoring.used}          limit={usage.lead_scoring.limit} />
+                <UsageBar label={t('Análisis de mercado')}          used={usage.market_analysis.used}       limit={usage.market_analysis.limit} />
+                <UsageBar label={t('Documentos OCR')}               used={usage.document_ocr.used}          limit={usage.document_ocr.limit} />
+                <UsageBar label={t('Publicaciones en redes')}       used={usage.social_publish.used}        limit={usage.social_publish.limit} />
+                <UsageBar label={t('Mensajes de WhatsApp')}         used={usage.whatsapp_send.used}         limit={usage.whatsapp_send.limit} />
+                <UsageBar label={t('Leads en CRM')}                 used={usage.leads.used}                 limit={usage.leads.limit} suffix=" leads" monthly={false} />
               </>
             ) : null}
           </div>
@@ -394,7 +396,7 @@ export default function SettingsPage() {
 
         {/* ── Perfil ────────────────────────────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6">
-          <h3 className="font-semibold text-ink text-sm mb-5">Perfil</h3>
+          <h3 className="font-semibold text-ink text-sm mb-5">{t('Perfil')}</h3>
 
           <div className="flex items-center gap-4 mb-6">
             <div className="w-14 h-14 rounded-full bg-green-soft text-green-deep flex items-center justify-center text-xl font-bold flex-shrink-0">
@@ -409,28 +411,28 @@ export default function SettingsPage() {
           <form onSubmit={handleSave} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Nombre completo"
+                label={t('Nombre completo')}
                 type="text"
                 value={name}
                 onChange={e => setName(e.target.value)}
-                placeholder="Tu nombre"
+                placeholder={t('Tu nombre')}
               />
               <Input
-                label="Teléfono"
+                label={t('Teléfono')}
                 type="tel"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
                 placeholder="+52 33 1234 5678"
               />
               <Input
-                label="Empresa / Inmobiliaria"
+                label={t('Empresa / Inmobiliaria')}
                 type="text"
                 value={company}
                 onChange={e => setCompany(e.target.value)}
-                placeholder="Nombre de tu empresa"
+                placeholder={t('Nombre de tu empresa')}
               />
               <Input
-                label="Ciudad"
+                label={t('Ciudad')}
                 type="text"
                 value={city}
                 onChange={e => setCity(e.target.value)}
@@ -439,9 +441,9 @@ export default function SettingsPage() {
             </div>
             <div className="flex items-center gap-3 pt-1">
               <Button type="submit" loading={saving} size="sm">
-                Guardar cambios
+                {t('Guardar cambios')}
               </Button>
-              {saved && <span className="text-xs text-green font-medium">✓ Guardado</span>}
+              {saved && <span className="text-xs text-green font-medium">{t('✓ Guardado')}</span>}
               {saveError && <span className="text-xs text-red-600">{saveError}</span>}
             </div>
           </form>
@@ -449,7 +451,7 @@ export default function SettingsPage() {
 
         {/* ── Seguridad ─────────────────────────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6">
-          <h3 className="font-semibold text-ink text-sm mb-4">Seguridad y notificaciones</h3>
+          <h3 className="font-semibold text-ink text-sm mb-4">{t('Seguridad y notificaciones')}</h3>
 
           <div className="space-y-3">
             {/* Email — solo informativo */}
@@ -464,44 +466,44 @@ export default function SettingsPage() {
             <div className="py-3 border-b border-line">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-ink">Contraseña</p>
-                  <p className="text-xs text-muted">Actualiza tu contraseña de acceso</p>
+                  <p className="text-sm font-medium text-ink">{t('Contraseña')}</p>
+                  <p className="text-xs text-muted">{t('Actualiza tu contraseña de acceso')}</p>
                 </div>
                 <button
                   onClick={() => { setShowPwForm(v => !v); setPwError(''); setPwSaved(false); }}
                   className="text-xs font-medium text-green hover:text-green-deep transition-colors"
                 >
-                  {showPwForm ? 'Cancelar' : 'Cambiar'}
+                  {showPwForm ? t('Cancelar') : t('Cambiar')}
                 </button>
               </div>
 
               {showPwForm && (
                 <form onSubmit={handleChangePassword} className="mt-4 space-y-3">
                   <Input
-                    label="Contraseña actual"
+                    label={t('Contraseña actual')}
                     type="password"
                     value={currentPw}
                     onChange={e => setCurrentPw(e.target.value)}
                     placeholder="••••••••"
                   />
                   <Input
-                    label="Nueva contraseña"
+                    label={t('Nueva contraseña')}
                     type="password"
                     value={newPw}
                     onChange={e => setNewPw(e.target.value)}
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder={t('Mínimo 8 caracteres')}
                   />
                   <Input
-                    label="Confirmar nueva contraseña"
+                    label={t('Confirmar nueva contraseña')}
                     type="password"
                     value={confirmPw}
                     onChange={e => setConfirmPw(e.target.value)}
-                    placeholder="Repite la nueva contraseña"
+                    placeholder={t('Repite la nueva contraseña')}
                   />
                   {pwError  && <p className="text-xs text-red-600 bg-red-50 px-3 py-2 rounded-lg">{pwError}</p>}
-                  {pwSaved  && <p className="text-xs text-green font-medium">✓ Contraseña actualizada</p>}
+                  {pwSaved  && <p className="text-xs text-green font-medium">{t('✓ Contraseña actualizada')}</p>}
                   <Button type="submit" loading={pwSaving} size="sm">
-                    Actualizar contraseña
+                    {t('Actualizar contraseña')}
                   </Button>
                 </form>
               )}
@@ -510,9 +512,9 @@ export default function SettingsPage() {
             {/* Notificaciones */}
             <div className="flex items-center justify-between py-3">
               <div>
-                <p className="text-sm font-medium text-ink">Notificaciones por email</p>
+                <p className="text-sm font-medium text-ink">{t('Notificaciones por email')}</p>
                 <p className="text-xs text-muted">
-                  {savingNotifs ? 'Guardando…' : 'Recibe alertas de nuevos leads'}
+                  {savingNotifs ? t('Guardando…') : t('Recibe alertas de nuevos leads')}
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
@@ -530,11 +532,11 @@ export default function SettingsPage() {
             {/* Bot de WhatsApp 24/7 */}
             <div className="flex items-center justify-between py-3 border-t border-line">
               <div>
-                <p className="text-sm font-medium text-ink">Bot de WhatsApp 24/7</p>
+                <p className="text-sm font-medium text-ink">{t('Bot de WhatsApp 24/7')}</p>
                 <p className="text-xs text-muted">
                   {userPlan === 'pro' || userPlan === 'agencia'
-                    ? (savingBot ? 'Guardando…' : 'Responde automáticamente a tus leads con IA mientras no estás')
-                    : 'Disponible en el plan Pro'}
+                    ? (savingBot ? t('Guardando…') : t('Responde automáticamente a tus leads con IA mientras no estás'))
+                    : t('Disponible en el plan Pro')}
                 </p>
               </div>
               {userPlan === 'pro' || userPlan === 'agencia' ? (
@@ -550,7 +552,7 @@ export default function SettingsPage() {
                 </label>
               ) : (
                 <Link href="/pricing" className="text-xs font-medium text-green hover:text-green-deep transition-colors flex-shrink-0">
-                  Mejorar →
+                  {t('Mejorar →')}
                 </Link>
               )}
             </div>
@@ -558,11 +560,11 @@ export default function SettingsPage() {
             {/* Follow-up automático */}
             <div className="flex items-center justify-between py-3 border-t border-line">
               <div>
-                <p className="text-sm font-medium text-ink">Follow-up automático</p>
+                <p className="text-sm font-medium text-ink">{t('Follow-up automático')}</p>
                 <p className="text-xs text-muted">
                   {userPlan === 'pro' || userPlan === 'agencia'
-                    ? (savingFollow ? 'Guardando…' : 'Envía una secuencia de correos a los leads nuevos con email')
-                    : 'Disponible en el plan Pro'}
+                    ? (savingFollow ? t('Guardando…') : t('Envía una secuencia de correos a los leads nuevos con email'))
+                    : t('Disponible en el plan Pro')}
                 </p>
               </div>
               {userPlan === 'pro' || userPlan === 'agencia' ? (
@@ -578,7 +580,7 @@ export default function SettingsPage() {
                 </label>
               ) : (
                 <Link href="/pricing" className="text-xs font-medium text-green hover:text-green-deep transition-colors flex-shrink-0">
-                  Mejorar →
+                  {t('Mejorar →')}
                 </Link>
               )}
             </div>
@@ -587,15 +589,15 @@ export default function SettingsPage() {
 
         {/* ── Zona de peligro ───────────────────────────────────────────────── */}
         <div className="bg-card border border-red-100 dark:border-red-900/30 rounded-2xl p-6">
-          <h3 className="font-semibold text-red-600 text-sm mb-2">Zona de peligro</h3>
+          <h3 className="font-semibold text-red-600 text-sm mb-2">{t('Zona de peligro')}</h3>
           <p className="text-xs text-muted mb-4">
-            Esta acción eliminará permanentemente tu cuenta, valuaciones, leads y todos tus datos. No se puede deshacer.
+            {t('Esta acción eliminará permanentemente tu cuenta, valuaciones, leads y todos tus datos. No se puede deshacer.')}
           </p>
           <button
             onClick={() => setShowDeleteModal(true)}
             className="text-sm font-medium text-red-600 hover:text-red-700 border border-red-200 hover:border-red-400 px-4 py-2 rounded-full transition-colors"
           >
-            Eliminar mi cuenta
+            {t('Eliminar mi cuenta')}
           </button>
         </div>
 

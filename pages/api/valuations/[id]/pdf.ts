@@ -679,7 +679,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     };
 
     // Generar PDF en buffer
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const pdfBuffer = await renderToBuffer(
       React.createElement(ValuationPDF, { v: normalizedValuation }) as any,
     );
