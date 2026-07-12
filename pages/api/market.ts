@@ -5,6 +5,7 @@
  * POST — Genera y guarda un análisis de mercado con Gemini 2.5 Flash.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -62,9 +63,15 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const langNote = locale === 'en'
+    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
+    : '';
+
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -80,21 +87,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[market:GET]', error.message);
-      return res.status(500).json({ error: 'Error al cargar análisis' });
+      return res.status(500).json({ error: tt('Error al cargar análisis') });
     }
 
     return res.status(200).json({ ok: true, data: data ?? [] });
   }
 
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   // ── POST: generar y guardar nuevo análisis ────────────────────────────────
   const plan = (session.user as any).plan ?? 'trial';
   if (plan === 'trial') {
     return res.status(403).json({
-      error: 'El análisis de mercado no está disponible en el Trial.',
+      error: tt('El análisis de mercado no está disponible en el Trial.'),
       upgrade: true,
     });
   }
@@ -148,7 +155,7 @@ Tipo de propiedad: ${property_type}
 Tipo de operación: ${operation}
 ${calibrationSection}
 
-Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_type} en ${operation}:`;
+Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_type} en ${operation}:${langNote}`;
 
   try {
     const analysis = await generateJson(getValuationModel, prompt, { label: 'market' });
@@ -193,6 +200,6 @@ Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_typ
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error desconocido';
     console.error('[market] Gemini error:', msg);
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }

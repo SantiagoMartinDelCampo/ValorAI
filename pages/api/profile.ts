@@ -4,6 +4,7 @@
  * PATCH → actualiza campos editables del perfil
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -20,9 +21,10 @@ const PatchSchema = z.object({
 }).strict();
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ ok: false, error: 'No autenticado' });
+    return res.status(401).json({ ok: false, error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -38,7 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error || !data) {
       console.error('[profile:GET]', error?.message, error?.details);
-      return res.status(500).json({ ok: false, error: 'Error al obtener perfil' });
+      return res.status(500).json({ ok: false, error: tt('Error al obtener perfil') });
     }
 
     return res.status(200).json({ ok: true, data });
@@ -66,11 +68,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error || !data) {
       console.error('[profile:PATCH] error:', error?.message, '| details:', error?.details, '| hint:', error?.hint);
-      return res.status(500).json({ ok: false, error: 'Error al actualizar perfil' });
+      return res.status(500).json({ ok: false, error: tt('Error al actualizar perfil') });
     }
 
     return res.status(200).json({ ok: true, data });
   }
 
-  return res.status(405).json({ ok: false, error: 'Método no permitido' });
+  return res.status(405).json({ ok: false, error: tt('Método no permitido') });
 }

@@ -8,6 +8,7 @@
  * Almacena URLs públicas en valuations.photos (JSONB array).
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
@@ -104,14 +105,15 @@ function splitBuffer(buf: Buffer, sep: Buffer): Buffer[] {
 
 // ─── Handler principal ────────────────────────────────────────────────────────
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -125,7 +127,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   const currentPhotos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
@@ -136,11 +138,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       parsed = await parseMultipart(req);
     } catch (e) {
-      return res.status(400).json({ error: 'Error al procesar archivos: ' + (e instanceof Error ? e.message : 'Error desconocido') });
+      return res.status(400).json({ error: tt('Error al procesar archivos: ') + (e instanceof Error ? e.message : 'Error desconocido') });
     }
 
     if (!parsed.files.length) {
-      return res.status(400).json({ error: 'No se recibieron archivos' });
+      return res.status(400).json({ error: tt('No se recibieron archivos') });
     }
 
     // Límite: máximo 10 fotos totales por valuación
@@ -190,7 +192,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (!uploadedUrls.length) {
-      return res.status(500).json({ error: 'Ningún archivo pudo subirse', details: errors });
+      return res.status(500).json({ error: tt('Ningún archivo pudo subirse'), details: errors });
     }
 
     // Actualizar lista de fotos en DB
@@ -203,7 +205,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .single();
 
     if (updateError) {
-      return res.status(500).json({ error: 'Error al guardar referencias de fotos' });
+      return res.status(500).json({ error: tt('Error al guardar referencias de fotos') });
     }
 
     return res.status(200).json({
@@ -228,11 +230,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       ({ photoUrl } = JSON.parse(bodyRaw));
     } catch {
-      return res.status(400).json({ error: 'Body JSON inválido' });
+      return res.status(400).json({ error: tt('Body JSON inválido') });
     }
 
     if (!photoUrl || typeof photoUrl !== 'string') {
-      return res.status(400).json({ error: 'photoUrl es requerido' });
+      return res.status(400).json({ error: tt('photoUrl es requerido') });
     }
 
     // Extraer path de Storage desde la URL pública
@@ -254,11 +256,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .single();
 
     if (updateError) {
-      return res.status(500).json({ error: 'Error al actualizar referencias de fotos' });
+      return res.status(500).json({ error: tt('Error al actualizar referencias de fotos') });
     }
 
     return res.status(200).json({ ok: true, photos: updated.photos });
   }
 
-  return res.status(405).json({ error: 'Método no permitido' });
+  return res.status(405).json({ error: tt('Método no permitido') });
 }

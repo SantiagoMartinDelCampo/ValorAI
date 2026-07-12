@@ -4,6 +4,7 @@
  * Requiere sesión autenticada y ownership de la valuación.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -636,17 +637,18 @@ function ValuationPDF({ v }: { v: Valuation }) {
 // ─── Handler ──────────────────────────────────────────────────────────────────
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autorizado' });
+    return res.status(401).json({ error: tt('No autorizado') });
   }
 
   const { id } = req.query as { id: string };
-  if (!id) return res.status(400).json({ error: 'ID requerido' });
+  if (!id) return res.status(400).json({ error: tt('ID requerido') });
 
   try {
     const db = getServiceClient();
@@ -658,14 +660,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       .single();
 
     if (error || !valuation) {
-      return res.status(404).json({ error: 'Valuación no encontrada' });
+      return res.status(404).json({ error: tt('Valuación no encontrada') });
     }
 
     // Verificar límite de reportes PDF del plan (incrementa atómicamente)
     const usageCheck = await checkAndIncrementUsage(session.user.id, 'pdf_reports');
     if (!usageCheck.allowed) {
       return res.status(429).json({
-        error: 'Límite de reportes PDF alcanzado',
+        error: tt('Límite de reportes PDF alcanzado'),
         limit: usageCheck.limit,
         plan: usageCheck.plan,
         resetAt: usageCheck.resetAt,
@@ -696,6 +698,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).end(pdfBuffer);
   } catch (err) {
     console.error('[pdf] Error generating PDF:', err);
-    return res.status(500).json({ error: 'Error al generar PDF' });
+    return res.status(500).json({ error: tt('Error al generar PDF') });
   }
 }

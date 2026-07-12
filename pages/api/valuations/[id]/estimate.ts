@@ -10,6 +10,7 @@
  * - Incremento atómico del contador — protegido contra race conditions
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -79,19 +80,20 @@ ESQUEMA DE RESPUESTA (JSON):
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   // ── Autenticación ──────────────────────────────────────────────────────────
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -105,7 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   // ── Verificar límite de uso (incrementa atómicamente) ─────────────────────
@@ -114,18 +116,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usageResult = await checkAndIncrementUsage(session.user.id, 'valuations');
   } catch (err) {
     console.error('[estimate] Usage check error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
 
   if (!usageResult.allowed) {
     const msgs: Record<string, string> = {
-      trial: 'Has agotado tus 5 valuaciones del trial. Activa un plan para continuar.',
-      starter: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
-      pro: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
-      agencia: `Alcanzaste tu límite de ${usageResult.limit} valuaciones este mes.`,
+      trial: tt('Has agotado tus 5 valuaciones del trial. Activa un plan para continuar.'),
+      starter: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
+      pro: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
+      agencia: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
     };
     return res.status(429).json({
-      error: msgs[usageResult.plan] ?? 'Límite de uso alcanzado',
+      error: msgs[usageResult.plan] ?? tt('Límite de uso alcanzado'),
       plan: usageResult.plan,
       limit: usageResult.limit,
       resetAt: usageResult.resetAt,
@@ -159,7 +161,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
 
     if (!estimate.price_estimate || !estimate.price_low || !estimate.price_high) {
-      return res.status(502).json({ error: 'Respuesta de IA incompleta. Intenta de nuevo.' });
+      return res.status(502).json({ error: tt('Respuesta de IA incompleta. Intenta de nuevo.') });
     }
 
     // ── Guardar en DB ──────────────────────────────────────────────────────
@@ -187,7 +189,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (updateError) {
       console.error('[estimate] DB update error:', updateError.message);
-      return res.status(500).json({ error: 'Error al guardar valuación' });
+      return res.status(500).json({ error: tt('Error al guardar valuación') });
     }
 
     // ── Email de primera valuación completada ─────────────────────────────
@@ -231,7 +233,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error desconocido';
     console.error('[estimate] Gemini error:', msg);
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }
 

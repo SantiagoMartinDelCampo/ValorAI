@@ -4,6 +4,7 @@
  * y lo guarda en el historial.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -16,17 +17,18 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   if (!isWhatsAppConfigured()) {
-    return res.status(503).json({ error: 'WhatsApp no está configurado en el servidor.' });
+    return res.status(503).json({ error: tt('WhatsApp no está configurado en el servidor.') });
   }
 
   const parsed = Schema.safeParse(req.body);
@@ -46,10 +48,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (error || !lead) {
-    return res.status(404).json({ error: 'Lead no encontrado' });
+    return res.status(404).json({ error: tt('Lead no encontrado') });
   }
   if (!lead.phone) {
-    return res.status(400).json({ error: 'El lead no tiene teléfono registrado.' });
+    return res.status(400).json({ error: tt('El lead no tiene teléfono registrado.') });
   }
 
   // Gate por plan (incrementa atómicamente). Tope anti-abuso por mensajes salientes.
@@ -58,13 +60,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usage = await checkAndIncrementUsage(session.user.id, 'whatsapp_send');
   } catch (err) {
     console.error('[whatsapp:send] usage error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
   if (!usage.allowed) {
     return res.status(usage.limit === 0 ? 403 : 429).json({
       error: usage.limit === 0
         ? 'La mensajería por WhatsApp está disponible a partir del plan Starter.'
-        : `Alcanzaste tu límite de ${usage.limit} mensajes de WhatsApp este mes.`,
+        : tt('Alcanzaste tu límite de {n} mensajes de WhatsApp este mes.', { n: usage.limit }),
       plan: usage.plan,
       limit: usage.limit,
       resetAt: usage.resetAt,

@@ -3,22 +3,24 @@
  * GET — historial de mensajes de WhatsApp de un lead del usuario autenticado.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const leadId = req.query.leadId as string;
   if (!leadId) {
-    return res.status(400).json({ error: 'leadId requerido' });
+    return res.status(400).json({ error: tt('leadId requerido') });
   }
 
   const db = getServiceClient();
@@ -32,7 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (!lead) {
-    return res.status(404).json({ error: 'Lead no encontrado' });
+    return res.status(404).json({ error: tt('Lead no encontrado') });
   }
 
   const { data, error } = await db
@@ -44,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (error) {
     console.error('[whatsapp:messages]', error.message);
-    return res.status(500).json({ error: 'Error al cargar mensajes' });
+    return res.status(500).json({ error: tt('Error al cargar mensajes') });
   }
 
   return res.status(200).json({ ok: true, data: data ?? [] });

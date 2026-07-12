@@ -4,6 +4,7 @@
  * POST → crea una nueva valuación (draft)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -27,9 +28,10 @@ const CreateSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -49,7 +51,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[valuations:GET]', error.message);
-      return res.status(500).json({ error: 'Error al obtener valuaciones' });
+      return res.status(500).json({ error: tt('Error al obtener valuaciones') });
     }
 
     return res.status(200).json({
@@ -80,11 +82,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[valuations:POST]', error.message);
-      return res.status(500).json({ error: 'Error al crear valuación' });
+      return res.status(500).json({ error: tt('Error al crear valuación') });
     }
 
     return res.status(201).json({ ok: true, data: valuation });
   }
 
-  return res.status(405).json({ error: 'Método no permitido' });
+  return res.status(405).json({ error: tt('Método no permitido') });
 }

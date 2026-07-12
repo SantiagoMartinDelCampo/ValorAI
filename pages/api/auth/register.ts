@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { createClient } from '@supabase/supabase-js';
@@ -10,8 +11,9 @@ const RegisterSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   // Validar input
@@ -29,7 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !supabaseServiceKey) {
-    return res.status(500).json({ error: 'Configuración de servidor incompleta' });
+    return res.status(500).json({ error: tt('Configuración de servidor incompleta') });
   }
 
   const db = createClient(supabaseUrl, supabaseServiceKey, {
@@ -44,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (existing) {
-    return res.status(409).json({ error: 'Este email ya está registrado' });
+    return res.status(409).json({ error: tt('Este email ya está registrado') });
   }
 
   // Hash de contraseña (12 rounds es el balance seguridad/velocidad)
@@ -68,7 +70,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (error) {
     console.error('[register] db error:', error.message, error);
-    return res.status(500).json({ error: 'No se pudo crear la cuenta. Intenta de nuevo.' });
+    return res.status(500).json({ error: tt('No se pudo crear la cuenta. Intenta de nuevo.') });
   }
 
   return res.status(201).json({

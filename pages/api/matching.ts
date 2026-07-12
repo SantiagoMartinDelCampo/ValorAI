@@ -11,18 +11,21 @@
  *   -10 pts — lead está en estado 'perdido' o 'cerrado'
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
+import { translate } from '@/lib/i18n';
 import type { MatchResult } from '@/lib/types';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -47,12 +50,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (leadsRes.error) {
     console.error('[matching] leads error:', leadsRes.error.message);
-    return res.status(500).json({ error: 'Error al cargar leads' });
+    return res.status(500).json({ error: tt('Error al cargar leads') });
   }
 
   if (valuationsRes.error) {
     console.error('[matching] valuations error:', valuationsRes.error.message);
-    return res.status(500).json({ error: 'Error al cargar valuaciones' });
+    return res.status(500).json({ error: tt('Error al cargar valuaciones') });
   }
 
   const leads = leadsRes.data ?? [];
@@ -72,6 +75,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const matches: MatchResult[] = [];
 
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const t = (s: string, vars?: Record<string, string | number>) => translate(locale, s, vars);
+
   for (const lead of leads) {
     for (const val of valuations) {
       const reasons: string[] = [];
@@ -80,10 +86,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Tipo de propiedad
       if (lead.property_type && lead.property_type === val.property_type) {
         score += 40;
-        reasons.push(`Tipo coincide: ${val.property_type}`);
+        reasons.push(t('Tipo coincide: {type}', { type: val.property_type }));
       } else if (!lead.property_type) {
         score += 10; // sin preferencia = compatible con cualquiera
-        reasons.push('Sin preferencia de tipo');
+        reasons.push(t('Sin preferencia de tipo'));
       }
 
       // Presupuesto vs precio
@@ -94,20 +100,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (budMin !== null && budMax !== null) {
         if (price >= budMin && price <= budMax) {
           score += 40;
-          reasons.push('Precio dentro del presupuesto');
+          reasons.push(t('Precio dentro del presupuesto'));
         } else if (price >= budMin * 0.85 && price <= budMax * 1.15) {
           score += 20;
-          reasons.push('Precio cercano al presupuesto (±15%)');
+          reasons.push(t('Precio cercano al presupuesto (±15%)'));
         }
       } else if (budMax !== null && price <= budMax) {
         score += 30;
-        reasons.push('Precio dentro del máximo');
+        reasons.push(t('Precio dentro del máximo'));
       } else if (budMin !== null && price >= budMin) {
         score += 20;
-        reasons.push('Precio sobre el mínimo del lead');
+        reasons.push(t('Precio sobre el mínimo del lead'));
       } else if (budMin === null && budMax === null) {
         score += 15; // sin presupuesto = potencialmente compatible
-        reasons.push('Presupuesto abierto');
+        reasons.push(t('Presupuesto abierto'));
       }
 
       // Confianza de valuación

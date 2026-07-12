@@ -14,17 +14,19 @@
  * }
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ ok: false, error: 'Método no permitido' });
+    return res.status(405).json({ ok: false, error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ ok: false, error: 'No autenticado' });
+    return res.status(401).json({ ok: false, error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -44,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (error) {
     console.error('[stats:GET]', error.message);
-    return res.status(500).json({ ok: false, error: 'Error al obtener estadísticas' });
+    return res.status(500).json({ ok: false, error: tt('Error al obtener estadísticas') });
   }
 
   // ── Agrupar por semana ────────────────────────────────────────────────────

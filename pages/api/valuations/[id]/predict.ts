@@ -11,6 +11,7 @@
  * - Requiere que la valuación esté en status 'complete'
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -82,18 +83,24 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const langNote = locale === 'en'
+    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
+    : '';
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -106,12 +113,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   if (valuation.status !== 'complete' || !valuation.price_estimate) {
     return res.status(400).json({
-      error: 'La valuación debe estar completada antes de generar una proyección predictiva.',
+      error: tt('La valuación debe estar completada antes de generar una proyección predictiva.'),
     });
   }
 
@@ -121,15 +128,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usageResult = await checkAndIncrementUsage(session.user.id, 'predictive_valuations');
   } catch (err) {
     console.error('[predict] Usage check error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
 
   if (!usageResult.allowed) {
     const msgs: Record<string, string> = {
-      trial:   'Las valuaciones predictivas no están disponibles en el trial.',
-      starter: `Alcanzaste tu límite de ${usageResult.limit} valuaciones predictivas este mes.`,
-      pro:     `Alcanzaste tu límite este mes.`,
-      agencia: `Alcanzaste tu límite este mes.`,
+      trial:   tt('Las valuaciones predictivas no están disponibles en el trial.'),
+      starter: tt('Alcanzaste tu límite de {n} valuaciones predictivas este mes.', { n: usageResult.limit }),
+      pro:     tt('Alcanzaste tu límite este mes.'),
+      agencia: tt('Alcanzaste tu límite este mes.'),
     };
     return res.status(429).json({
       error: msgs[usageResult.plan] ?? 'Límite de uso alcanzado',
@@ -147,13 +154,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // repara JSON truncado y cae a modelo de fallback si hace falta.
     const prediction = await generateJson(
       getPredictiveModel,
-      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}`,
+      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}${langNote}`,
       { label: 'predict' }
     );
 
     if (!prediction.months_6 || !prediction.months_12) {
       console.error('[predict] Incomplete response keys:', Object.keys(prediction));
-      return res.status(502).json({ error: 'Respuesta de IA incompleta. Intenta de nuevo.' });
+      return res.status(502).json({ error: tt('Respuesta de IA incompleta. Intenta de nuevo.') });
     }
 
     const predictiveData = {
@@ -171,7 +178,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (updateError) {
       console.error('[predict] DB update error:', updateError.message);
-      return res.status(500).json({ error: 'Error al guardar proyección' });
+      return res.status(500).json({ error: tt('Error al guardar proyección') });
     }
 
     return res.status(200).json({
@@ -187,7 +194,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error desconocido';
     console.error('[predict] Gemini error:', msg);
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }
 

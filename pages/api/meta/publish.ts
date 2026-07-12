@@ -4,6 +4,7 @@
  * en Facebook y/o Instagram usando la cuenta conectada.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -18,13 +19,14 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const parsed = Schema.safeParse(req.body);
@@ -41,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .eq('id', valuationId)
     .eq('user_id', session.user.id)
     .single();
-  if (!valuation) return res.status(404).json({ error: 'Valuación no encontrada' });
+  if (!valuation) return res.status(404).json({ error: tt('Valuación no encontrada') });
 
   // Ownership: cuenta conectada (con token)
   const { data: account } = await db
@@ -50,7 +52,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .eq('id', accountId)
     .eq('user_id', session.user.id)
     .single();
-  if (!account) return res.status(404).json({ error: 'Cuenta de red no encontrada' });
+  if (!account) return res.status(404).json({ error: tt('Cuenta de red no encontrada') });
 
   // Gate por plan (incrementa atómicamente). 1 publicación = 1 unidad, sin importar redes.
   let usage;
@@ -58,13 +60,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usage = await checkAndIncrementUsage(session.user.id, 'social_publish');
   } catch (err) {
     console.error('[meta:publish] usage error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
   if (!usage.allowed) {
     return res.status(usage.limit === 0 ? 403 : 429).json({
       error: usage.limit === 0
         ? 'Publicar en redes está disponible a partir del plan Starter.'
-        : `Alcanzaste tu límite de ${usage.limit} publicaciones este mes.`,
+        : tt('Alcanzaste tu límite de {n} publicaciones este mes.', { n: usage.limit }),
       plan: usage.plan,
       limit: usage.limit,
       resetAt: usage.resetAt,
@@ -82,8 +84,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (platform === 'facebook') {
       result = await publishToFacebook(account.page_id, account.access_token, message, imageUrl);
     } else {
-      if (!account.ig_user_id) { results.instagram = { ok: false, error: 'No hay cuenta de Instagram ligada a esta Página.' }; continue; }
-      if (!imageUrl) { results.instagram = { ok: false, error: 'Instagram requiere al menos una foto en la valuación.' }; continue; }
+      if (!account.ig_user_id) { results.instagram = { ok: false, error: tt('No hay cuenta de Instagram ligada a esta Página.') }; continue; }
+      if (!imageUrl) { results.instagram = { ok: false, error: tt('Instagram requiere al menos una foto en la valuación.') }; continue; }
       result = await publishToInstagram(account.ig_user_id, account.access_token, imageUrl, message);
     }
 

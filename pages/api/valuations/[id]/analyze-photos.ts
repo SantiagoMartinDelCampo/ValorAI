@@ -11,6 +11,7 @@
  * - Verifica límite de photo_analysis del plan
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -41,18 +42,24 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const langNote = locale === 'en'
+    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
+    : '';
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -65,19 +72,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   if (valuation.status !== 'complete' || !valuation.price_estimate) {
     return res.status(400).json({
-      error: 'Genera primero la valuación base antes de analizar las fotos.',
+      error: tt('Genera primero la valuación base antes de analizar las fotos.'),
     });
   }
 
   const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
   if (!photos.length) {
     return res.status(400).json({
-      error: 'Esta valuación no tiene fotos. Sube al menos una foto para el análisis.',
+      error: tt('Esta valuación no tiene fotos. Sube al menos una foto para el análisis.'),
     });
   }
 
@@ -87,11 +94,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usageResult = await checkAndIncrementUsage(session.user.id, 'photo_analysis');
   } catch (err) {
     console.error('[analyze-photos] Usage check error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
   if (!usageResult.allowed) {
     return res.status(429).json({
-      error: `Alcanzaste tu límite de ${usageResult.limit} análisis de fotos este mes.`,
+      error: tt('Alcanzaste tu límite de {n} análisis de fotos este mes.', { n: usageResult.limit }),
       plan: usageResult.plan,
       limit: usageResult.limit,
       resetAt: usageResult.resetAt,
@@ -118,7 +125,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       [
         SYSTEM_PROMPT,
         ...imageParts,
-        `DATOS REPORTADOS DE LA PROPIEDAD:\n${context}\n\nAnaliza las fotos y genera el reporte de valuación visual:`,
+        `DATOS REPORTADOS DE LA PROPIEDAD:\n${context}\n\nAnaliza las fotos y genera el reporte de valuación visual:${langNote}`,
       ],
       { label: 'analyze-photos' }
     );
@@ -139,7 +146,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (updateError) {
       console.error('[analyze-photos] DB update error:', updateError.message);
-      return res.status(500).json({ error: 'Error al guardar análisis' });
+      return res.status(500).json({ error: tt('Error al guardar análisis') });
     }
 
     return res.status(200).json({
@@ -153,10 +160,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (msg.includes('fetch') || msg.includes('storage') || msg.includes('image')) {
       return res.status(502).json({
-        error: 'No se pudieron procesar las fotos. Verifica que el bucket sea público en Supabase.',
+        error: tt('No se pudieron procesar las fotos. Verifica que el bucket sea público en Supabase.'),
       });
     }
 
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }

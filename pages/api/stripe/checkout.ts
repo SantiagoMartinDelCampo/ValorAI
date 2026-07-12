@@ -6,6 +6,7 @@
  * Returns: { url: string } — redirigir al usuario a esta URL
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getStripe, PLANS } from '@/lib/stripe';
@@ -16,20 +17,21 @@ const BodySchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   // ── Auth ──────────────────────────────────────────────────────────────────
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   // ── Validar body ──────────────────────────────────────────────────────────
   const parsed = BodySchema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: 'priceId requerido' });
+    return res.status(400).json({ error: tt('priceId requerido') });
   }
 
   const { priceId } = parsed.data;
@@ -37,7 +39,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   // Verificar que el priceId corresponde a un plan válido
   const plan = PLANS.find(p => p.priceId === priceId);
   if (!plan) {
-    return res.status(400).json({ error: 'Plan inválido' });
+    return res.status(400).json({ error: tt('Plan inválido') });
   }
 
   try {
@@ -97,6 +99,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error desconocido';
     console.error('[stripe/checkout]', msg);
-    return res.status(500).json({ error: 'Error al crear sesión de pago' });
+    return res.status(500).json({ error: tt('Error al crear sesión de pago') });
   }
 }

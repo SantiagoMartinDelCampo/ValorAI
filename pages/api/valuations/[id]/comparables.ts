@@ -10,6 +10,7 @@
  * - Verifica ownership de la valuación (user_id)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -28,14 +29,15 @@ const CompSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -49,7 +51,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   // ── GET ─────────────────────────────────────────────────────────────────
@@ -62,7 +64,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[comparables:GET]', error.message);
-      return res.status(500).json({ error: 'Error al cargar comparables' });
+      return res.status(500).json({ error: tt('Error al cargar comparables') });
     }
     return res.status(200).json({ ok: true, data });
   }
@@ -93,7 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[comparables:POST]', error.message);
-      return res.status(500).json({ error: 'Error al guardar comparable' });
+      return res.status(500).json({ error: tt('Error al guardar comparable') });
     }
     return res.status(201).json({ ok: true, data });
   }
@@ -102,7 +104,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   if (req.method === 'DELETE') {
     const { compId } = req.query as { compId?: string };
     if (!compId) {
-      return res.status(400).json({ error: 'compId requerido' });
+      return res.status(400).json({ error: tt('compId requerido') });
     }
 
     const { error } = await db
@@ -114,11 +116,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (error) {
       console.error('[comparables:DELETE]', error.message);
-      return res.status(500).json({ error: 'Error al eliminar comparable' });
+      return res.status(500).json({ error: tt('Error al eliminar comparable') });
     }
     return res.status(200).json({ ok: true });
   }
 
   res.setHeader('Allow', 'GET, POST, DELETE');
-  return res.status(405).json({ error: 'Método no permitido' });
+  return res.status(405).json({ error: tt('Método no permitido') });
 }

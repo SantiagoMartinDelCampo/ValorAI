@@ -8,6 +8,7 @@
  * - Hash bcrypt de 12 rounds, consistente con register/change-password
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { getServiceClient } from '@/lib/supabase';
@@ -18,8 +19,9 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const parsed = Schema.safeParse(req.body);
@@ -37,12 +39,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (!row || !row.identifier.startsWith('reset:')) {
-    return res.status(400).json({ error: 'El enlace es inválido o ya fue utilizado.' });
+    return res.status(400).json({ error: tt('El enlace es inválido o ya fue utilizado.') });
   }
 
   if (new Date(row.expires).getTime() < Date.now()) {
     await db.from('verification_tokens').delete().eq('token', token);
-    return res.status(400).json({ error: 'El enlace expiró. Solicita uno nuevo.' });
+    return res.status(400).json({ error: tt('El enlace expiró. Solicita uno nuevo.') });
   }
 
   const email = row.identifier.slice('reset:'.length);
@@ -55,7 +57,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (updateErr) {
     console.error('[reset-password]', updateErr.message);
-    return res.status(500).json({ error: 'No se pudo actualizar la contraseña. Intenta de nuevo.' });
+    return res.status(500).json({ error: tt('No se pudo actualizar la contraseña. Intenta de nuevo.') });
   }
 
   // Consumir el token (y limpiar cualquier otro del mismo usuario)

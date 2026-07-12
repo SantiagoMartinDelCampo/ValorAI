@@ -8,6 +8,7 @@
  * SEGURIDAD: sesión válida · ownership · valuación completa · cuota antes de la IA.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -40,23 +41,29 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const langNote = locale === 'en'
+    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
+    : '';
+
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const parsed = Schema.safeParse(req.body ?? {});
   if (!parsed.success) {
-    return res.status(400).json({ error: 'Datos inválidos' });
+    return res.status(400).json({ error: tt('Datos inválidos') });
   }
 
   const db = getServiceClient();
@@ -70,10 +77,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
   if (valuation.status !== 'complete' || !valuation.price_estimate) {
-    return res.status(400).json({ error: 'Completa la valuación antes de usar el asistente de negociación.' });
+    return res.status(400).json({ error: tt('Completa la valuación antes de usar el asistente de negociación.') });
   }
 
   // Cuota (incrementa atómicamente) — feature del plan Agencia
@@ -82,13 +89,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usage = await checkAndIncrementUsage(session.user.id, 'negotiation');
   } catch (err) {
     console.error('[negotiate] usage error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
   if (!usage.allowed) {
     return res.status(usage.limit === 0 ? 403 : 429).json({
       error: usage.limit === 0
-        ? 'El asistente de negociación está disponible en el plan Agencia.'
-        : `Alcanzaste tu límite de ${usage.limit} negociaciones este mes.`,
+        ? tt('El asistente de negociación está disponible en el plan Agencia.')
+        : tt('Alcanzaste tu límite de {n} negociaciones este mes.', { n: usage.limit }),
       plan: usage.plan,
       limit: usage.limit,
       resetAt: usage.resetAt,
@@ -116,13 +123,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // repara JSON truncado y cae a modelo de fallback si hace falta.
     const data = await generateJson(
       getNegotiationModel,
-      `${SYSTEM_PROMPT}\n\nDATOS:\n${context}${scenario}`,
+      `${SYSTEM_PROMPT}\n\nDATOS:\n${context}${scenario}${langNote}`,
       { label: 'negotiate' }
     );
 
     return res.status(200).json({ ok: true, data, usage: { remaining: usage.remaining, limit: usage.limit } });
   } catch (err: unknown) {
     console.error('[negotiate] Gemini error:', err instanceof Error ? err.message : err);
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }

@@ -3,17 +3,19 @@
  * GET — historial de publicaciones del usuario (para revisar).
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -26,7 +28,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (error) {
     console.error('[meta:posts]', error.message);
-    return res.status(500).json({ error: 'Error al cargar publicaciones' });
+    return res.status(500).json({ error: tt('Error al cargar publicaciones') });
   }
   return res.status(200).json({ ok: true, data: data ?? [] });
 }

@@ -9,18 +9,20 @@
  * Habilitar en: https://dashboard.stripe.com/settings/billing/portal
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getStripe } from '@/lib/stripe';
 import { getServiceClient } from '@/lib/supabase';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   try {
@@ -34,7 +36,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (!user?.stripe_customer_id) {
       return res.status(400).json({
-        error: 'No tienes una suscripción activa. Selecciona un plan primero.',
+        error: tt('No tienes una suscripción activa. Selecciona un plan primero.'),
       });
     }
 
@@ -50,6 +52,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Error desconocido';
     console.error('[stripe/portal]', msg);
-    return res.status(500).json({ error: 'Error al abrir portal de facturación' });
+    return res.status(500).json({ error: tt('Error al abrir portal de facturación') });
   }
 }

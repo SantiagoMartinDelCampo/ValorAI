@@ -5,6 +5,7 @@
  * DELETE → elimina el lead
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -23,14 +24,15 @@ const PatchSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -44,7 +46,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !existing) {
-    return res.status(404).json({ error: 'Lead no encontrado' });
+    return res.status(404).json({ error: tt('Lead no encontrado') });
   }
 
   // ── GET ───────────────────────────────────────────────────────────────────
@@ -70,7 +72,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (updateError) {
       console.error('[leads:PATCH]', updateError.message);
-      return res.status(500).json({ error: 'Error al actualizar lead' });
+      return res.status(500).json({ error: tt('Error al actualizar lead') });
     }
 
     // Lead cerrado o perdido → cancela follow-ups pendientes
@@ -90,11 +92,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (deleteError) {
       console.error('[leads:DELETE]', deleteError.message);
-      return res.status(500).json({ error: 'Error al eliminar lead' });
+      return res.status(500).json({ error: tt('Error al eliminar lead') });
     }
 
     return res.status(200).json({ ok: true });
   }
 
-  return res.status(405).json({ error: 'Método no permitido' });
+  return res.status(405).json({ error: tt('Método no permitido') });
 }

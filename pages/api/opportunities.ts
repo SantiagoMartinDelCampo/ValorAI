@@ -14,8 +14,10 @@
  *  8. valuacion_incompleta — valuación completada sin fotos o sin descripción IA (listing a medias)
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
+import { translate } from '@/lib/i18n';
 
 export interface Opportunity {
   id: string;
@@ -42,17 +44,24 @@ const median = (nums: number[]): number => {
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const db = getServiceClient();
   const userId = session.user.id;
+  // Idioma del usuario (cookie que escribe el toggle de idioma)
+  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
+  const t = (s: string, vars?: Record<string, string | number>) => translate(locale, s, vars);
+  const STATUS_LABEL: Record<string, string> = {
+    nuevo: 'Nuevo', contactado: 'Contactado', visita: 'Visita', oferta: 'Oferta',
+  };
 
   const [leadsRes, valsRes, compsRes, marketRes] = await Promise.all([
     db.from('leads')
@@ -78,7 +87,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const firstError = leadsRes.error ?? valsRes.error ?? compsRes.error ?? marketRes.error;
   if (firstError) {
     console.error('[opportunities] db error:', firstError.message);
-    return res.status(500).json({ error: 'Error al cargar datos' });
+    return res.status(500).json({ error: tt('Error al cargar datos') });
   }
 
   const leads = leadsRes.data ?? [];
@@ -97,9 +106,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         id: `lead_nuevo:${lead.id}`,
         type: 'lead_nuevo',
         severity: 'alta',
-        title: `${lead.name} lleva ${daysSince(lead.created_at)} días sin primer contacto`,
-        description: 'Los leads contactados en las primeras 48 horas cierran significativamente más. Llámalo o mándale un WhatsApp hoy.',
-        action_label: 'Abrir en CRM',
+        title: t('{name} lleva {n} días sin primer contacto', { name: lead.name, n: daysSince(lead.created_at) }),
+        description: t('Los leads contactados en las primeras 48 horas cierran significativamente más. Llámalo o mándale un WhatsApp hoy.'),
+        action_label: t('Abrir en CRM'),
         action_href: '/crm',
         created_basis: lead.created_at,
       });
@@ -108,9 +117,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         id: `oferta:${lead.id}`,
         type: 'oferta_en_curso',
         severity: 'alta',
-        title: `${lead.name} está en etapa de oferta`,
-        description: 'Es el momento crítico del cierre. Usa el asistente de negociación en la valuación correspondiente para preparar tu estrategia.',
-        action_label: 'Abrir en CRM',
+        title: t('{name} está en etapa de oferta', { name: lead.name }),
+        description: t('Es el momento crítico del cierre. Usa el asistente de negociación en la valuación correspondiente para preparar tu estrategia.'),
+        action_label: t('Abrir en CRM'),
         action_href: '/crm',
         created_basis: lead.updated_at ?? lead.created_at,
       });
@@ -119,11 +128,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         id: `lead_idle:${lead.id}`,
         type: 'lead_desatendido',
         severity: (lead.score ?? 0) >= 60 ? 'alta' : 'media',
-        title: `${lead.name} (${lead.status}) sin movimiento desde hace ${idle} días`,
+        title: t('{name} ({status}) sin movimiento desde hace {n} días', { name: lead.name, status: t(STATUS_LABEL[lead.status] ?? lead.status), n: idle }),
         description: (lead.score ?? 0) >= 60
-          ? `Lead con score ${lead.score} — de tus mejores prospectos. Un seguimiento hoy puede reactivarlo antes de que compre con otro agente.`
-          : 'Un mensaje corto de seguimiento mantiene viva la relación y te mantiene presente.',
-        action_label: 'Abrir en CRM',
+          ? t('Lead con score {score} — de tus mejores prospectos. Un seguimiento hoy puede reactivarlo antes de que compre con otro agente.', { score: lead.score ?? 0 })
+          : t('Un mensaje corto de seguimiento mantiene viva la relación y te mantiene presente.'),
+        action_label: t('Abrir en CRM'),
         action_href: '/crm',
         created_basis: lead.updated_at ?? lead.created_at,
       });
@@ -145,16 +154,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const marketSqm = median(comps.map(c => c.price / c.sqm));
     const ratio = Number(val.price_per_sqm) / marketSqm;
-    const label = val.title?.trim() || `${val.property_type} en ${val.city}`;
+    const label = val.title?.trim() || t('{type} en {city}', { type: val.property_type, city: val.city });
 
     if (ratio <= 0.85) {
       opps.push({
         id: `precio_bajo:${val.id}`,
         type: 'precio_bajo',
         severity: 'alta',
-        title: `${label} está ${Math.round((1 - ratio) * 100)}% debajo del mercado`,
-        description: `Su precio/m² (${fmtMXN(Number(val.price_per_sqm))}) está muy por debajo de la mediana de sus ${comps.length} comparables (${fmtMXN(Math.round(marketSqm))}). Oportunidad de inversión o margen para subir el precio de lista.`,
-        action_label: 'Ver valuación',
+        title: t('{label} está {pct}% debajo del mercado', { label, pct: Math.round((1 - ratio) * 100) }),
+        description: t('Su precio/m² ({price}) está muy por debajo de la mediana de sus {n} comparables ({median}). Oportunidad de inversión o margen para subir el precio de lista.', { price: fmtMXN(Number(val.price_per_sqm)), n: comps.length, median: fmtMXN(Math.round(marketSqm)) }),
+        action_label: t('Ver valuación'),
         action_href: `/valuations/${val.id}`,
         created_basis: val.created_at,
       });
@@ -163,9 +172,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         id: `sobreprecio:${val.id}`,
         type: 'sobreprecio',
         severity: 'media',
-        title: `${label} está ${Math.round((ratio - 1) * 100)}% arriba del mercado`,
-        description: `Su precio/m² supera la mediana de sus comparables (${fmtMXN(Math.round(marketSqm))}). Riesgo de que se estanque en portales — considera ajustar o justificar el premium con el propietario.`,
-        action_label: 'Ver valuación',
+        title: t('{label} está {pct}% arriba del mercado', { label, pct: Math.round((ratio - 1) * 100) }),
+        description: t('Su precio/m² supera la mediana de sus comparables ({median}). Riesgo de que se estanque en portales — considera ajustar o justificar el premium con el propietario.', { median: fmtMXN(Math.round(marketSqm)) }),
+        action_label: t('Ver valuación'),
         action_href: `/valuations/${val.id}`,
         created_basis: val.created_at,
       });
@@ -185,14 +194,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const inBudget = budMin !== null && budMax !== null && price >= budMin && price <= budMax;
       if (!inBudget) continue;
 
-      const label = val.title?.trim() || `${val.property_type} en ${val.city}`;
+      const label = val.title?.trim() || t('{type} en {city}', { type: val.property_type, city: val.city });
       opps.push({
         id: `match:${lead.id}:${val.id}`,
         type: 'match_caliente',
         severity: 'alta',
-        title: `${lead.name} encaja con ${label}`,
-        description: `Precio (${fmtMXN(price)}) dentro de su presupuesto y tipo de propiedad compatible. Propónsela antes de que encuentre algo similar en portales.`,
-        action_label: 'Ver matching',
+        title: t('{name} encaja con {label}', { name: lead.name, label }),
+        description: t('Precio ({price}) dentro de su presupuesto y tipo de propiedad compatible. Propónsela antes de que encuentre algo similar en portales.', { price: fmtMXN(price) }),
+        action_label: t('Ver matching'),
         action_href: '/matching',
         created_basis: val.created_at,
       });
@@ -217,9 +226,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       id: `alza:${cityKey}`,
       type: 'zona_en_alza',
       severity: 'media',
-      title: `${a.city} en tendencia de alza${typeof pct === 'number' ? ` (~${pct}% anual)` : ''}`,
-      description: `Tu análisis de mercado reciente detectó tendencia al alza y tienes ${valsInCity.length} propiedad${valsInCity.length > 1 ? 'es' : ''} valuada${valsInCity.length > 1 ? 's' : ''} ahí. Buen momento para contactar propietarios indecisos o re-valuar.`,
-      action_label: 'Ver análisis',
+      title: t('{city} en tendencia de alza', { city: a.city }) + (typeof pct === 'number' ? ` (~${pct}% ${t('anual')})` : ''),
+      description: valsInCity.length > 1
+        ? t('Tu análisis de mercado reciente detectó tendencia al alza y tienes {n} propiedades valuadas ahí. Buen momento para contactar propietarios indecisos o re-valuar.', { n: valsInCity.length })
+        : t('Tu análisis de mercado reciente detectó tendencia al alza y tienes 1 propiedad valuada ahí. Buen momento para contactar propietarios indecisos o re-valuar.'),
+      action_label: t('Ver análisis'),
       action_href: '/market',
       created_basis: a.created_at,
     });
@@ -229,18 +240,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   for (const val of valuations) {
     const photos = Array.isArray(val.photos) ? val.photos : [];
     const missing: string[] = [];
-    if (!photos.length) missing.push('fotos');
-    if (!val.ai_description) missing.push('descripción IA');
+    if (!photos.length) missing.push(t('fotos'));
+    if (!val.ai_description) missing.push(t('descripción IA'));
     if (!missing.length || daysSince(val.created_at) < 3) continue;
 
-    const label = val.title?.trim() || `${val.property_type} en ${val.city}`;
+    const label = val.title?.trim() || t('{type} en {city}', { type: val.property_type, city: val.city });
     opps.push({
       id: `incompleta:${val.id}`,
       type: 'valuacion_incompleta',
       severity: 'media',
-      title: `${label} no tiene ${missing.join(' ni ')}`,
-      description: 'Una valuación sin material de listing no se puede promocionar. Completa el anuncio para moverla a portales y redes.',
-      action_label: 'Completar',
+      title: t('{label} no tiene {missing}', { label, missing: missing.join(t(' ni ')) }),
+      description: t('Una valuación sin material de listing no se puede promocionar. Completa el anuncio para moverla a portales y redes.'),
+      action_label: t('Completar'),
       action_href: `/valuations/${val.id}`,
       created_basis: val.created_at,
     });

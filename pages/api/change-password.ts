@@ -4,6 +4,7 @@
  *        Requiere la contraseña actual para confirmar identidad.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
@@ -15,13 +16,14 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, error: 'Método no permitido' });
+    return res.status(405).json({ ok: false, error: tt('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ ok: false, error: 'No autenticado' });
+    return res.status(401).json({ ok: false, error: tt('No autenticado') });
   }
 
   const parsed = Schema.safeParse(req.body);
@@ -40,16 +42,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchErr || !user) {
-    return res.status(500).json({ ok: false, error: 'Error al verificar usuario' });
+    return res.status(500).json({ ok: false, error: tt('Error al verificar usuario') });
   }
 
   if (!user.password_hash) {
-    return res.status(400).json({ ok: false, error: 'Esta cuenta no tiene contraseña configurada (acceso con Google).' });
+    return res.status(400).json({ ok: false, error: tt('Esta cuenta no tiene contraseña configurada (acceso con Google).') });
   }
 
   const valid = await bcrypt.compare(currentPassword, user.password_hash);
   if (!valid) {
-    return res.status(400).json({ ok: false, error: 'La contraseña actual no es correcta.' });
+    return res.status(400).json({ ok: false, error: tt('La contraseña actual no es correcta.') });
   }
 
   const newHash = await bcrypt.hash(newPassword, 12);
@@ -61,7 +63,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (updateErr) {
     console.error('[change-password]', updateErr.message);
-    return res.status(500).json({ ok: false, error: 'Error al actualizar contraseña' });
+    return res.status(500).json({ ok: false, error: tt('Error al actualizar contraseña') });
   }
 
   return res.status(200).json({ ok: true });

@@ -12,6 +12,7 @@
  * - Validación de magic numbers pendiente en photos.ts
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -31,19 +32,20 @@ ESTILO:
 IMPORTANTE: Solo describe lo que puedes ver claramente en las fotos. No inventes.`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Método no permitido' });
+    return res.status(405).json({ error: tt('Método no permitido') });
   }
 
   // ── Autenticación ──────────────────────────────────────────────────────────
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: 'No autenticado' });
+    return res.status(401).json({ error: tt('No autenticado') });
   }
 
   const { id } = req.query as { id: string };
   if (!id || typeof id !== 'string') {
-    return res.status(400).json({ error: 'ID inválido' });
+    return res.status(400).json({ error: tt('ID inválido') });
   }
 
   const db = getServiceClient();
@@ -57,14 +59,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     .single();
 
   if (fetchError || !valuation) {
-    return res.status(404).json({ error: 'Valuación no encontrada' });
+    return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
   const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
 
   if (!photos.length) {
     return res.status(400).json({
-      error: 'Esta valuación no tiene fotos. Sube al menos una foto para generar la descripción.',
+      error: tt('Esta valuación no tiene fotos. Sube al menos una foto para generar la descripción.'),
     });
   }
 
@@ -74,15 +76,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     usageResult = await checkAndIncrementUsage(session.user.id, 'descriptions');
   } catch (err) {
     console.error('[describe] Usage check error:', err);
-    return res.status(500).json({ error: 'Error al verificar límite de uso' });
+    return res.status(500).json({ error: tt('Error al verificar límite de uso') });
   }
 
   if (!usageResult.allowed) {
     const msgs: Record<string, string> = {
       trial: 'Has agotado tus 3 descripciones del trial. Activa un plan para continuar.',
-      starter: `Alcanzaste tu límite de ${usageResult.limit} descripciones este mes.`,
-      pro: `Alcanzaste tu límite de ${usageResult.limit} descripciones este mes.`,
-      agencia: `Alcanzaste tu límite de ${usageResult.limit} descripciones este mes.`,
+      starter: tt('Alcanzaste tu límite de {n} descripciones este mes.', { n: usageResult.limit }),
+      pro: tt('Alcanzaste tu límite de {n} descripciones este mes.', { n: usageResult.limit }),
+      agencia: tt('Alcanzaste tu límite de {n} descripciones este mes.', { n: usageResult.limit }),
     };
     return res.status(429).json({
       error: msgs[usageResult.plan] ?? 'Límite de uso alcanzado',
@@ -123,7 +125,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (updateError) {
       console.error('[describe] DB update error:', updateError.message);
-      return res.status(500).json({ error: 'Error al guardar la descripción' });
+      return res.status(500).json({ error: tt('Error al guardar la descripción') });
     }
 
     return res.status(200).json({
@@ -143,11 +145,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     if (msg.includes('fetch') || msg.includes('storage') || msg.includes('image')) {
       return res.status(502).json({
-        error: 'No se pudieron procesar las fotos. Verifica que el bucket "property-photos" sea público en Supabase.',
+        error: tt('No se pudieron procesar las fotos. Verifica que el bucket "property-photos" sea público en Supabase.'),
       });
     }
 
-    return res.status(502).json({ error: 'Error al conectar con el servicio de IA. Intenta de nuevo.' });
+    return res.status(502).json({ error: tt('Error al conectar con el servicio de IA. Intenta de nuevo.') });
   }
 }
 

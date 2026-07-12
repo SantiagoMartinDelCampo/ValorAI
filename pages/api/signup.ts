@@ -1,8 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getReqT } from '@/lib/api-locale';
 import { getServiceClient } from '@/lib/supabase';
 import { sendWelcomeEmail, sendAdminNotification } from '@/lib/email';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -10,13 +12,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const { email } = req.body ?? {};
 
   if (!email || typeof email !== 'string') {
-    return res.status(400).json({ error: 'Email requerido' });
+    return res.status(400).json({ error: tt('Email requerido') });
   }
 
   const normalized = email.trim().toLowerCase();
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized);
   if (!valid) {
-    return res.status(400).json({ error: 'Email inválido' });
+    return res.status(400).json({ error: tt('Email inválido') });
   }
 
   const db = getServiceClient();
@@ -33,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (error) {
     console.error('[signup] db error:', error.message);
-    return res.status(500).json({ error: 'Error interno. Intenta de nuevo.' });
+    return res.status(500).json({ error: tt('Error interno. Intenta de nuevo.') });
   }
 
   // Fire emails without blocking the response — failures are logged, not fatal
