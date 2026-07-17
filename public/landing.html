@@ -825,7 +825,7 @@ function Pricing() {
       price: annual ? '$1,599' : '$1,999',
       sub: annual ? 'MXN / mes · facturado anual' : 'MXN / mes',
       blurb: 'Para equipos y agencias inmobiliarias.',
-      features: [{ t: '80 valuaciones / mes', on: true }, { t: 'Todo lo de Pro, con más volumen', on: true }, { t: 'Hasta 4 usuarios incluidos', on: true }, { t: 'WhatsApp (2,000/mes) + bot 24/7', on: true }, { t: 'Asistente de negociación IA', on: true }, { t: 'Soporte dedicado + onboarding', on: true }],
+      features: [{ t: '80 valuaciones / mes', on: true }, { t: 'Todo lo de Pro, con más volumen', on: true }, { t: 'Reportes PDF profesionales (50/mes)', on: true }, { t: 'WhatsApp (2,000/mes) + bot 24/7', on: true }, { t: 'Asistente de negociación IA', on: true }, { t: 'Soporte dedicado + onboarding', on: true }],
       cta: { text: 'Agendar demo', kind: 'outline', plan: 'agencia' },
       highlight: false,
     },
@@ -908,18 +908,18 @@ function PricingTable() {
       { label: 'Valuaciones (venta o renta) / mes', values: ['3 total', '10', '25', '80'] },
       { label: 'Valuación predictiva (6/12 meses)', values: [DASH, '5/mes', CHECK, CHECK] },
       { label: 'Valuación por foto con IA', values: [DASH, CHECK, CHECK, CHECK] },
-      { label: 'Reporte PDF para el cliente', values: [DASH, '5/mes', CHECK, CHECK] },
+      { label: 'Reporte PDF para el cliente', values: ['1', '5/mes', '20/mes', '50/mes'] },
     ]},
     { group: 'CRM y Leads', items: [
       { label: 'CRM de leads', values: [DASH, '30 leads', '200 leads', '500 leads'] },
       { label: 'Lead scoring automático', values: [DASH, DASH, CHECK, CHECK] },
-      { label: 'Follow-up automático (WhatsApp / email)', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Follow-up automático por email', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'Matching lead ↔ propiedad', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'Bot WhatsApp 24/7', values: [DASH, DASH, CHECK, CHECK] },
     ]},
     { group: 'Contenido e inteligencia', items: [
       { label: 'Descripciones IA / mes', values: ['3 total', '5', '20', '60'] },
-      { label: 'Posts para redes sociales', values: [DASH, DASH, CHECK, CHECK] },
+      { label: 'Posts para redes sociales', values: [DASH, '10/mes', '60/mes', '200/mes'] },
       { label: 'Análisis de mercado por zona', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'OCR de documentos (escrituras / predial)', values: [DASH, DASH, CHECK, CHECK] },
       { label: 'Detección de oportunidades de mercado', values: [DASH, DASH, CHECK, CHECK] },
@@ -927,8 +927,6 @@ function PricingTable() {
     ]},
     { group: 'Funciones Premium', items: [
       { label: 'Asistente de negociación con datos', values: [DASH, DASH, DASH, CHECK] },
-      { label: 'Usuarios del equipo', values: ['1', '1', '1', 'Hasta 4'] },
-      { label: 'Reportes avanzados + BI', values: [DASH, DASH, DASH, CHECK] },
     ]},
     { group: 'Soporte', items: [
       { label: 'Soporte por email', values: [DASH, CHECK, CHECK, CHECK] },
@@ -1400,7 +1398,7 @@ function PowerFeatures() {
     {
       icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>,
       title: 'Follow-up automático',
-      desc: 'Genera el mensaje de WhatsApp o email personalizado según el contexto del lead. El agente solo aprueba y envía — ValorAI hace el redactado.',
+      desc: 'Emails de seguimiento personalizados según el contexto del lead, generados y enviados automáticamente para mantener viva cada conversación.',
       plan: 'Plan Pro',
     },
     {

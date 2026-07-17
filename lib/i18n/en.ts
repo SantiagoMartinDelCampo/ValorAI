@@ -1007,6 +1007,9 @@ const en: Record<string, string> = {
   'priceId requerido': 'priceId required',
   '↺ Regenerar descripción': '↺ Regenerate description',
   '✦ Generar descripción IA': '✦ Generate AI description',
+  'Has agotado tus {n} valuaciones del trial. Activa un plan para continuar.': "You've used your {n} trial valuations. Activate a plan to continue.",
+  'Follow-up automático por email': 'Automatic email follow-up',
+  'Reportes PDF profesionales (50/mes)': 'Professional PDF reports (50/month)',
 };
 
 export default en;

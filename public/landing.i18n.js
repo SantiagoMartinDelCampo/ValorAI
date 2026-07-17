@@ -11,6 +11,9 @@
 
   // Keys are the Spanish copy with whitespace collapsed to single spaces.
   var DICT = {
+    'Follow-up automático por email': 'Automatic email follow-up',
+    'Reportes PDF profesionales (50/mes)': 'Professional PDF reports (50/month)',
+    'Emails de seguimiento personalizados según el contexto del lead, generados y enviados automáticamente para mantener viva cada conversación.': 'Personalized follow-up emails based on each lead\'s context, generated and sent automatically to keep every conversation alive.',
     '12 herramientas de IA': '12 AI tools',
     '3 descripciones con fotos': '3 descriptions with photos',
     '8 descripciones con fotos': '8 descriptions with photos',

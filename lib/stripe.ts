@@ -114,7 +114,7 @@ export const PLANS: PlanConfig[] = [
       '80 valuaciones/mes con IA',
       '60 descripciones automáticas/mes',
       'CRM hasta 500 leads + WhatsApp (2,000 msgs/mes)',
-      'Hasta 4 usuarios del equipo',
+      'Reportes PDF profesionales (50/mes)',
       'Asistente de negociación IA',
       'Soporte dedicado + onboarding',
     ],

@@ -121,7 +121,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (!usageResult.allowed) {
     const msgs: Record<string, string> = {
-      trial: tt('Has agotado tus 5 valuaciones del trial. Activa un plan para continuar.'),
+      trial: tt('Has agotado tus {n} valuaciones del trial. Activa un plan para continuar.', { n: usageResult.limit }),
       starter: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
       pro: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
       agencia: tt('Alcanzaste tu límite de {n} valuaciones este mes.', { n: usageResult.limit }),
