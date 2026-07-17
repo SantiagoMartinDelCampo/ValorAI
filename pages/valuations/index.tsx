@@ -165,7 +165,7 @@ function ValuationRowSkeleton() {
 
 // ─── Fila de valuación ────────────────────────────────────────────────────────
 function ValuationRow({ valuation: v }: { valuation: Valuation }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const isRenta    = v.operation_type === 'renta';
   const isComplete = v.status === 'complete';
   const trend      = v.market_trend ? TREND_ICONS[v.market_trend] : '';
@@ -201,7 +201,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
           </span>
         </div>
         <p className="text-xs text-muted truncate">{v.address}</p>
-        <p className="text-xs text-muted mt-0.5">{formatDate(v.created_at)}</p>
+        <p className="text-xs text-muted mt-0.5">{formatDate(v.created_at, locale)}</p>
       </div>
 
       {/* Precio */}

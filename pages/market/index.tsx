@@ -545,7 +545,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
 
       {d.data_note && (
         <p className="text-xs text-muted leading-relaxed">
-          {d.data_note} · Generado {new Date(d.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
+          {d.data_note} · Generado {new Date(d.generated_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       )}
     </div>

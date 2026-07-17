@@ -1005,6 +1005,8 @@ const en: Record<string, string> = {
   'leadId requerido': 'leadId required',
   'photoUrl es requerido': 'photoUrl is required',
   'priceId requerido': 'priceId required',
+  '↺ Regenerar descripción': '↺ Regenerate description',
+  '✦ Generar descripción IA': '✦ Generate AI description',
 };
 
 export default en;

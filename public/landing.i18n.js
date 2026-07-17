@@ -11,6 +11,77 @@
 
   // Keys are the Spanish copy with whitespace collapsed to single spaces.
   var DICT = {
+    // - Features, planes y demos (auditoria exhaustiva) -
+    '40 predictivas + análisis por foto': '40 predictive + photo analysis',
+    '5 predictivas + valuación por foto': '5 predictive + photo valuation',
+    'Acceso a todas las funciones': 'Access to all features',
+    'Agentes gastan 3 horas a la semana en valuación manual. Menos tiempo para vender, más tiempo en hojas de cálculo.': 'Agents spend 3 hours a week on manual valuation. Less time selling, more time in spreadsheets.',
+    'Análisis de mercado por zona': 'Market analysis by area',
+    'Asistente de negociación': 'Negotiation assistant',
+    'Asistente de negociación IA': 'AI negotiation assistant',
+    'Asistente de negociación con datos': 'Data-driven negotiation assistant',
+    'Autocompletado de direcciones con Google Places integrado en la captura.': 'Address autocomplete with Google Places built into the form.',
+    'Baños': 'Bathrooms',
+    'Cada valuación parte de la ubicación correcta.': 'Every valuation starts from the right location.',
+    'Conoce la plataforma sin compromiso.': 'Get to know the platform with no commitment.',
+    'Descripciones manuales = menos leads, menos ventas. El SEO importa, pero escribir 200 palabras por propiedad agota.': 'Manual descriptions = fewer leads, fewer sales. SEO matters, but writing 200 words per property is draining.',
+    'Descripción IA': 'AI description',
+    'Desde tus fotos': 'From your photos',
+    'Detección de oportunidades': 'Opportunity detection',
+    'Detección de oportunidades de mercado': 'Market opportunity detection',
+    'Dirección': 'Address',
+    'Documentos manuales = errores costosos. Un error en un contrato puede costar más que una comisión completa.': 'Manual paperwork = costly mistakes. One contract error can cost more than a full commission.',
+    'Espectacular departamento en Cuauhtémoc, ubicado en una zona privilegiada con acceso inmediato al Paseo de la Reforma. 124 m² de construcción que ofrecen 3 amplias recámaras, 2.5 baños completos y cocina integral con acabados de lujo. La propiedad cuenta con iluminación natural abundante, pisos de madera, y vista panorámica.': 'Spectacular apartment in Cuauhtémoc, located in a prime area with immediate access to Paseo de la Reforma. 124 m² of construction offering 3 spacious bedrooms, 2.5 full bathrooms and a fitted kitchen with luxury finishes. The property features abundant natural light, wooden floors, and panoramic views.',
+    'Gemini Vision analiza tus fotos y genera texto profesional listo para publicar.': 'Gemini Vision analyzes your photos and generates professional copy ready to publish.',
+    'Genera el mensaje de WhatsApp o email personalizado según el contexto del lead. El agente solo aprueba y envía — ValorAI hace el redactado.': 'Generates the personalized WhatsApp or email message based on the lead\'s context. The agent just approves and sends — ValorAI does the writing.',
+    'Generación de contenido': 'Content generation',
+    'Gestiona tus leads en un pipeline visual y conversa con ellos por WhatsApp sin salir de la app.': 'Manage your leads in a visual pipeline and chat with them on WhatsApp without leaving the app.',
+    'Gratis 14 días': 'Free for 14 days',
+    'IA especializada en el mercado inmobiliario mexicano que analiza tu zona y tipo de propiedad.': 'AI specialized in the Mexican real estate market that analyzes your area and property type.',
+    'Ingresa dirección, m², recámaras y baños. ValorAI analiza el tipo de propiedad, la zona y las condiciones del mercado mexicano para estimar un precio realista con su rango mínimo y máximo — y hasta proyectar su valor a 6 y 12 meses.': 'Enter address, m², bedrooms and bathrooms. ValorAI analyzes the property type, the area and Mexican market conditions to estimate a realistic price with its minimum and maximum range — and even project its value at 6 and 12 months.',
+    'Ingresa un email válido': 'Enter a valid email',
+    'Más popular': 'Most popular',
+    'Para el agente activo que cierra más.': 'For the active agent who closes more.',
+    'Perfecto para el agente independiente.': 'Perfect for the independent agent.',
+    'Pipeline estilo Kanban para mover leads por etapas, chat de WhatsApp integrado en cada lead, y un bot con IA (Pro+) que responde y califica prospectos 24/7 mientras tú no estás.': 'Kanban-style pipeline to move leads through stages, WhatsApp chat built into each lead, and an AI bot (Pro+) that replies and qualifies prospects 24/7 while you\'re away.',
+    'Política de Cookies': 'Cookie Policy',
+    'Política de Privacidad': 'Privacy Policy',
+    'Política de cookies': 'Cookie policy',
+    'Política de privacidad': 'Privacy policy',
+    'Proyección del valor a 6 y 12 meses basada en tendencias reales de la zona. Llega a tu cita con datos que ningún competidor puede generar.': 'Value projection at 6 and 12 months based on real area trends. Show up to your appointment with data no competitor can generate.',
+    'Recámaras': 'Bedrooms',
+    'Reporte PDF para el cliente': 'PDF report for the client',
+    'Reporte con valuación, comparables, análisis de zona, recomendaciones de mejora y proyección de tiempo de venta. El agente llega a la cita armado.': 'Report with valuation, comparables, area analysis, improvement recommendations and time-to-sell projection. The agent shows up to the appointment armed.',
+    'Sin acceso al CRM': 'No CRM access',
+    'Sin tarjeta de crédito': 'No credit card',
+    'Sube 10 fotos y en 30 segundos tienes descripción profesional + posts para redes sociales con copy optimizado. Listo para copiar a Inmuebles24.': 'Upload 10 photos and in 30 seconds you get a professional description + social media posts with optimized copy. Ready to paste into Inmuebles24.',
+    'Sube una foto, ValorAI analiza la propiedad — estilo, condición, ubicación — y escribe una descripción optimizada para SEO. Tono profesional pero cálido, 180 palabras, lista para copiar a Inmuebles24 o Vivanuncios.': 'Upload a photo, ValorAI analyzes the property — style, condition, location — and writes an SEO-optimized description. Professional yet warm tone, 180 words, ready to paste into Inmuebles24 or Vivanuncios.',
+    'Sube una propiedad y la IA cruza contra todos tus leads: "Tienes 3 clientes que buscan exactamente esto." O al revés: llega un lead y te sugiere las 5 propiedades perfectas.': 'Upload a property and the AI cross-checks it against all your leads: "You have 3 clients looking for exactly this." Or the reverse: a lead comes in and it suggests the 5 perfect properties.',
+    'Todo lo de Pro, con más volumen': 'Everything in Pro, with more volume',
+    'Tono cálido': 'Warm tone',
+    'Tu pipeline, en un solo lugar.': 'Your pipeline, in one place.',
+    'Términos y Condiciones': 'Terms and Conditions',
+    'Términos y condiciones': 'Terms and conditions',
+    'Valuación con IA': 'AI valuation',
+    'Valuación por foto': 'Photo valuation',
+    'Valuación por foto con IA': 'AI photo valuation',
+    'Valuación predictiva': 'Predictive valuation',
+    'Valuación predictiva (6/12 meses)': 'Predictive valuation (6/12 months)',
+    'Valuación predictiva 6/12 meses': 'Predictive valuation 6/12 months',
+    'Ver demo de descripción →': 'See description demo →',
+    'Ver demo de ubicación →': 'See location demo →',
+    'Ver demo de valuación →': 'See valuation demo →',
+    'WhatsApp en el CRM': 'WhatsApp in the CRM',
+    'accuracy en valuación': 'valuation accuracy',
+    'conversa desde cada lead': 'chat from every lead',
+    'mínimo, estimado y máximo': 'minimum, estimate and maximum',
+    'para una mejor estimación': 'for a better estimate',
+    'prioriza a quién llamar': 'prioritize who to call',
+    'profesional, no robótico': 'professional, not robotic',
+    'proyección a 6 y 12 meses': '6 and 12 month projection',
+    'sin tarjeta de crédito': 'no credit card',
+    'todo México': 'all of Mexico',
+    '¿El depto en Polanco sigue disponible?': 'Is the apartment in Polanco still available?',
     // ─ Hero, CTA y legales (auditoría i18n) ─
     'Plataforma completa para el agente moderno': 'The complete platform for the modern agent',
     'Vende más.': 'Sell more.',
@@ -204,6 +275,34 @@
     }
   }
 
+
+  var ATTRS = ['placeholder', 'title', 'alt', 'aria-label'];
+  var attrOriginals = new WeakMap();
+
+  function translateAttrs(toEn) {
+    var els = document.body.querySelectorAll('[placeholder],[title],[alt],[aria-label]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      for (var j = 0; j < ATTRS.length; j++) {
+        var a = ATTRS[j];
+        var val = el.getAttribute(a);
+        if (!val) continue;
+        if (toEn) {
+          var en = DICT[norm(val)];
+          if (en && val !== en) {
+            if (!attrOriginals.has(el)) attrOriginals.set(el, {});
+            var store = attrOriginals.get(el);
+            if (!(a in store)) store[a] = val;
+            el.setAttribute(a, en);
+          }
+        } else if (attrOriginals.has(el)) {
+          var st = attrOriginals.get(el);
+          if (a in st) el.setAttribute(a, st[a]);
+        }
+      }
+    }
+  }
+
   function walk(toEn) {
     var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
     var n;
@@ -211,6 +310,7 @@
       if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
       translateNode(n, toEn);
     }
+    translateAttrs(toEn);
     document.documentElement.lang = toEn ? 'en' : 'es';
     if (toEn && DICT[document.title]) document.title = DICT[document.title];
   }
