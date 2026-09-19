@@ -8,6 +8,7 @@ describe('findRule', () => {
     ['/api/auth/register', 'register'],
     ['/api/signup', 'register'],
     ['/api/auth/forgot-password', 'password'],
+    ['/api/delete-account', 'password'],
     ['/api/valuations/abc/estimate', 'ai-valuation'],
     ['/api/valuations/abc/analyze-photos', 'ai-valuation'],
     ['/api/leads/abc/score', 'ai-other'],

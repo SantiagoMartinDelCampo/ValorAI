@@ -30,7 +30,7 @@ export const RATE_LIMITS: RateLimitRule[] = [
   // Auth — anti fuerza bruta / spam de emails
   { id: 'login', pattern: /^\/api\/auth\/(callback\/credentials|mobile-login)$/, limit: 10, windowMs: 5 * MIN },
   { id: 'register', pattern: /^\/api\/(auth\/register|signup)$/, limit: 5, windowMs: 10 * MIN },
-  { id: 'password', pattern: /^\/api\/(auth\/(forgot|reset)-password|change-password)$/, limit: 5, windowMs: 10 * MIN },
+  { id: 'password', pattern: /^\/api\/(auth\/(forgot|reset)-password|change-password|delete-account)$/, limit: 5, windowMs: 10 * MIN },
 
   // IA costosa
   {
