@@ -5,6 +5,7 @@ import { Inter } from 'next/font/google';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Analytics } from '@vercel/analytics/react';
 import '@/styles/globals.css';
 
 const inter = Inter({
@@ -46,6 +47,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } }:
     <>
       <Head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       </Head>
       <SessionProvider session={session}>
         <div className={inter.variable}>
@@ -62,6 +64,7 @@ export default function App({ Component, pageProps: { session, ...pageProps } }:
           </AnimatePresence>
         </div>
       </SessionProvider>
+      <Analytics />
     </>
   );
 }

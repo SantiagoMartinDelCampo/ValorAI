@@ -12,9 +12,13 @@ const nextConfig = {
     defaultLocale: 'es',
     localeDetection: false,
   },
-  // Redirect root to /dashboard if logged in (handled via middleware)
-  async redirects() {
-    return [];
+  // La landing es HTML estático prerenderizado (scripts/build-landing.mjs).
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: '/:locale(es|en)', destination: '/landing.html', locale: false },
+      ],
+    };
   },
 };
 

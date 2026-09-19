@@ -40,3 +40,9 @@ next-env.d.ts
 # Archivos temporales de FUSE / docs internos
 .fuse_hidden*
 docs/private/
+
+# Generados por scripts/build-landing.mjs
+/public/landing.html
+/public/landing.js
+/public/robots.txt
+/public/sitemap.xml

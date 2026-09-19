@@ -46,6 +46,9 @@ pages/
   social/            Publicación Facebook/Instagram
   documents/         OCR de escrituras/prediales con Gemini Vision
   api/               API routes (auth, valuations, leads, stripe, whatsapp, meta, cron)
+landing/             Landing pública (App.jsx + template.html). Se compila con
+                     scripts/build-landing.mjs a HTML prerenderizado + bundle
+                     (corre solo en predev/prebuild; genera robots.txt y sitemap.xml)
 components/ui/       Componentes reutilizables (ComparablesPanel, UsageBar, etc.)
 lib/
   gemini.ts          Modelos IA. 2.5 Flash para tareas commodity; modelo avanzado
@@ -96,6 +99,7 @@ npm run dev          # desarrollo
 npm run build        # build de producción
 npm run typecheck    # tsc --noEmit
 npm run lint         # eslint
+npm test             # vitest
 ```
 
 ## Notas de seguridad
@@ -103,4 +107,6 @@ npm run lint         # eslint
 - El service role de Supabase solo se usa server-side (`getServiceClient()`); nunca en el browser.
 - Todos los endpoints de API verifican sesión NextAuth y ownership (`user_id`) antes de operar.
 - Configura spending caps: Google AI Studio (~$50 USD/mes) y límite de gasto de WhatsApp en Meta Business Suite.
-- El rate limiting por IP del middleware es en memoria; en Vercel (multi-instancia) considera Upstash Redis para que sea efectivo.
+- RLS está habilitado en todas las tablas (`supabase/migration_rls_all_tables.sql`): la anon key no puede leer nada; el servidor usa service role.
+- Rate limiting por IP en `lib/rate-limit.ts` (login, registro, reset de password, IA, CRUD). Con `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` el contador es global; sin ellos cae a memoria por instancia (no efectivo en Vercel).
+- `WHATSAPP_APP_SECRET` es obligatorio en producción: sin él el webhook rechaza todo.

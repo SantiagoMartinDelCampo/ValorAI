@@ -1,166 +1,6 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ValorAI — Valuaciones IA para Agentes Inmobiliarios</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-<!-- Inicializa tema ANTES de renderizar para evitar flash -->
-<script>
-  (function() {
-    try {
-      var stored = localStorage.getItem('valorai-theme');
-      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (stored === 'dark' || (!stored && prefersDark)) {
-        document.documentElement.classList.add('dark');
-      }
-    } catch(e) {}
-  })();
-</script>
-
-<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
-
-<style>
-  /* ── Light mode ─────────────────────────── */
-  :root {
-    --green: #10B981;
-    --green-deep: #047857;
-    --green-soft: #ECFDF5;
-    --green-line: #D1FAE5;
-    --bg: #FFFFFF;
-    --card: #FFFFFF;
-    --soft: #F7F9F8;
-    --ink: #0A0F0D;
-    --muted: #6B7B74;
-    --line: #E6EAE8;
-    --primary: var(--ink);
-    --primary-dark: #000000;
-    --secondary: var(--green);
-    --secondary-dark: var(--green-deep);
-    --shadow-sm: 0 1px 2px rgba(10,15,13,0.04);
-    --shadow-md: 0 4px 16px rgba(10,15,13,0.06);
-    --shadow-lg: 0 12px 32px rgba(10,15,13,0.08);
-    --radius: 12px;
-    --radius-sm: 8px;
-  }
-
-  /* ── Dark mode ──────────────────────────── */
-  html.dark {
-    --green: #10B981;
-    --green-deep: #34D399;
-    --green-soft: #0D2B22;
-    --green-line: #1A4535;
-    --bg: #0C110F;
-    --card: #161D1A;
-    --soft: #0C110F;
-    --ink: #EDF2EF;
-    --muted: #8A9B94;
-    --line: #242E2A;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
-    --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
-    --shadow-lg: 0 12px 32px rgba(0,0,0,0.4);
-  }
-
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    font-family: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Geneva, Arial, sans-serif;
-    color: var(--ink);
-    background: var(--bg);
-    font-size: 16px;
-    line-height: 1.55;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-  }
-  h1, h2, h3, h4 { color: var(--ink); margin: 0; font-weight: 500; letter-spacing: -0.025em; }
-  h1 { font-size: clamp(36px, 5.5vw, 56px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
-  h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.15; }
-  h3 { font-size: clamp(22px, 2.4vw, 28px); line-height: 1.25; }
-  p { margin: 0; }
-  a { color: inherit; text-decoration: none; }
-  button { font-family: inherit; cursor: pointer; border: none; background: none; }
-  img { max-width: 100%; display: block; }
-
-  .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
-  .section { padding: 96px 0; }
-  .section-soft { background: var(--soft); }
-  .eyebrow {
-    font-family: 'Microsoft Sans Serif', 'MS Sans Serif', Tahoma, Geneva, Arial, sans-serif;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--green-deep);
-    margin-bottom: 18px;
-    display: inline-flex; align-items: center; gap: 8px;
-  }
-  .eyebrow::before {
-    content: ''; width: 6px; height: 6px; border-radius: 99px;
-    background: var(--green);
-  }
-  .section-head { text-align: center; max-width: 720px; margin: 0 auto 64px; }
-  .section-head p { color: var(--muted); font-size: 18px; margin-top: 16px; }
-
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 14px 26px;
-    border-radius: 999px;
-    font-weight: 500; font-size: 15px;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    letter-spacing: -0.005em;
-  }
-  .btn-primary { background: var(--green); color: #fff; }
-  .btn-primary:hover { background: var(--green-deep); transform: translateY(-1px); }
-  .btn-secondary { background: var(--green); color: #fff; }
-  .btn-secondary:hover { background: var(--green-deep); transform: translateY(-1px); }
-  .btn-outline { background: transparent; border: 1px solid var(--line); color: var(--ink); }
-  .btn-outline:hover { border-color: var(--ink); }
-  .btn-ghost-white { background: transparent; border: 1px solid rgba(255,255,255,0.4); color: #fff; }
-  .btn-ghost-white:hover { background: rgba(255,255,255,0.08); border-color: #fff; }
-  .btn-sm { padding: 9px 18px; font-size: 14px; }
-
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 32px;
-    transition: border-color 0.3s ease, transform 0.3s ease;
-  }
-  .card:hover { border-color: var(--green); transform: translateY(-2px); }
-
-  .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 500;
-    padding: 5px 11px; border-radius: 999px;
-    letter-spacing: 0.01em;
-  }
-  .badge-green { background: var(--green-soft); color: var(--green-deep); border: 1px solid var(--green-line); }
-  .badge-gray { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
-  .badge-blue { background: var(--green-soft); color: var(--green-deep); border: 1px solid var(--green-line); }
-
-  .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s ease; }
-  .reveal.in { opacity: 1; transform: none; }
-
-  body.menu-open { overflow: hidden; }
-
-  @media (max-width: 768px) {
-    .container { padding: 0 20px; }
-    .section { padding: 64px 0; }
-    .section-head { margin-bottom: 40px; }
-  }
-</style>
-</head>
-<body>
-<div id="root"></div>
-
-<script type="text/babel">
-const { useState, useEffect, useRef } = React;
+// Landing pública. Se compila en build (scripts/build-landing.mjs):
+// se prerenderiza a HTML estático y se hidrata con un bundle de producción.
+import React, { useState, useEffect, useRef } from 'react';
 
 // ─── LOGO SVG ───────────────────────────────────────────────────────────────
 const LogoSVG = ({ style }) => (
@@ -445,7 +285,6 @@ function Header() {
     ['Funciones', '#funciones'],
     ['Cómo funciona', '#solucion'],
     ['Precios', '#precios'],
-    ['Testimonios', '#testimonios'],
   ];
 
   return (
@@ -1507,8 +1346,4 @@ function App() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
-</script>
-<script src="/landing.i18n.js"></script>
-</body>
-</html>
+export default App;

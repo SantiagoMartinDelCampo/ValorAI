@@ -1,8 +1,8 @@
 /*
  * Landing i18n layer.
  *
- * The landing renders JSX in-browser via Babel into #root, so the copy only
- * exists as real DOM after React mounts. This script walks the rendered text
+ * The landing (landing/App.jsx) is prerendered in Spanish and then mounted by
+ * React into #root. This script walks the rendered text
  * nodes and swaps Spanish → English on demand, then keeps applying via a
  * MutationObserver as React (re)renders. A floating toggle persists the choice.
  */
