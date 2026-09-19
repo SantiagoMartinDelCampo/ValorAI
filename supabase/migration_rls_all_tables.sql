@@ -16,7 +16,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'users', 'accounts', 'sessions', 'verification_tokens', 'signups',
     'valuations', 'leads', 'follow_up_jobs', 'social_accounts', 'social_posts',
-    'market_analyses', 'documents', 'whatsapp_messages', 'comparables'
+    'market_analyses', 'documents', 'whatsapp_messages', 'comparables', 'push_tokens'
   ]
   LOOP
     IF to_regclass('public.' || t) IS NOT NULL THEN

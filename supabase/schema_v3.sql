@@ -628,6 +628,19 @@ CREATE INDEX IF NOT EXISTS idx_comparables_user      ON comparables(user_id);
 ALTER TABLE valuations ADD COLUMN IF NOT EXISTS price_manually_edited BOOLEAN NOT NULL DEFAULT FALSE;
 
 
+-- ─── Tokens de push (ver migration_push_tokens.sql) ─────
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token       TEXT PRIMARY KEY,                     -- ExponentPushToken[...]
+  user_id     UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform    TEXT,                                 -- ios | android
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_tokens_user ON push_tokens(user_id);
+
+ALTER TABLE push_tokens ENABLE ROW LEVEL SECURITY;
+
 -- ─── RLS en todas las tablas (ver migration_rls_all_tables.sql) ─────
 DO $$
 DECLARE
@@ -636,7 +649,7 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'users', 'accounts', 'sessions', 'verification_tokens', 'signups',
     'valuations', 'leads', 'follow_up_jobs', 'social_accounts', 'social_posts',
-    'market_analyses', 'documents', 'whatsapp_messages', 'comparables'
+    'market_analyses', 'documents', 'whatsapp_messages', 'comparables', 'push_tokens'
   ]
   LOOP
     IF to_regclass('public.' || t) IS NOT NULL THEN

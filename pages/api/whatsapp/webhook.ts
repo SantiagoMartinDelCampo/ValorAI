@@ -9,6 +9,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '@/lib/supabase';
 import { verifyWebhookSignature, phonesMatch, sendWhatsAppText } from '@/lib/whatsapp';
+import { sendPushToUser } from '@/lib/push';
 import { generateBotReply } from '@/lib/whatsapp-bot';
 
 export const config = { api: { bodyParser: false } };
@@ -77,18 +78,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           const match = (leads ?? []).find(l => phonesMatch(l.phone as string, from));
           if (match) { userId = match.user_id; leadId = match.id; }
 
-          await db.from('whatsapp_messages').upsert(
-            {
-              user_id: userId,
-              lead_id: leadId,
-              contact_phone: from.replace(/\D/g, ''),
-              direction: 'in',
-              body,
-              wa_message_id: msg.id ?? null,
-              status: 'received',
-            },
-            { onConflict: 'wa_message_id', ignoreDuplicates: true },
-          );
+          const { data: inserted } = await db
+            .from('whatsapp_messages')
+            .upsert(
+              {
+                user_id: userId,
+                lead_id: leadId,
+                contact_phone: from.replace(/\D/g, ''),
+                direction: 'in',
+                body,
+                wa_message_id: msg.id ?? null,
+                status: 'received',
+              },
+              { onConflict: 'wa_message_id', ignoreDuplicates: true },
+            )
+            .select('id');
+
+          // Solo en la primera entrega (Meta reintenta webhooks)
+          if (match && inserted?.length) {
+            const { data: lead } = await db.from('leads').select('name').eq('id', match.id).single();
+            await sendPushToUser(match.user_id, {
+              title: lead?.name ? `WhatsApp · ${lead.name}` : 'Nuevo mensaje de WhatsApp',
+              body: body.slice(0, 160),
+              data: { type: 'whatsapp', leadId: match.id },
+            });
+          }
 
           // El lead respondió → cancela sus follow-ups pendientes
           if (match) {
