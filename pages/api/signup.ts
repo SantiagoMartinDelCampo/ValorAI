@@ -38,8 +38,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: tt('Error interno. Intenta de nuevo.') });
   }
 
-  // Fire emails without blocking the response — failures are logged, not fatal
-  Promise.all([
+  // Awaited: en serverless la función puede congelarse al responder. Un fallo de email no es fatal.
+  await Promise.all([
     sendWelcomeEmail(normalized),
     sendAdminNotification(normalized),
   ]).catch((err: Error) => console.error('[signup] email error:', err.message));

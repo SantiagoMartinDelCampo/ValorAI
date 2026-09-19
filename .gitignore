@@ -36,3 +36,7 @@ Thumbs.db
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Archivos temporales de FUSE / docs internos
+.fuse_hidden*
+docs/private/

@@ -627,3 +627,23 @@ CREATE INDEX IF NOT EXISTS idx_comparables_user      ON comparables(user_id);
 -- Precio editable manualmente por el agente
 ALTER TABLE valuations ADD COLUMN IF NOT EXISTS price_manually_edited BOOLEAN NOT NULL DEFAULT FALSE;
 
+
+-- ─── RLS en todas las tablas (ver migration_rls_all_tables.sql) ─────
+DO $$
+DECLARE
+  t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'users', 'accounts', 'sessions', 'verification_tokens', 'signups',
+    'valuations', 'leads', 'follow_up_jobs', 'social_accounts', 'social_posts',
+    'market_analyses', 'documents', 'whatsapp_messages', 'comparables'
+  ]
+  LOOP
+    IF to_regclass('public.' || t) IS NOT NULL THEN
+      EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    END IF;
+  END LOOP;
+END $$;
+
+-- Verificación: debe devolver 0 filas.
+-- SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND NOT rowsecurity;

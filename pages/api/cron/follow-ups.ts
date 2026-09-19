@@ -12,10 +12,11 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '@/lib/supabase';
 import { FOLLOWUP_SEQUENCE, renderStep } from '@/lib/followups';
 import { sendFollowUpEmail } from '@/lib/email';
+import { safeEqual } from '@/lib/secure-compare';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(req.headers.authorization ?? '', `Bearer ${secret}`)) {
     return res.status(401).json({ error: 'No autorizado' });
   }
 

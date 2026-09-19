@@ -17,6 +17,7 @@
  *   - Redirect URI válido: {NEXTAUTH_URL}/api/meta/callback
  */
 import crypto from 'crypto';
+import { safeEqual } from '@/lib/secure-compare';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 
@@ -35,7 +36,7 @@ export function verifyState(state: string): string | null {
     const [userId, nonce, sig] = decoded.split('.');
     const secret = process.env.NEXTAUTH_SECRET ?? 'dev-secret';
     const expected = crypto.createHmac('sha256', secret).update(`${userId}.${nonce}`).digest('hex').slice(0, 32);
-    return sig === expected ? userId : null;
+    return safeEqual(sig, expected) ? userId : null;
   } catch {
     return null;
   }

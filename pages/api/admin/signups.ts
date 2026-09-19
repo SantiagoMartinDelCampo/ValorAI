@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '@/lib/supabase';
+import { safeEqual } from '@/lib/secure-compare';
 
 const ADMIN_SECRET = process.env.ADMIN_SECRET;
 
@@ -12,7 +13,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const auth = req.headers.authorization ?? '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null;
 
-  if (!ADMIN_SECRET || token !== ADMIN_SECRET) {
+  if (!ADMIN_SECRET || !token || !safeEqual(token, ADMIN_SECRET)) {
     return res.status(401).json({ error: 'No autorizado' });
   }
 

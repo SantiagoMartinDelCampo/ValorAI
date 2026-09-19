@@ -96,7 +96,7 @@ export async function sendWhatsAppTemplate(
 /** Valida la firma HMAC del webhook (X-Hub-Signature-256). */
 export function verifyWebhookSignature(rawBody: Buffer, signature: string | undefined): boolean {
   const secret = process.env.WHATSAPP_APP_SECRET;
-  if (!secret) return true; // sin secret configurado, no validamos (modo dev)
+  if (!secret) return process.env.NODE_ENV !== 'production'; // solo dev acepta webhooks sin firmar
   if (!signature) return false;
   const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   try {
