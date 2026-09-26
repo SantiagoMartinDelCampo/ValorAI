@@ -1,6 +1,5 @@
 import type { AppProps } from 'next/app';
 import { SessionProvider } from 'next-auth/react';
-import Head from 'next/head';
 import { Inter } from 'next/font/google';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
@@ -13,19 +12,6 @@ const inter = Inter({
   variable: '--font-inter',
   display: 'swap',
 });
-
-// Script que se ejecuta ANTES de que React hidrate — evita flash de tema incorrecto
-const themeScript = `
-  (function() {
-    try {
-      var stored = localStorage.getItem('valorai-theme');
-      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (stored === 'dark' || (!stored && prefersDark)) {
-        document.documentElement.classList.add('dark');
-      }
-    } catch(e) {}
-  })();
-`;
 
 export default function App({ Component, pageProps: { session, ...pageProps } }: AppProps) {
   const router = useRouter();
@@ -45,10 +31,6 @@ export default function App({ Component, pageProps: { session, ...pageProps } }:
 
   return (
     <>
-      <Head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-      </Head>
       <SessionProvider session={session}>
         <div className={inter.variable}>
           {/* Solo entrada: sin esperar a que la página anterior termine de salir */}
