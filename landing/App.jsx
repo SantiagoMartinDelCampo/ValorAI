@@ -346,7 +346,7 @@ function Hero() {
             Valúa cualquier propiedad en minutos. <span className="accent">No en días.</span>
           </h1>
           <p className="hero-sub fu" style={{ animationDelay: '.3s' }}>
-            Precio con IA, CRM de leads, descripciones y reportes PDF con tu marca. Todo lo que un agente inmobiliario necesita, en un solo lugar.
+            Precio con IA, CRM de leads, descripciones y reportes PDF profesionales. Todo lo que un agente inmobiliario necesita, en un solo lugar.
           </p>
           <div className="hero-ctas fu" style={{ animationDelay: '.4s' }}>
             <a href="/auth/signup" className="btn btn-primary btn-lg">Empezar gratis <Arrow /></a>
@@ -471,7 +471,7 @@ function Features() {
     { title: 'Descripciones que venden', copy: 'Listas para portales y redes, en tu tono.', Demo: TypewriterDemo },
     { title: 'Un CRM que se mueve contigo', copy: 'Arrastra, puntúa y da seguimiento sin perder un lead.', Demo: KanbanDemo },
     { title: 'WhatsApp que responde 24/7', copy: 'El bot atiende y tú recibes el lead calificado.', Demo: ChatDemo },
-    { title: 'Reportes PDF con tu marca', copy: 'Lo que tu cliente firma, se ve profesional.', Demo: PdfDemo },
+    { title: 'Reportes PDF profesionales', copy: 'Lo que tu cliente recibe, se ve profesional.', Demo: PdfDemo },
   ];
 
   return (
