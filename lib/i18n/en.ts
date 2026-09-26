@@ -758,6 +758,8 @@ const en: Record<string, string> = {
   'Cerrado ✓': 'Closed ✓',
   'en negociación': 'in negotiation',
   'Ver planes': 'See plans',
+  'Mostrar contraseña': 'Show password',
+  'Ocultar contraseña': 'Hide password',
   'Rendimiento bruto estimado': 'Estimated gross yield',
   '{n} leads activos': '{n} active leads',
   'Mercado a la baja ↘': 'Falling market ↘',

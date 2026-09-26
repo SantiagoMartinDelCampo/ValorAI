@@ -115,3 +115,7 @@ html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
 html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.32); }
 html.dark .text-amber-600,
 html.dark .text-amber-700 { color: #FBBF24; }
+
+/* Edge/IE traen su propio botón de "ver contraseña"; usamos el nuestro */
+input::-ms-reveal,
+input::-ms-clear { display: none; }
