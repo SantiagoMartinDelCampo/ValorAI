@@ -331,7 +331,16 @@
   .sheet-line { display: block; height: 4px; border-radius: 3px; background: #E4E4E7; }
 
   @media (max-width: 980px) {
-    .hero-grid { grid-template-columns: 1fr; padding-top: 64px; padding-bottom: 72px; }
+    /* .hero .hero-grid gana a la regla móvil de .container (padding: 0 20px) */
+    .hero .hero-grid { grid-template-columns: 1fr; padding-top: 56px; padding-bottom: 64px; gap: 48px; }
+    /* Hero apilado: todo centrado y simétrico */
+    .hero-copy { align-items: center; text-align: center; }
+    .hero-title { text-wrap: balance; }
+    .hero-sub { margin-inline: auto; text-wrap: pretty; }
+    .hero-ctas { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); justify-content: center; width: 100%; }
+    .hero-ctas .btn { padding: 0 16px; }
+    .hero-trust { justify-content: center; column-gap: 20px; row-gap: 6px; }
+    .hero-trust i { display: none; }
     .hw-body { grid-template-columns: 1fr; }
     .hw-side { display: none; }
     .hero-toast { display: none; }
