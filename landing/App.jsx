@@ -405,9 +405,9 @@ function Problem() {
           <h2>Tu tiempo se va en lo que no vende.</h2>
           <p>Cada hora frente a una hoja de cálculo es una hora menos frente a un cliente. Hoy, los agentes mexicanos pierden semanas enteras en procesos que la IA resuelve en segundos.</p>
         </div>
-        <div className="problem-grid reveal" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 24 }}>
+        <div className="problem-grid">
           {cards.map((c) => (
-            <div key={c.title} className="card" style={{ padding: 32 }}>
+            <div key={c.title} className="card reveal" style={{ padding: 32 }}>
               <div style={{ width: 48, height: 48, borderRadius: 12, background: 'var(--green-soft)', color: 'var(--green-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24 }}>{c.icon}</div>
               <h3 style={{ fontSize: 22, marginBottom: 12, letterSpacing: '-0.02em' }}>{c.title}</h3>
               <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 24 }}>{c.copy}</p>
@@ -416,7 +416,6 @@ function Problem() {
           ))}
         </div>
       </div>
-      <style>{`@media (max-width: 900px) { .problem-grid { grid-template-columns: 1fr !important; } }`}</style>
     </section>
   );
 }
@@ -440,14 +439,14 @@ function Solution() {
           <p>Cuatro pasos. Tú haces el primero, ValorAI hace los otros tres. Mientras tomas un café, ya tienes valuación, descripción y un bot atendiendo a tus prospectos.</p>
         </div>
         <div className="timeline reveal" style={{ position: 'relative', maxWidth: 920, margin: '0 auto' }}>
-          <div aria-hidden="true" style={{ position: 'absolute', left: 39, top: 30, bottom: 30, width: 1, background: 'var(--line)' }} className="timeline-rail" />
+          <div aria-hidden="true" className="timeline-rail" />
           {steps.map((s, i) => (
-            <div key={s.n} style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: 24, marginBottom: i === steps.length - 1 ? 0 : 24, alignItems: 'flex-start' }}>
-              <div style={{ width: 80, height: 80, borderRadius: '50%', background: 'var(--card)', border: '1px solid var(--line)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'var(--green-deep)', position: 'relative', zIndex: 2 }}>
+            <div key={s.n} className="timeline-step">
+              <div className="timeline-dot">
                 {s.icon}
                 <div style={{ fontSize: 10, fontWeight: 500, marginTop: 4, color: 'var(--muted)' }}>{s.n}</div>
               </div>
-              <div className="card" style={{ padding: '24px 28px' }}>
+              <div className="card timeline-card">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, flexWrap: 'wrap' }}>
                   <h3 style={{ fontSize: 20 }}>{s.title}</h3>
                   <span className="badge badge-green">{s.pill}</span>
@@ -567,7 +566,7 @@ function Pricing() {
           </div>
         </div>
 
-        <div className="pricing-grid reveal" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 20, alignItems: 'stretch' }}>
+        <div className="pricing-grid reveal">
           {plans.map((p) => (
             <div key={p.name} style={{ background: 'var(--card)', border: p.highlight ? '1px solid var(--green)' : '1px solid var(--line)', borderRadius: 16, padding: 32, position: 'relative', display: 'flex', flexDirection: 'column' }}>
               {p.highlight && (
@@ -602,15 +601,6 @@ function Pricing() {
           ))}
         </div>
       </div>
-      <style>{`
-        @media (max-width: 1100px) {
-          .pricing-grid { grid-template-columns: repeat(2, 1fr) !important; }
-          .pricing-grid > div { transform: none !important; }
-        }
-        @media (max-width: 600px) {
-          .pricing-grid { grid-template-columns: 1fr !important; }
-        }
-      `}</style>
     </section>
   );
 }
@@ -663,11 +653,11 @@ function PricingTable() {
   return (
     <section ref={ref} style={{ paddingBottom: 80 }}>
       <div className="container">
-        <div className="reveal" style={{ overflowX: 'auto' }}>
-          <div style={{ minWidth: 640 }}>
+        <div className="reveal cmp-scroll">
+          <div className="cmp-table">
 
             {/* Sticky header */}
-            <div style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, gap: 0, position: 'sticky', top: 72, zIndex: 10, background: 'var(--bg)', borderBottom: '2px solid var(--line)', paddingBottom: 12, marginBottom: 0 }}>
+            <div className="cmp-row cmp-head" style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, gap: 0, position: 'sticky', top: 72, zIndex: 10, background: 'var(--bg)', borderBottom: '2px solid var(--line)', paddingBottom: 12, marginBottom: 0 }}>
               <div />
               {plans.map((p, i) => (
                 <div key={p} style={{ textAlign: 'center', padding: '12px 8px', background: isPro(i) ? 'var(--green-soft)' : 'transparent', borderRadius: isPro(i) ? '12px 12px 0 0' : 0 }}>
@@ -681,7 +671,7 @@ function PricingTable() {
             {rows.map((group) => (
               <div key={group.group}>
                 {/* Group header */}
-                <div style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: 'var(--soft)', padding: '10px 0' }}>
+                <div className="cmp-row" style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: 'var(--soft)', padding: '10px 0' }}>
                   <div style={{ paddingLeft: 4, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--muted)' }}>{group.group}</div>
                   {plans.map((p, i) => (
                     <div key={p} style={{ background: isPro(i) ? 'var(--green-soft)' : 'transparent' }} />
@@ -689,7 +679,7 @@ function PricingTable() {
                 </div>
                 {/* Feature rows */}
                 {group.items.map((row, ri) => (
-                  <div key={row.label} style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: ri % 2 === 0 ? 'var(--bg)' : 'var(--soft)' }}>
+                  <div key={row.label} className="cmp-row" style={{ display: 'grid', gridTemplateColumns: `${FEAT_W} repeat(4, ${COL_W})`, borderTop: '1px solid var(--line)', background: ri % 2 === 0 ? 'var(--bg)' : 'var(--soft)' }}>
                     <div style={{ padding: '13px 4px', fontSize: 13.5, color: 'var(--ink)' }}>{row.label}</div>
                     {row.values.map((v, i) => (
                       <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '13px 8px', background: isPro(i) ? 'rgba(16,185,129,0.05)' : 'transparent', fontSize: 13, fontWeight: typeof v === 'string' ? 500 : 400, color: typeof v === 'string' ? 'var(--ink)' : undefined, textAlign: 'center' }}>
@@ -716,7 +706,7 @@ function Testimonials() {
   return (
     <section id="testimonios" className="section section-soft" ref={ref}>
       <div className="container">
-        <div className="reveal" style={{ padding: '32px 40px', background: 'var(--card)', borderRadius: 16, border: '1px solid var(--line)', display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24, textAlign: 'center' }}>
+        <div className="stats-grid reveal">
           {[['10h', 'menos trabajo manual / semana'], ['±7%', 'accuracy en valuación'], ['3 min', 'de formulario a resultado'], ['24/7', 'CRM siempre activo']].map(([n, l]) => (
             <div key={n}>
               <div style={{ fontSize: 36, fontWeight: 500, color: 'var(--ink)', letterSpacing: '-0.035em' }}>{n}</div>
@@ -1177,9 +1167,9 @@ function PowerFeatures() {
           <p>Más allá de la valuación. ValorAI cubre todo el ciclo: captación, negociación, cierre y seguimiento — con IA en cada paso.</p>
         </div>
 
-        <div className="reveal" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20 }}>
+        <div className="tools-grid">
           {features.map((f) => (
-            <div key={f.title} className="card" style={{ padding: '28px 24px' }}>
+            <div key={f.title} className="card tool-card reveal">
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--green-soft)', color: 'var(--green-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   {f.icon}
@@ -1199,7 +1189,6 @@ function PowerFeatures() {
           <p style={{ marginTop: 14, fontSize: 13, color: 'var(--muted)' }}>14 días gratis · Sin permanencia · Cancela cuando quieras</p>
         </div>
       </div>
-      <style>{`@media (max-width: 900px) { #funciones .reveal > div { grid-template-columns: 1fr 1fr !important; } } @media (max-width: 600px) { #funciones .reveal > div { grid-template-columns: 1fr !important; } }`}</style>
     </section>
   );
 }
