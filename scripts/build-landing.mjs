@@ -83,10 +83,15 @@ try {
   });
 
   const hash = createHash('sha256').update(js).digest('hex').slice(0, 10);
+  const i18nHash = createHash('sha256')
+    .update(await readFile(r('public/landing.i18n.js')))
+    .digest('hex')
+    .slice(0, 10);
   const template = await readFile(r('landing/template.html'), 'utf8');
   const page = template
     .replace('<!--APP-->', html())
     .replace('<!--HASH-->', hash)
+    .replace('<!--I18N_HASH-->', i18nHash)
     .replace('<!--JSONLD-->', jsonLd)
     .replaceAll('<!--SITE_URL-->', siteUrl);
   await writeFile(r('public/landing.html'), page);

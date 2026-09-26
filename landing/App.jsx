@@ -10,215 +10,201 @@ const LogoSVG = ({ style }) => (
 );
 
 // ─── REVEAL HOOK ────────────────────────────────────────────────────────────
+// Aparición al hacer scroll: cada .reveal entra por separado, escalonado 80 ms,
+// en cuanto asoma en pantalla (sin huecos en blanco en secciones altas).
 function useReveal() {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) {
-        el.classList.add('in');
-        el.querySelectorAll('.reveal').forEach((r) => r.classList.add('in'));
-        io.disconnect();
-      }
-    }, { threshold: 0.12 });
-    io.observe(el);
+    const items = [el, ...el.querySelectorAll('.reveal')];
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const siblings = [...e.target.parentElement.children].filter((c) => c.classList.contains('reveal'));
+        e.target.style.transitionDelay = `${Math.min(siblings.indexOf(e.target), 6) * 80}ms`;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0 });
+    items.forEach((i) => io.observe(i));
     return () => io.disconnect();
   }, []);
   return ref;
 }
 
-// ─── MOCKUP CONSTANTS ───────────────────────────────────────────────────────
-const mockBase = {
-  background: 'var(--card)', borderRadius: 16,
-  boxShadow: 'var(--shadow-lg)',
-  border: '1px solid var(--line)', overflow: 'hidden', fontSize: 12,
-  color: 'var(--ink)', lineHeight: 1.4,
-};
-const GREEN = 'var(--green)', GREEN_DEEP = 'var(--green-deep)', GREEN_SOFT = 'var(--green-soft)';
-const INK = 'var(--ink)', MUTED = 'var(--muted)', LINE = 'var(--line)', SOFT = 'var(--soft)';
-const chip = (bg, color) => ({
-  display: 'inline-flex', alignItems: 'center', gap: 4,
-  fontSize: 10, fontWeight: 500, padding: '3px 8px', borderRadius: 999, background: bg, color,
-});
-const Dot = ({ c }) => <span style={{ width: 7, height: 7, borderRadius: 99, background: c, display: 'inline-block' }} />;
-
-function MockupBrowserHeader({ url }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderBottom: '1px solid ' + LINE, background: SOFT }}>
-      <div style={{ display: 'flex', gap: 5 }}>
-        <Dot c={LINE} /><Dot c={LINE} /><Dot c={LINE} />
-      </div>
-      <div style={{ flex: 1, background: 'var(--bg)', border: '1px solid ' + LINE, borderRadius: 6, padding: '4px 10px', fontSize: 11, color: MUTED }}>{url}</div>
-    </div>
-  );
+// ─── HOOKS DE ANIMACIÓN ─────────────────────────────────────────────────────
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function ValuationMockup() {
-  return (
-    <div style={mockBase}>
-      <MockupBrowserHeader url="valorai.mx/valuar" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0 }}>
-        <div style={{ padding: 20, borderRight: '1px solid ' + LINE }}>
-          <div style={{ fontSize: 10, color: MUTED, fontWeight: 500, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14 }}>Nueva valuación</div>
-          {[
-            { label: 'Dirección', value: 'Av. Reforma 222, Cuauhtémoc' },
-            { label: 'Metros²', value: '124 m²' },
-            { label: 'Recámaras', value: '3' },
-            { label: 'Baños', value: '2.5' },
-          ].map((f) => (
-            <div key={f.label} style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 9, color: MUTED, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>{f.label}</div>
-              <div style={{ background: 'var(--bg)', border: '1px solid ' + LINE, padding: '7px 10px', borderRadius: 6, fontSize: 11, fontWeight: 500, color: INK }}>{f.value}</div>
-            </div>
-          ))}
-          <div style={{ marginTop: 14, background: GREEN, color: '#fff', padding: '9px 12px', borderRadius: 999, fontSize: 11, fontWeight: 500, textAlign: 'center' }}>Valuar propiedad →</div>
-        </div>
-        <div style={{ padding: 20, background: 'var(--card)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-            <div style={{ width: 6, height: 6, borderRadius: 99, background: GREEN, boxShadow: '0 0 0 4px rgba(16,185,129,0.18)' }} />
-            <span style={{ fontSize: 9, fontWeight: 600, color: GREEN_DEEP, letterSpacing: 0.8 }}>VALUACIÓN COMPLETA · 1.8s</span>
-          </div>
-          <div style={{ fontSize: 10, color: MUTED, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 }}>Valor estimado</div>
-          <div style={{ fontSize: 30, fontWeight: 500, color: INK, letterSpacing: '-0.03em', lineHeight: 1 }}>$4.85M</div>
-          <div style={{ fontSize: 10, color: MUTED, marginTop: 4, marginBottom: 16 }}>Rango: $4.51M – $5.19M · ±7%</div>
-          <div style={{ fontSize: 9, color: MUTED, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>Confianza · 92%</div>
-          <div style={{ height: 4, background: SOFT, borderRadius: 99, overflow: 'hidden', marginBottom: 16 }}>
-            <div style={{ width: '92%', height: '100%', background: GREEN }} />
-          </div>
-          <div style={{ fontSize: 9, color: MUTED, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>Comparables</div>
-          {[['Calle Berlín 18', '$4.6M'], ['Edif. Niza 44', '$5.1M'], ['Hamburgo 209', '$4.9M']].map(([n, v], idx) => (
-            <div key={n} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, padding: '5px 0', borderTop: idx === 0 ? 'none' : '1px solid ' + LINE }}>
-              <span style={{ color: MUTED }}>{n}</span>
-              <span style={{ fontWeight: 600, color: INK }}>{v}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+// Interpola 0→1 con easing de salida durante `duration` ms, tras `delay` ms.
+function useEaseIn(duration, delay) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (prefersReducedMotion()) { setT(1); return; }
+    let frame;
+    const start = performance.now() + delay;
+    const tick = (now) => {
+      const p = Math.min(1, Math.max(0, (now - start) / duration));
+      setT(1 - Math.pow(1 - p, 4));
+      if (p < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [duration, delay]);
+  return t;
 }
 
-function DescriptionMockup() {
-  const text = "Espectacular departamento en Cuauhtémoc, ubicado en una zona privilegiada con acceso inmediato al Paseo de la Reforma. 124 m² de construcción que ofrecen 3 amplias recámaras, 2.5 baños completos y cocina integral con acabados de lujo. La propiedad cuenta con iluminación natural abundante, pisos de madera, y vista panorámica.";
-  return (
-    <div style={mockBase}>
-      <MockupBrowserHeader url="valorai.mx/descripcion" />
-      <div style={{ padding: 20 }}>
-        <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-          <div style={{ width: 110, height: 90, background: 'repeating-linear-gradient(45deg,' + LINE + ',' + LINE + ' 6px,' + SOFT + ' 6px,' + SOFT + ' 12px)', border: '1px solid ' + LINE, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, color: MUTED }}>foto propiedad</div>
-          <div style={{ flex: 1 }}>
-            <span style={chip(GREEN_SOFT, GREEN_DEEP)}>
-              <span style={{ width: 5, height: 5, borderRadius: 99, background: GREEN }} />
-              GENERANDO · 4.2s
-            </span>
-            <div style={{ marginTop: 8, fontSize: 14, fontWeight: 600, color: INK, letterSpacing: '-0.01em' }}>Departamento moderno en Reforma</div>
-            <div style={{ display: 'flex', gap: 5, marginTop: 6 }}>
-              {['SEO ✓', '182 palabras', 'ES'].map(t => (
-                <span key={t} style={chip(SOFT, MUTED)}>{t}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div style={{ background: SOFT, border: '1px solid ' + LINE, borderRadius: 8, padding: 12, fontSize: 11, color: INK, lineHeight: 1.6, maxHeight: 110, overflow: 'hidden', position: 'relative' }}>
-          {text}
-          <div style={{ position: 'absolute', inset: 'auto 0 0 0', height: 30, background: 'linear-gradient(180deg,transparent,' + SOFT + ')' }} />
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-          <div style={{ flex: 1, background: GREEN, color: '#fff', padding: '8px 10px', borderRadius: 999, fontSize: 10, fontWeight: 500, textAlign: 'center' }}>Copiar → Inmuebles24</div>
-          <div style={{ background: 'var(--card)', border: '1px solid ' + LINE, color: INK, padding: '8px 14px', borderRadius: 999, fontSize: 10, fontWeight: 500 }}>Regenerar</div>
-        </div>
-      </div>
-    </div>
-  );
-}
+const formatMXN = (n) => '$' + Math.round(n).toLocaleString('es-MX');
 
-function CRMMockup() {
-  const cols = [
-    { title: 'Nuevo', count: 12, items: [{ n: 'C. Ruiz', p: '$3.2M', src: 'WhatsApp' }, { n: 'A. Mendoza', p: '$5.8M', src: 'WhatsApp' }] },
-    { title: 'Contactado', count: 7, items: [{ n: 'L. Silva', p: '$4.1M', src: 'Email' }, { n: 'R. Castro', p: '$6.5M', src: 'Web' }] },
-    { title: 'Cerrado', count: 4, items: [{ n: 'M. Vega', p: '$4.9M', src: 'Web' }] },
-  ];
+// ─── HERO: VENTANA DEL PRODUCTO ─────────────────────────────────────────────
+function HeroWindow() {
+  const t = useEaseIn(1800, 1100);
   return (
-    <div style={mockBase}>
-      <MockupBrowserHeader url="valorai.mx/crm" />
-      <div style={{ display: 'flex', borderBottom: '1px solid ' + LINE }}>
-        {[{ l: 'Leads activos', v: '23', t: '+5 hoy' }, { l: 'Pipeline', v: '$48M', t: '+12%' }, { l: 'Tasa cierre', v: '34%', t: '+4 pts' }].map((s, i) => (
-          <div key={s.l} style={{ flex: 1, padding: 14, borderRight: i < 2 ? '1px solid ' + LINE : 'none' }}>
-            <div style={{ fontSize: 9, color: MUTED, textTransform: 'uppercase', letterSpacing: 0.5 }}>{s.l}</div>
-            <div style={{ fontSize: 18, fontWeight: 500, color: INK, marginTop: 4, letterSpacing: '-0.02em' }}>{s.v}</div>
-            <div style={{ fontSize: 10, color: GREEN_DEEP, fontWeight: 500, marginTop: 2 }}>{s.t}</div>
+    <div className="hero-window">
+      <div className="hw-bar">
+        <span /><span /><span />
+        <div className="hw-url">app.valorai.mx/valuaciones/v-2841</div>
+      </div>
+      <div className="hw-body">
+        <div className="hw-main">
+          <div>
+            <div className="hw-meta">Casa · 3 rec · 2.5 baños · 180 m²</div>
+            <div className="hw-address">Av. Reforma 222, Cuauhtémoc, CDMX</div>
           </div>
-        ))}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, padding: 14, background: SOFT }}>
-        {cols.map((col) => (
-          <div key={col.title}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 10, fontWeight: 600, color: INK }}>{col.title}</span>
-              <span style={{ fontSize: 9, color: MUTED, background: 'var(--card)', padding: '1px 6px', borderRadius: 99, border: '1px solid ' + LINE }}>{col.count}</span>
-            </div>
-            {col.items.map((it) => (
-              <div key={it.n} style={{ background: 'var(--card)', border: '1px solid ' + LINE, borderRadius: 8, padding: 9, marginBottom: 6 }}>
-                <div style={{ fontSize: 10, fontWeight: 600, color: INK }}>{it.n}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 5 }}>
-                  <span style={{ fontSize: 9, color: MUTED }}>{it.src}</span>
-                  <span style={{ fontSize: 10, fontWeight: 600, color: GREEN_DEEP }}>{it.p}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ─── MAPS MOCKUP ─────────────────────────────────────────────────────────────
-function MapsMockup() {
-  const amenities = [
-    { icon: '🏫', label: 'Escuelas', value: '4 cercanas', color: '#3B82F6' },
-    { icon: '🚇', label: 'Metro', value: '350 m', color: '#10B981' },
-    { icon: '🏥', label: 'Hospital', value: '1.2 km', color: '#EF4444' },
-    { icon: '🛒', label: 'Supermercado', value: '200 m', color: '#F59E0B' },
-  ];
-  return (
-    <div style={mockBase}>
-      <MockupBrowserHeader url="valorai.mx/valuations/ubicacion" />
-      {/* Mini mapa simulado */}
-      <div style={{ position: 'relative', height: 130, background: 'linear-gradient(135deg,#e8f4ea 0%,#d1ead4 40%,#c8e6c9 100%)', overflow: 'hidden' }}>
-        {/* Calles */}
-        <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: 2, background: 'rgba(255,255,255,0.7)' }} />
-        <div style={{ position: 'absolute', top: 0, bottom: 0, left: '40%', width: 2, background: 'rgba(255,255,255,0.7)' }} />
-        <div style={{ position: 'absolute', top: '30%', left: 0, right: 0, height: 1, background: 'rgba(255,255,255,0.4)' }} />
-        {/* Pin propiedad */}
-        <div style={{ position: 'absolute', top: '42%', left: '36%', background: GREEN, color: '#fff', fontSize: 9, fontWeight: 700, padding: '3px 7px', borderRadius: 99, boxShadow: '0 2px 8px rgba(16,185,129,0.4)', whiteSpace: 'nowrap' }}>
-          📍 Tu propiedad
-        </div>
-        {/* Pins amenidades */}
-        {[{ t: '🏫', x: '20%', y: '20%' }, { t: '🚇', x: '58%', y: '60%' }, { t: '🛒', x: '70%', y: '25%' }, { t: '🏥', x: '15%', y: '65%' }].map((p, i) => (
-          <div key={i} style={{ position: 'absolute', left: p.x, top: p.y, fontSize: 14, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))' }}>{p.t}</div>
-        ))}
-        {/* Badge Google Maps */}
-        <div style={{ position: 'absolute', bottom: 6, right: 8, fontSize: 8, color: 'rgba(0,0,0,0.4)', fontWeight: 500 }}>Google Maps</div>
-      </div>
-      {/* Amenidades */}
-      <div style={{ padding: '10px 14px' }}>
-        <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.6, color: MUTED, marginBottom: 8 }}>Entorno analizado por IA</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-          {amenities.map((a) => (
-            <div key={a.label} style={{ display: 'flex', alignItems: 'center', gap: 6, background: SOFT, borderRadius: 6, padding: '6px 8px', border: '1px solid ' + LINE }}>
-              <span style={{ fontSize: 13 }}>{a.icon}</span>
+          <div className="hw-card">
+            <div className="hw-row">
               <div>
-                <div style={{ fontSize: 9, color: MUTED }}>{a.label}</div>
-                <div style={{ fontSize: 10, fontWeight: 600, color: INK }}>{a.value}</div>
+                <div className="hw-meta">Valor estimado</div>
+                <div className="hw-price" data-i18n-skip="">{formatMXN(4850000 * t)}</div>
+              </div>
+              <div className="hw-ring" data-i18n-skip="">
+                <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                  <circle cx="32" cy="32" r="28" fill="none" stroke="var(--line)" strokeWidth="4" />
+                  <circle className="ring-fill" cx="32" cy="32" r="28" fill="none" stroke="var(--green)" strokeWidth="4" strokeLinecap="round" strokeDasharray="176" strokeDashoffset={176 - 162 * t} />
+                </svg>
+                <div className="hw-ring-label"><strong>{Math.round(92 * t)}%</strong><span>confianza</span></div>
               </div>
             </div>
+            <div>
+              <div className="hw-range">
+                <div className="hw-range-fill" />
+                <div className="hw-range-marker" />
+              </div>
+              <div className="hw-range-labels"><span>$4.51M</span><span>$5.19M</span></div>
+            </div>
+          </div>
+        </div>
+        <div className="hw-side">
+          <div className="hw-meta">Comparables</div>
+          {[['Calle Berlín 18', '$4.60M'], ['Río Nilo 64', '$5.10M'], ['Hamburgo 205', '$4.90M']].map(([n, p], i) => (
+            <div key={n} className="hw-comp" style={{ animationDelay: `${1.5 + i * 0.15}s` }}><span>{n}</span><strong>{p}</strong></div>
           ))}
+          <div className="hw-note" style={{ animationDelay: '1.95s' }}>3 comparables a menos de 800 m respaldan el rango.</div>
         </div>
-        <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--green-soft)', border: '1px solid var(--green-line)', borderRadius: 6, padding: '6px 10px' }}>
-          <span style={{ fontSize: 10, color: GREEN_DEEP, fontWeight: 600 }}>Confianza de valuación</span>
-          <span style={{ fontSize: 13, fontWeight: 700, color: GREEN_DEEP }}>93%</span>
+      </div>
+    </div>
+  );
+}
+
+function HeroToast() {
+  return (
+    <div className="hero-toast">
+      <div className="avatar-soft">AM</div>
+      <div>
+        <div className="toast-head"><strong>Andrea M.</strong><span>WhatsApp · ahora</span></div>
+        <div className="toast-body">¿Sigue disponible el depto en Polanco? Me interesa agendar visita.</div>
+      </div>
+    </div>
+  );
+}
+
+// ─── BENTO: DEMOS ANIMADAS ──────────────────────────────────────────────────
+const TYPED_COPY = {
+  es: 'Luminosa casa en Coyoacán con jardín privado, cocina integral y acabados de cantera. A dos calles del Jardín Centenario, ideal para familias que buscan tranquilidad sin alejarse de la ciudad.',
+  en: 'Bright house in Coyoacán with a private garden, fitted kitchen and quarry-stone finishes. Two blocks from Jardín Centenario, ideal for families seeking calm without leaving the city.',
+};
+
+// El texto se escribe letra por letra; el idioma se lee del <html lang> que fija landing.i18n.js.
+function TypewriterDemo() {
+  const [n, setN] = useState(0);
+  const [lang, setLang] = useState('es');
+  useEffect(() => {
+    const full = () => TYPED_COPY[document.documentElement.lang === 'en' ? 'en' : 'es'];
+    if (prefersReducedMotion()) { setN(full().length); return; }
+    const id = setInterval(() => {
+      setLang(document.documentElement.lang === 'en' ? 'en' : 'es');
+      setN((prev) => (prev > full().length + 60 ? 0 : prev + 1));
+    }, 38);
+    return () => clearInterval(id);
+  }, []);
+  const text = TYPED_COPY[lang];
+  return (
+    <div className="demo-panel demo-type" aria-label={text} data-i18n-skip="">
+      <div className="demo-label">Descripción · generando</div>
+      <span aria-hidden="true">{text.slice(0, n)}</span><span className="caret" aria-hidden="true" />
+    </div>
+  );
+}
+
+function MapDemo() {
+  return (
+    <div className="demo-panel demo-map" aria-hidden="true">
+      <svg width="100%" height="100%" viewBox="0 0 520 316" preserveAspectRatio="xMidYMid slice">
+        <g stroke="var(--map-road)" strokeWidth="10" fill="none" strokeLinecap="round">
+          <path d="M-20 80 C 120 60, 220 140, 540 110" /><path d="M60 -20 C 90 120, 70 220, 110 340" />
+          <path d="M-20 240 C 160 220, 300 260, 540 230" /><path d="M330 -20 C 300 100, 360 200, 320 340" />
+        </g>
+        <g stroke="var(--map-street)" strokeWidth="4" fill="none">
+          <path d="M-20 170 L 540 150" /><path d="M200 -20 L 230 340" /><path d="M430 -20 L 450 340" />
+        </g>
+      </svg>
+      <span className="pin pin-main" style={{ left: '52%', top: '46%' }} />
+      <span className="pin" style={{ left: '30%', top: '28%', animationDelay: '.8s' }} />
+      <span className="pin" style={{ left: '72%', top: '62%', animationDelay: '1.6s' }} />
+      <span className="pin" style={{ left: '63%', top: '20%', animationDelay: '.4s' }} />
+      <div className="map-stats">
+        <div><span>Tu propiedad</span><strong>$4.85M</strong></div>
+        <div><span>Mediana zona</span><strong>$4.78M</strong></div>
+      </div>
+    </div>
+  );
+}
+
+function KanbanDemo() {
+  return (
+    <div className="demo-kanban" aria-hidden="true">
+      {[['Nuevo', 2], ['Visita', 1], ['Cierre', 1]].map(([label, rows], i) => (
+        <div key={label} className="demo-col">
+          <div className="demo-col-head"><span className={i === 2 ? 'dot dot-accent' : 'dot'} />{label}</div>
+          {Array.from({ length: rows }).map((_, j) => <div key={j} className="demo-ghost" />)}
         </div>
+      ))}
+      <div className="demo-traveler"><span className="avatar-soft avatar-xs">LR</span>Luis R.</div>
+    </div>
+  );
+}
+
+function ChatDemo() {
+  return (
+    <div className="demo-chat" aria-hidden="true">
+      <div className="bubble bubble-in b1">Hola, ¿tiene estacionamiento?</div>
+      <div className="bubble bubble-out b2">Sí, 2 lugares techados. ¿Quieres verla el sábado?</div>
+      <div className="bubble bubble-in b3 typing"><span /><span /><span /></div>
+    </div>
+  );
+}
+
+function PdfDemo() {
+  return (
+    <div className="demo-pdf" aria-hidden="true">
+      <div className="sheet sheet-back" />
+      <div className="sheet sheet-front">
+        <div className="sheet-head"><LogoSVG style={{ height: 9, width: 'auto', color: '#09090B' }} /><span className="sheet-line" style={{ width: 40 }} /></div>
+        <div className="sheet-photo" />
+        <div className="sheet-price">$4,850,000</div>
+        <span className="sheet-line" style={{ width: '80%' }} />
+        <span className="sheet-line" style={{ width: '60%' }} />
       </div>
     </div>
   );
@@ -303,15 +289,13 @@ function Header() {
 
         <nav className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: 36 }}>
           {links.map(([label, href]) => (
-            <a key={label} href={href} style={{ fontSize: 14, color: 'var(--ink)', fontWeight: 500, transition: 'color 0.2s ease' }}
-              onMouseEnter={(e) => e.target.style.color = 'var(--green-deep)'}
-              onMouseLeave={(e) => e.target.style.color = 'var(--ink)'}>{label}</a>
+            <a key={label} href={href} className="nav-link">{label}</a>
           ))}
         </nav>
 
         <div className="desktop-cta" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <ThemeToggle />
-          <a href="/auth/login" style={{ fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>Entrar</a>
+          <a href="/auth/login" className="nav-link">Entrar</a>
           <a href="#cta" className="btn btn-primary btn-sm">Prueba gratis</a>
         </div>
 
@@ -349,59 +333,43 @@ function Header() {
 // ─── HERO ────────────────────────────────────────────────────────────────────
 function Hero() {
   return (
-    <section style={{ position: 'relative', overflow: 'hidden', background: 'var(--bg)', color: 'var(--ink)', borderBottom: '1px solid var(--line)' }}>
-      <div aria-hidden="true" style={{ position: 'absolute', width: 640, height: 640, borderRadius: '50%', background: 'radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 65%)', top: -260, right: -140, pointerEvents: 'none' }} />
-      <div className="container" style={{ position: 'relative', display: 'grid', gridTemplateColumns: '1.05fr 0.95fr', gap: 64, alignItems: 'center', paddingTop: 120, paddingBottom: 120, minHeight: 600 }}>
-        <div>
-          <span className="badge badge-green">
-            <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--green)' }} />
-            Plataforma completa para el agente moderno
+    <section className="hero">
+      <div className="hero-dots" aria-hidden="true" />
+      <div className="hero-glow" aria-hidden="true" />
+      <div className="container hero-grid">
+        <div className="hero-copy">
+          <span className="live-badge fu" style={{ animationDelay: '.1s' }}>
+            <span className="live-dot" />
+            Nuevo: valuaciones ancladas a comparables reales
           </span>
-          <h1 style={{ marginTop: 24, fontSize: 'clamp(40px, 6vw, 68px)', letterSpacing: '-0.035em', lineHeight: '1.05', fontWeight: '500' }}>
-            Vende más.<br />
-            <span style={{ color: 'var(--green)' }}>Con menos esfuerzo.</span>
+          <h1 className="hero-title fu" style={{ animationDelay: '.2s' }}>
+            Valúa cualquier propiedad en minutos. <span className="accent">No en días.</span>
           </h1>
-          <p style={{ marginTop: 24, fontSize: 19, color: 'var(--muted)', maxWidth: 520, lineHeight: 1.55 }}>
-            Valuaciones en segundos, lead scoring automático, matching inteligente, OCR de documentos y análisis de mercado — todo en una sola plataforma de IA para agentes inmobiliarios en México.
+          <p className="hero-sub fu" style={{ animationDelay: '.3s' }}>
+            Precio con IA, CRM de leads, descripciones y reportes PDF con tu marca. Todo lo que un agente inmobiliario necesita, en un solo lugar.
           </p>
-          <div style={{ marginTop: 36, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <a href="#precios" className="btn btn-primary" style={{ padding: '15px 28px' }}>Ver planes →</a>
-            <a href="#funciones" className="btn btn-outline" style={{ padding: '15px 26px' }}>Ver todas las funciones →</a>
+          <div className="hero-ctas fu" style={{ animationDelay: '.4s' }}>
+            <a href="/auth/signup" className="btn btn-primary btn-lg">Empezar gratis <Arrow /></a>
+            <a href="#features" className="btn btn-outline btn-lg">Ver funciones</a>
           </div>
-          <div style={{ marginTop: 28, fontSize: 13, color: 'var(--muted)', display: 'flex', gap: 24, flexWrap: 'wrap' }}>
-            {['Sin tarjeta de crédito', '12 herramientas de IA', 'Cancelable en 1 clic'].map((t) => (
-              <span key={t} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                  <path d="M2 6 L5 9 L10 3" stroke="var(--green)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {t}
-              </span>
-            ))}
+          <div className="hero-trust fu" style={{ animationDelay: '.55s' }}>
+            <span>14 días gratis</span><i>/</i><span>Sin tarjeta</span><i>/</i><span>Cancela cuando quieras</span>
           </div>
         </div>
-
-        <div className="hero-mockup" style={{ position: 'relative' }}>
-          <ValuationMockup />
-          <div style={{ position: 'absolute', bottom: -24, left: -20, width: 230, border: '1px solid var(--line)', borderRadius: 12, overflow: 'hidden', background: 'var(--card)', boxShadow: '0 12px 32px rgba(10,15,13,0.08)' }}>
-            <div style={{ padding: 14, fontSize: 11 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                <span style={{ width: 6, height: 6, borderRadius: 99, background: 'var(--green)', boxShadow: '0 0 0 4px rgba(16,185,129,0.2)' }} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--green-deep)', letterSpacing: 0.5 }}>LEAD ENTRANTE</span>
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>Andrea M.</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>WhatsApp · hace 30s</div>
-              <div style={{ marginTop: 10, background: 'var(--soft)', padding: 10, borderRadius: 8, fontSize: 11, color: 'var(--ink)', border: '1px solid var(--line)' }}>
-                "¿El depto en Polanco sigue disponible?"
-              </div>
-            </div>
-          </div>
+        <div className="hero-visual">
+          <HeroWindow />
+          <HeroToast />
         </div>
       </div>
-      <style>{`
-        @media (max-width: 980px) { .hero-mockup { display: none; } }
-        @media (max-width: 980px) { .container { grid-template-columns: 1fr !important; } }
-      `}</style>
     </section>
+  );
+}
+
+function Arrow() {
+  return (
+    <span className="arrow" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </span>
   );
 }
 
@@ -495,129 +463,44 @@ function Solution() {
   );
 }
 
-// ─── FEATURES ────────────────────────────────────────────────────────────────
+// ─── FEATURES (BENTO) ────────────────────────────────────────────────────────
 function Features() {
   const ref = useReveal();
-  const [demo, setDemo] = useState(null);
-  const items = [
-    {
-      eyebrow: 'Valuación automática',
-      title: 'Precio estimado en segundos.',
-      sub: 'IA especializada en el mercado inmobiliario mexicano que analiza tu zona y tipo de propiedad.',
-      copy: 'Ingresa dirección, m², recámaras y baños. ValorAI analiza el tipo de propiedad, la zona y las condiciones del mercado mexicano para estimar un precio realista con su rango mínimo y máximo — y hasta proyectar su valor a 6 y 12 meses.',
-      benefits: [['Rango de precio', 'mínimo, estimado y máximo'], ['Venta o renta', 'estima precio o renta mensual'], ['Predictiva', 'proyección a 6 y 12 meses'], ['Exporta', 'reporte PDF profesional']],
-      link: 'Ver demo de valuación →',
-      Mockup: ValuationMockup,
-    },
-    {
-      eyebrow: 'Descripción IA',
-      title: 'Descripciones SEO en 5 segundos.',
-      sub: 'Gemini Vision analiza tus fotos y genera texto profesional listo para publicar.',
-      copy: 'Sube una foto, ValorAI analiza la propiedad — estilo, condición, ubicación — y escribe una descripción optimizada para SEO. Tono profesional pero cálido, 180 palabras, lista para copiar a Inmuebles24 o Vivanuncios.',
-      benefits: [['150-200 palabras', 'optimizadas para SEO'], ['Un clic', 'a Inmuebles24 / Vivanuncios'], ['Tono cálido', 'profesional, no robótico'], ['Desde tus fotos', 'Gemini Vision analiza la propiedad']],
-      link: 'Ver demo de descripción →',
-      Mockup: DescriptionMockup,
-    },
-    {
-      eyebrow: 'CRM integrado',
-      title: 'Tu pipeline, en un solo lugar.',
-      sub: 'Gestiona tus leads en un pipeline visual y conversa con ellos por WhatsApp sin salir de la app.',
-      copy: 'Pipeline estilo Kanban para mover leads por etapas, chat de WhatsApp integrado en cada lead, y un bot con IA (Pro+) que responde y califica prospectos 24/7 mientras tú no estás.',
-      benefits: [['Pipeline Kanban', 'arrastra y suelta etapas'], ['WhatsApp en el CRM', 'conversa desde cada lead'], ['Bot 24/7 con IA', 'califica leads solo (Pro+)'], ['Lead scoring IA', 'prioriza a quién llamar']],
-      link: 'Explorar CRM →',
-      Mockup: CRMMockup,
-    },
-    {
-      eyebrow: 'Direcciones precisas',
-      title: 'Cada valuación parte de la ubicación correcta.',
-      sub: 'Autocompletado de direcciones con Google Places integrado en la captura.',
-      copy: 'Al capturar la propiedad, el campo de dirección se autocompleta con Google Places: eliges la dirección exacta de una lista, sin errores de dedo ni ambigüedad. Una ubicación bien capturada es la base de una valuación confiable.',
-      benefits: [['Autocompletado', 'direcciones reales de Google'], ['Sin errores', 'de captura ni typos'], ['Cobertura nacional', 'todo México'], ['Base confiable', 'para una mejor estimación']],
-      link: 'Ver demo de ubicación →',
-      Mockup: MapsMockup,
-    },
+  const cards = [
+    { cls: 'bento-wide', title: 'Valuación anclada a comparables', copy: 'La IA pondera propiedades reales de la zona y te dice por qué llegó a ese precio.', Demo: MapDemo, icon: true },
+    { title: 'Descripciones que venden', copy: 'Listas para portales y redes, en tu tono.', Demo: TypewriterDemo },
+    { title: 'Un CRM que se mueve contigo', copy: 'Arrastra, puntúa y da seguimiento sin perder un lead.', Demo: KanbanDemo },
+    { title: 'WhatsApp que responde 24/7', copy: 'El bot atiende y tú recibes el lead calificado.', Demo: ChatDemo },
+    { title: 'Reportes PDF con tu marca', copy: 'Lo que tu cliente firma, se ve profesional.', Demo: PdfDemo },
   ];
 
   return (
-    <section id="features" ref={ref}>
-      {items.map((it, i) => {
-        const reversed = i % 2 === 1;
-        return (
-          <div key={it.title} className={`feature-row reveal ${i % 2 === 1 ? 'section-soft' : ''}`} style={{ padding: '96px 0' }}>
-            <div className="container">
-              <div className="feature-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
-                <div style={{ order: reversed ? 2 : 1 }}>
-                  <div className="eyebrow">{it.eyebrow}</div>
-                  <h2 style={{ marginBottom: 16, fontSize: 'clamp(28px, 3.4vw, 40px)', letterSpacing: '-0.03em' }}>{it.title}</h2>
-                  <p style={{ color: 'var(--muted)', fontSize: 18, marginBottom: 24 }}>{it.sub}</p>
-                  <p style={{ marginBottom: 32, color: 'var(--muted)' }}>{it.copy}</p>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 32 }}>
-                    {it.benefits.map(([k, v]) => (
-                      <div key={k} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                        <span style={{ width: 20, height: 20, borderRadius: 999, background: 'var(--green-soft)', border: '1px solid var(--green-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}>
-                          <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
-                            <path d="M2 6 L5 9 L10 3" stroke="var(--green-deep)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        </span>
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: 14 }}>{k}</div>
-                          <div style={{ fontSize: 13, color: 'var(--muted)' }}>{v}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <button onClick={() => setDemo(it)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--green-deep)', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: 6, borderBottom: '1px solid var(--green-line)', paddingBottom: 2, fontSize: 'inherit', fontFamily: 'inherit' }}>{it.link}</button>
-                </div>
-                <div style={{ order: reversed ? 1 : 2 }}>
-                  <it.Mockup />
-                </div>
-              </div>
-            </div>
+    <section id="features" className="section" ref={ref}>
+      <div className="container">
+        <div className="bento-head">
+          <div className="reveal">
+            <div className="eyebrow">Funciones</div>
+            <h2>Todo tu negocio inmobiliario, <span className="muted-text">en un solo lugar.</span></h2>
           </div>
-        );
-      })}
-      <div className="container reveal" style={{ padding: '0 0 96px' }}>
-        <div style={{ textAlign: 'center', maxWidth: 720, margin: '0 auto 36px' }}>
-          <div className="eyebrow">Todo incluido</div>
-          <h2 style={{ fontSize: 'clamp(24px, 3vw, 34px)', letterSpacing: '-0.03em' }}>Y mucho más, sin costos ocultos.</h2>
-          <p style={{ color: 'var(--muted)', fontSize: 16, marginTop: 12 }}>Herramientas pensadas para que cierres más rápido — incluidas según tu plan.</p>
+          <p className="reveal">Deja de saltar entre Excel, WhatsApp y cinco portales. ValorAI conecta la valuación con el seguimiento del cliente.</p>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
-          {['Valuación predictiva 6/12 meses', 'Valuación por foto con IA', 'Análisis de mercado por zona', 'OCR de documentos', 'Publicar en Facebook e Instagram', 'Asistente de negociación IA', 'Bot de WhatsApp 24/7', 'Lead scoring con IA', 'Reportes PDF profesionales'].map((f) => (
-            <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 999, padding: '10px 16px', fontSize: 14, fontWeight: 500, color: 'var(--ink)' }}>
-              <span style={{ width: 18, height: 18, borderRadius: 999, background: 'var(--green-soft)', border: '1px solid var(--green-line)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2 6 L5 9 L10 3" stroke="var(--green-deep)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              </span>
-              {f}
-            </span>
+        <div className="bento">
+          {cards.map(({ cls, title, copy, Demo, icon }) => (
+            <article key={title} className={`bento-card reveal ${cls || ''}`}>
+              <div className="bento-text">
+                {icon && (
+                  <div className="bento-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+                  </div>
+                )}
+                <h3>{title}</h3>
+                <p>{copy}</p>
+              </div>
+              <Demo />
+            </article>
           ))}
         </div>
       </div>
-
-      {demo && (
-        <div onClick={() => setDemo(null)} style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(10,15,13,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 20, padding: 28, maxWidth: 560, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, marginBottom: 12 }}>
-              <div>
-                <div className="eyebrow">{demo.eyebrow}</div>
-                <h3 style={{ fontSize: 22, letterSpacing: '-0.02em' }}>{demo.title}</h3>
-              </div>
-              <button onClick={() => setDemo(null)} aria-label="Cerrar" style={{ background: 'none', border: 'none', fontSize: 26, lineHeight: 1, color: 'var(--muted)', cursor: 'pointer' }}>×</button>
-            </div>
-            <p style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 20 }}>{demo.sub}</p>
-            <demo.Mockup />
-            <a href="/auth/signup" className="btn btn-primary" style={{ width: '100%', marginTop: 20 }}>Probar gratis →</a>
-          </div>
-        </div>
-      )}
-      <style>{`
-        @media (max-width: 900px) {
-          .feature-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
-          .feature-grid > div { order: unset !important; }
-          .feature-grid > div:first-child { order: 1 !important; }
-          .feature-grid > div:last-child { order: 2 !important; }
-        }
-      `}</style>
     </section>
   );
 }
@@ -1301,7 +1184,7 @@ function PowerFeatures() {
                 <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--green-soft)', color: 'var(--green-deep)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   {f.icon}
                 </div>
-                <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 9px', borderRadius: 999, letterSpacing: 0.2, color: f.plan === 'Plan Pro' ? 'var(--green-deep)' : '#7C3AED', background: f.plan === 'Plan Pro' ? 'var(--green-soft)' : 'rgba(124,58,237,0.07)', border: f.plan === 'Plan Pro' ? '1px solid var(--green-line)' : '1px solid rgba(124,58,237,0.2)' }}>
+                <span className={f.plan === 'Plan Pro' ? 'badge badge-green' : 'badge badge-gray'}>
                   {f.plan}
                 </span>
               </div>
@@ -1312,11 +1195,7 @@ function PowerFeatures() {
         </div>
 
         <div className="reveal" style={{ textAlign: 'center', marginTop: 48 }}>
-          <a href="#precios" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--green)', color: '#fff', padding: '14px 32px', borderRadius: 999, fontWeight: 700, fontSize: 15, textDecoration: 'none', transition: 'background 0.2s' }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--green-deep)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'var(--green)')}>
-            Ver planes →
-          </a>
+          <a href="#precios" className="btn btn-primary btn-lg">Ver planes <Arrow /></a>
           <p style={{ marginTop: 14, fontSize: 13, color: 'var(--muted)' }}>14 días gratis · Sin permanencia · Cancela cuando quieras</p>
         </div>
       </div>

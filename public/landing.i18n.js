@@ -11,6 +11,40 @@
 
   // Keys are the Spanish copy with whitespace collapsed to single spaces.
   var DICT = {
+    'Nuevo: valuaciones ancladas a comparables reales': 'New: valuations anchored to real comparables',
+    'Valúa cualquier propiedad en minutos.': 'Value any property in minutes.',
+    'No en días.': 'Not days.',
+    'Precio con IA, CRM de leads, descripciones y reportes PDF con tu marca. Todo lo que un agente inmobiliario necesita, en un solo lugar.': 'AI pricing, lead CRM, listing descriptions and branded PDF reports. Everything a real estate agent needs, in one place.',
+    'Ver funciones': 'See features',
+    'Ver planes': 'See plans',
+    '14 días gratis': '14 days free',
+    'Sin tarjeta': 'No card required',
+    'Cancela cuando quieras': 'Cancel anytime',
+    'Casa · 3 rec · 2.5 baños · 180 m²': 'House · 3 bed · 2.5 bath · 180 m²',
+    'confianza': 'confidence',
+    '3 comparables a menos de 800 m respaldan el rango.': '3 comparables within 800 m back this range.',
+    'WhatsApp · ahora': 'WhatsApp · now',
+    '¿Sigue disponible el depto en Polanco? Me interesa agendar visita.': 'Is the Polanco apartment still available? I’d like to schedule a visit.',
+    'Todo tu negocio inmobiliario,': 'Your entire real estate business,',
+    'en un solo lugar.': 'in one place.',
+    'Deja de saltar entre Excel, WhatsApp y cinco portales. ValorAI conecta la valuación con el seguimiento del cliente.': 'Stop jumping between Excel, WhatsApp and five listing sites. ValorAI connects the valuation with client follow-up.',
+    'Valuación anclada a comparables': 'Valuations anchored to comparables',
+    'La IA pondera propiedades reales de la zona y te dice por qué llegó a ese precio.': 'The AI weighs real properties in the area and tells you why it reached that price.',
+    'Descripciones que venden': 'Descriptions that sell',
+    'Listas para portales y redes, en tu tono.': 'Ready for listing sites and social media, in your voice.',
+    'Un CRM que se mueve contigo': 'A CRM that moves with you',
+    'Arrastra, puntúa y da seguimiento sin perder un lead.': 'Drag, score and follow up without losing a lead.',
+    'WhatsApp que responde 24/7': 'WhatsApp that answers 24/7',
+    'El bot atiende y tú recibes el lead calificado.': 'The bot handles it and you get the qualified lead.',
+    'Reportes PDF con tu marca': 'Branded PDF reports',
+    'Lo que tu cliente firma, se ve profesional.': 'What your client signs looks professional.',
+    'Tu propiedad': 'Your property',
+    'Mediana zona': 'Area median',
+    'Descripción · generando': 'Description · generating',
+    'Visita': 'Visit',
+    'Cierre': 'Closing',
+    'Hola, ¿tiene estacionamiento?': 'Hi, does it have parking?',
+    'Sí, 2 lugares techados. ¿Quieres verla el sábado?': 'Yes, 2 covered spots. Want to see it on Saturday?',
     'Follow-up automático por email': 'Automatic email follow-up',
     'Reportes PDF profesionales (50/mes)': 'Professional PDF reports (50/month)',
     'Emails de seguimiento personalizados según el contexto del lead, generados y enviados automáticamente para mantener viva cada conversación.': 'Personalized follow-up emails based on each lead\'s context, generated and sent automatically to keep every conversation alive.',
@@ -468,13 +502,25 @@
     if (current === 'en') apply('en');
 
     // React mounts asynchronously and may re-render; keep applying.
-    var debounce;
-    var obs = new MutationObserver(function () {
+    // Mutations inside [data-i18n-skip] (animated counters, typewriter) are
+    // ignored, and a max wait keeps continuous animations from starving the walk.
+    var debounce, maxWait;
+    function flush() {
+      clearTimeout(debounce); clearTimeout(maxWait);
+      debounce = maxWait = null;
+      if (current === 'en') walk(true);
+      mountToggle();
+    }
+    function inSkipZone(node) {
+      var el = node.nodeType === 1 ? node : node.parentElement;
+      return !!(el && el.closest && el.closest('[data-i18n-skip]'));
+    }
+    var obs = new MutationObserver(function (mutations) {
+      var relevant = mutations.some(function (m) { return !inSkipZone(m.target); });
+      if (!relevant) return;
       clearTimeout(debounce);
-      debounce = setTimeout(function () {
-        if (current === 'en') walk(true);
-        mountToggle();
-      }, 60);
+      debounce = setTimeout(flush, 60);
+      if (!maxWait) maxWait = setTimeout(flush, 250);
     });
     var root = document.getElementById('root') || document.body;
     obs.observe(root, { childList: true, subtree: true, characterData: true });
