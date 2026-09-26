@@ -102,3 +102,16 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* ── Estados de error y aviso en modo oscuro ───────────────────────
+   Los fondos rojo/ámbar claros (bg-*-50) se ven como cajas brillantes en
+   oscuro; se sustituyen por tintes translúcidos con texto legible. */
+html.dark .bg-red-50 { background-color: rgba(239, 68, 68, 0.12); }
+html.dark .border-red-100,
+html.dark .border-red-200 { border-color: rgba(239, 68, 68, 0.32); }
+html.dark .text-red-600,
+html.dark .text-red-700 { color: #F87171; }
+html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.12); }
+html.dark .border-amber-200 { border-color: rgba(245, 158, 11, 0.32); }
+html.dark .text-amber-600,
+html.dark .text-amber-700 { color: #FBBF24; }

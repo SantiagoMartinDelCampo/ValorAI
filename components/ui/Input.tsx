@@ -25,7 +25,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             'focus:border-line-strong focus:ring-2 focus:ring-line',
             '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
             error
-              ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-200'
+              ? 'border-red-400 bg-card focus:border-red-500 focus:ring-red-500/20'
               : 'border-line bg-card hover:border-line-strong',
             className
           )}
