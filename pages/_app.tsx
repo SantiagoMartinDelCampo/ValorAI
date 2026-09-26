@@ -4,7 +4,7 @@ import Head from 'next/head';
 import { Inter } from 'next/font/google';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
 import '@/styles/globals.css';
 
@@ -51,17 +51,15 @@ export default function App({ Component, pageProps: { session, ...pageProps } }:
       </Head>
       <SessionProvider session={session}>
         <div className={inter.variable}>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={router.pathname}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: 'easeInOut' }}
-            >
-              <Component {...pageProps} />
-            </motion.div>
-          </AnimatePresence>
+          {/* Solo entrada: sin esperar a que la página anterior termine de salir */}
+          <motion.div
+            key={router.pathname}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Component {...pageProps} />
+          </motion.div>
         </div>
       </SessionProvider>
       <Analytics />

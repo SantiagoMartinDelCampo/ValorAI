@@ -21,6 +21,7 @@ const config: Config = {
         card: 'var(--card)',
         muted: 'var(--muted)',
         line: 'var(--line)',
+        'line-strong': 'var(--line-strong)',
       },
       fontFamily: {
         sans: ['Microsoft Sans Serif', 'MS Sans Serif', 'Tahoma', 'Geneva', 'Arial', 'sans-serif'],
@@ -28,12 +29,15 @@ const config: Config = {
       borderRadius: {
         DEFAULT: '12px',
         sm: '8px',
+        xl: '12px',
+        '2xl': '16px',
         full: '9999px',
       },
       boxShadow: {
-        sm: '0 1px 2px rgba(10,15,13,0.04)',
-        md: '0 4px 16px rgba(10,15,13,0.06)',
-        lg: '0 12px 32px rgba(10,15,13,0.08)',
+        sm: '0 1px 2px rgba(9,9,11,0.04)',
+        md: '0 4px 16px rgba(9,9,11,0.06)',
+        lg: '0 12px 32px rgba(9,9,11,0.08)',
+        pop: '0 30px 80px -20px rgba(9,9,11,0.35)',
       },
     },
   },

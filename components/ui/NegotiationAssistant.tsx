@@ -61,13 +61,13 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
         rows={3}
         maxLength={2000}
         placeholder={t('Ej: El comprador ofrece 12% abajo del precio y dice que vio otra casa más barata en la zona.')}
-        className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none mb-3"
+        className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-line-strong focus:ring-2 focus:ring-line resize-none mb-3"
       />
 
       <button
         onClick={generate}
         disabled={loading}
-        className="text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors disabled:opacity-50"
+        className="text-sm font-medium bg-ink text-card px-4 py-2 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
       >
         {loading ? t('Analizando…') : result ? t('↺ Regenerar estrategia') : t('◈ Generar estrategia')}
       </button>

@@ -69,7 +69,7 @@ export default function ValuationsPage() {
           </div>
           <Link
             href="/valuations/new"
-            className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors"
+            className="inline-flex items-center gap-2 bg-ink text-card text-sm font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity"
           >
             {t('+ Nueva valuación')}
           </Link>
@@ -89,7 +89,7 @@ export default function ValuationsPage() {
                 className={cn(
                   'text-sm px-4 py-1.5 rounded-full border transition-all',
                   filter === f.key
-                    ? 'bg-green text-white border-green'
+                    ? 'bg-ink text-card border-ink'
                     : 'bg-card text-muted border-line hover:border-muted hover:text-ink'
                 )}
               >
@@ -116,7 +116,7 @@ export default function ValuationsPage() {
             </p>
             <Link
               href="/valuations/new"
-              className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-green-deep transition-colors"
+              className="inline-flex items-center gap-2 bg-ink text-card text-sm font-medium px-6 py-3 rounded-xl hover:opacity-90 transition-opacity"
             >
               {t('Empezar ahora')}
             </Link>

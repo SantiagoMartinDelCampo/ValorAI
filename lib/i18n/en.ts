@@ -6,6 +6,12 @@
  */
 const en: Record<string, string> = {
   // ─── Layout / navigation ──────────────────────────────────────────────
+  'Buscar…': 'Search…',
+  Acciones: 'Actions',
+  'Ir a': 'Go to',
+  Leads: 'Leads',
+  'Sin resultados': 'No results',
+  'Busca un lead, una dirección o una acción…': 'Search a lead, an address or an action…',
   Dashboard: 'Dashboard',
   Valuaciones: 'Valuations',
   CRM: 'CRM',
@@ -750,6 +756,10 @@ const en: Record<string, string> = {
   'Bot de WhatsApp 24/7': '24/7 WhatsApp bot',
   'Guardando…': 'Saving…',
   'Cerrado ✓': 'Closed ✓',
+  'en negociación': 'in negotiation',
+  'Ver planes': 'See plans',
+  'Rendimiento bruto estimado': 'Estimated gross yield',
+  '{n} leads activos': '{n} active leads',
   'Mercado a la baja ↘': 'Falling market ↘',
   'Mercado en alza ↗': 'Rising market ↗',
   'Mercado estable →': 'Stable market →',

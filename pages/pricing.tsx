@@ -121,7 +121,7 @@ export default function PricingPage() {
             ) : (
               <>
                 <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors">{t('Iniciar sesión')}</Link>
-                <Link href="/auth/signup" className="text-sm font-medium bg-green text-white px-4 py-1.5 rounded-full hover:bg-green-deep transition-colors">
+                <Link href="/auth/signup" className="text-sm font-medium bg-ink text-card px-4 py-1.5 rounded-xl hover:opacity-90 transition-opacity">
                   {t('Empezar gratis')}
                 </Link>
               </>
@@ -222,7 +222,7 @@ export default function PricingPage() {
                     className={cn(
                       'w-full py-2.5 rounded-full text-sm font-semibold transition-colors',
                       isHighlight
-                        ? 'bg-green text-white hover:bg-green-deep disabled:opacity-60'
+                        ? 'bg-ink text-card hover:opacity-90 disabled:opacity-60'
                         : 'bg-soft text-ink border border-line hover:border-muted hover:bg-card disabled:opacity-60'
                     )}
                   >
@@ -295,7 +295,7 @@ export default function PricingPage() {
           <div className="mt-16 text-center bg-card border border-line rounded-2xl p-10">
             <h3 className="text-2xl font-bold text-ink tracking-tight mb-3">{t('¿Listo para empezar?')}</h3>
             <p className="text-muted mb-6">{t('14 días gratis, sin tarjeta de crédito. Cancela cuando quieras.')}</p>
-            <Link href="/auth/signup" className="inline-flex items-center gap-2 bg-green text-white font-semibold px-8 py-3 rounded-full hover:bg-green-deep transition-colors text-sm">
+            <Link href="/auth/signup" className="inline-flex items-center gap-2 bg-ink text-card font-medium px-8 py-3 rounded-xl hover:opacity-90 transition-opacity text-sm">
               {t('Crear cuenta gratis')} <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

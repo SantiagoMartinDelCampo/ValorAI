@@ -283,7 +283,7 @@ export default function NewValuationPage() {
                 <select
                   value={form.state}
                   onChange={e => set('state', e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
                 >
                   {MX_STATES.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
@@ -378,7 +378,7 @@ export default function NewValuationPage() {
                 <select
                   value={form.condition}
                   onChange={e => set('condition', e.target.value as PropertyCondition)}
-                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
                 >
                   {CONDITIONS.map(c => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
                 </select>
@@ -398,7 +398,7 @@ export default function NewValuationPage() {
                     className={cn(
                       'px-3 py-1.5 rounded-full text-sm font-medium border transition-all',
                       form.amenities.includes(a)
-                        ? 'bg-green text-white border-green'
+                        ? 'bg-ink text-card border-ink'
                         : 'bg-card text-muted border-line hover:border-muted hover:text-ink'
                     )}
                   >
@@ -418,7 +418,7 @@ export default function NewValuationPage() {
                 onChange={e => set('notes', e.target.value)}
                 rows={3}
                 maxLength={2000}
-                className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none transition-colors"
+                className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-line-strong focus:ring-2 focus:ring-line resize-none transition-colors"
               />
               <p className="text-xs text-muted">{form.notes.length}/2000</p>
             </div>

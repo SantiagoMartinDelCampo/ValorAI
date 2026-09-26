@@ -5,6 +5,8 @@
  * Modal para crear / editar leads
  */
 import { useState, useEffect, useRef, FormEvent } from 'react';
+import { useRouter } from 'next/router';
+import { LayoutGroup, motion } from 'framer-motion';
 import { useSession } from 'next-auth/react';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth';
@@ -19,17 +21,30 @@ import WhatsAppChat from '@/components/ui/WhatsAppChat';
 import { cn } from '@/lib/utils';
 import type { Lead, LeadStatus, PropertyType } from '@/lib/types';
 import Link from 'next/link';
-import { Users, Sparkles, Loader2 } from 'lucide-react';
+import { Users, Sparkles, Loader2, Plus } from 'lucide-react';
 
 // ─── Config de columnas ───────────────────────────────────────────────────────
-const COLUMNS: { status: LeadStatus; label: string; color: string; dot: string }[] = [
-  { status: 'nuevo',      label: 'Nuevo',       color: 'bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/60',       dot: 'bg-blue-400' },
-  { status: 'contactado', label: 'Contactado',   color: 'bg-yellow-50 border-yellow-200 dark:bg-yellow-950/30 dark:border-yellow-900/60', dot: 'bg-yellow-400' },
-  { status: 'visita',     label: 'Visita',       color: 'bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-900/60', dot: 'bg-purple-400' },
-  { status: 'oferta',     label: 'Oferta',       color: 'bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-900/60', dot: 'bg-orange-400' },
-  { status: 'cerrado',    label: 'Cerrado ✓',    color: 'bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900/60',     dot: 'bg-green-500' },
-  { status: 'perdido',    label: 'Perdido',      color: 'bg-soft border-line',       dot: 'bg-muted' },
+// Un solo acento: las etapas avanzan en escala de grises y solo "Cerrado" usa el verde.
+const COLUMNS: { status: LeadStatus; label: string; dot: string }[] = [
+  { status: 'nuevo',      label: 'Nuevo',      dot: 'bg-line-strong' },
+  { status: 'contactado', label: 'Contactado', dot: 'bg-muted' },
+  { status: 'visita',     label: 'Visita',     dot: 'bg-muted' },
+  { status: 'oferta',     label: 'Oferta',     dot: 'bg-ink' },
+  { status: 'cerrado',    label: 'Cerrado',    dot: 'bg-green' },
+  { status: 'perdido',    label: 'Perdido',    dot: 'bg-line' },
 ];
+
+const OPEN_STATUSES: LeadStatus[] = ['nuevo', 'contactado', 'visita', 'oferta'];
+
+function leadValue(lead: Lead) {
+  return lead.budget_max ?? lead.budget_min ?? 0;
+}
+
+function fmtMillions(n: number) {
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
+  return `$${n}`;
+}
 
 const SOURCES = ['manual', 'whatsapp', 'web', 'referido'] as const;
 const PROPERTY_TYPES: { value: PropertyType; label: string }[] = [
@@ -97,6 +112,8 @@ export default function CRMPage() {
 
   // DnD state
   const dragId = useRef<string | null>(null);
+  const [justMoved, setJustMoved] = useState<string | null>(null);
+  const router = useRouter();
 
   // ── Carga inicial ───────────────────────────────────────────────────────────
   useEffect(() => { fetchLeads(); }, []);
@@ -113,6 +130,20 @@ export default function CRMPage() {
       setLoading(false);
     }
   }
+
+  // Desde la paleta ⌘K: /crm?new=1 abre el formulario, /crm?lead=<id> abre ese lead.
+  useEffect(() => {
+    if (loading || !router.isReady) return;
+    const { new: isNew, lead: leadId } = router.query;
+    if (!isNew && !leadId) return;
+    if (isNew) openCreate();
+    else {
+      const lead = leads.find(l => l.id === leadId);
+      if (lead) openEdit(lead);
+    }
+    router.replace('/crm', undefined, { shallow: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, router.isReady, router.query]);
 
   // ── Abrir modal ─────────────────────────────────────────────────────────────
   function openCreate(defaultStatus: LeadStatus = 'nuevo') {
@@ -253,6 +284,8 @@ export default function CRMPage() {
 
     // Optimistic update
     setLeads(prev => prev.map(l => l.id === id ? { ...l, status: targetStatus } : l));
+    setJustMoved(id);
+    setTimeout(() => setJustMoved(cur => (cur === id ? null : cur)), 1200);
 
     try {
       await fetch(`/api/leads/${id}`, {
@@ -267,8 +300,8 @@ export default function CRMPage() {
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────
-  const totalLeads  = leads.length;
-  const closedLeads = leads.filter(l => l.status === 'cerrado').length;
+  const openLeads = leads.filter(l => OPEN_STATUSES.includes(l.status));
+  const pipelineValue = openLeads.reduce((sum, l) => sum + leadValue(l), 0);
 
   if (isTrial) {
     return (
@@ -281,9 +314,9 @@ export default function CRMPage() {
           </p>
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-2 bg-green text-white font-semibold px-7 py-3 rounded-full hover:bg-green-deep transition-colors"
+            className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-ink text-card font-medium hover:opacity-90 transition-opacity"
           >
-            Ver planes →
+            {t('Ver planes')} →
           </Link>
         </div>
       </AppLayout>
@@ -295,17 +328,20 @@ export default function CRMPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-ink tracking-tight">CRM</h2>
-          <p className="text-muted text-sm mt-0.5">
+          <h2 className="text-2xl font-medium text-ink tracking-tight">Pipeline</h2>
+          <p className="text-muted text-sm mt-1">
             {loading ? (
-              <Skeleton className="h-3 w-40 inline-block" />
+              <Skeleton className="h-3 w-48 inline-block" />
             ) : (
-              `${totalLeads} lead${totalLeads !== 1 ? 's' : ''} · ${closedLeads} cerrado${closedLeads !== 1 ? 's' : ''}`
+              <>
+                <span className="text-ink font-medium tabular">{fmtMillions(pipelineValue)}</span>{' '}
+                {t('en negociación')} · {t('{n} leads activos', { n: openLeads.length })}
+              </>
             )}
           </p>
         </div>
-        <Button onClick={() => openCreate()} className="gap-2">
-          <span className="text-lg leading-none">+</span> Nuevo lead
+        <Button onClick={() => openCreate()}>
+          <Plus className="w-4 h-4" /> {t('Nuevo lead')}
         </Button>
       </div>
 
@@ -315,9 +351,9 @@ export default function CRMPage() {
           {COLUMNS.map(col => (
             <div
               key={col.status}
-              className={cn('w-full md:flex-shrink-0 md:w-64 rounded-2xl border flex flex-col', col.color)}
+              className="w-full md:flex-shrink-0 md:w-64 rounded-2xl bg-soft border border-line flex flex-col"
             >
-              <div className="flex items-center gap-2 px-4 py-3 border-b border-inherit">
+              <div className="flex items-center gap-2 px-4 py-3">
                 <span className={cn('w-2 h-2 rounded-full', col.dot)} />
                 <span className="text-sm font-semibold text-ink">{t(col.label)}</span>
               </div>
@@ -338,22 +374,25 @@ export default function CRMPage() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-3 md:flex-row md:gap-4 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
-          {COLUMNS.map(col => {
-            const colLeads = leads.filter(l => l.status === col.status);
-            return (
-              <KanbanColumn
-                key={col.status}
-                col={col}
-                leads={colLeads}
-                onDrop={onDrop}
-                onDragStart={onDragStart}
-                onEdit={openEdit}
-                onAddClick={() => openCreate(col.status)}
-              />
-            );
-          })}
-        </div>
+        <LayoutGroup>
+          <div className="flex flex-col gap-3 md:flex-row md:gap-3 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
+            {COLUMNS.map(col => {
+              const colLeads = leads.filter(l => l.status === col.status);
+              return (
+                <KanbanColumn
+                  key={col.status}
+                  col={col}
+                  leads={colLeads}
+                  justMoved={justMoved}
+                  onDrop={onDrop}
+                  onDragStart={onDragStart}
+                  onEdit={openEdit}
+                  onAddClick={() => openCreate(col.status)}
+                />
+              );
+            })}
+          </div>
+        </LayoutGroup>
       )}
 
       {/* Modal */}
@@ -383,10 +422,11 @@ export default function CRMPage() {
 
 // ─── KanbanColumn ─────────────────────────────────────────────────────────────
 function KanbanColumn({
-  col, leads, onDrop, onDragStart, onEdit, onAddClick,
+  col, leads, justMoved, onDrop, onDragStart, onEdit, onAddClick,
 }: {
   col: typeof COLUMNS[number];
   leads: Lead[];
+  justMoved: string | null;
   onDrop: (s: LeadStatus) => void;
   onDragStart: (id: string) => void;
   onEdit: (l: Lead) => void;
@@ -398,36 +438,34 @@ function KanbanColumn({
   return (
     <div
       className={cn(
-        'w-full md:flex-shrink-0 md:w-64 rounded-2xl border flex flex-col',
-        col.color,
-        dragOver && 'ring-2 ring-green/50'
+        'w-full md:flex-shrink-0 md:w-64 rounded-2xl bg-soft border flex flex-col transition-colors duration-150',
+        dragOver ? 'border-line-strong' : 'border-line'
       )}
       onDragOver={e => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={() => { setDragOver(false); onDrop(col.status); }}
     >
       {/* Column header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-inherit">
-        <div className="flex items-center gap-2">
-          <span className={cn('w-2 h-2 rounded-full', col.dot)} />
-          <span className="text-sm font-semibold text-ink">{t(col.label)}</span>
-          <span className="text-xs text-muted bg-white/60 dark:bg-white/10 rounded-full px-1.5 py-0.5 font-medium">
-            {leads.length}
-          </span>
-        </div>
+      <div className="flex items-center gap-2 px-4 pt-3 pb-2">
+        <span className={cn('w-1.5 h-1.5 rounded-full', col.dot)} />
+        <span className="text-sm font-medium text-ink">{t(col.label)}</span>
+        <span className="text-xs text-muted tabular">{leads.length}</span>
+        <span className="ml-auto text-xs text-muted tabular">
+          {leads.length > 0 ? fmtMillions(leads.reduce((sum, l) => sum + leadValue(l), 0)) : ''}
+        </span>
         <button
           onClick={onAddClick}
-          className="w-6 h-6 flex items-center justify-center text-muted hover:text-green hover:bg-white/60 dark:hover:bg-white/10 rounded-lg transition-colors text-lg leading-none"
-          title={t('Agregar lead')}
+          className="w-6 h-6 flex items-center justify-center text-muted hover:text-ink hover:bg-card rounded-md transition-colors"
+          aria-label={t('Agregar lead')}
         >
-          +
+          <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Cards */}
       <div className="flex flex-col gap-2 p-3 flex-1 min-h-[120px]">
         {leads.map(lead => (
-          <LeadCard key={lead.id} lead={lead} onDragStart={onDragStart} onEdit={onEdit} />
+          <LeadCard key={lead.id} lead={lead} highlight={lead.id === justMoved} onDragStart={onDragStart} onEdit={onEdit} />
         ))}
         {leads.length === 0 && (
           <div className="flex-1 flex items-center justify-center text-xs text-muted py-4">
@@ -441,24 +479,30 @@ function KanbanColumn({
 
 // ─── LeadCard ─────────────────────────────────────────────────────────────────
 function LeadCard({
-  lead, onDragStart, onEdit,
+  lead, highlight, onDragStart, onEdit,
 }: {
   lead: Lead;
+  highlight: boolean;
   onDragStart: (id: string) => void;
   onEdit: (l: Lead) => void;
 }) {
   const budget = fmtBudget(lead.budget_min, lead.budget_max);
 
+  // layoutId anima la tarjeta de su columna anterior a la nueva al soltarla.
   return (
+    <motion.div layoutId={lead.id} transition={{ type: 'spring', stiffness: 500, damping: 38 }}>
     <div
       draggable
       onDragStart={() => onDragStart(lead.id)}
       onClick={() => onEdit(lead)}
-      className="bg-card rounded-xl border border-line p-3 cursor-grab active:cursor-grabbing shadow-sm hover:shadow-md hover:border-green/40 transition-all select-none"
+      className={cn(
+        'bg-card rounded-xl border p-3 cursor-grab active:cursor-grabbing select-none transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md',
+        highlight ? 'border-green' : 'border-line hover:border-line-strong'
+      )}
     >
       <div className="flex items-start gap-2">
         {/* Avatar */}
-        <div className="w-8 h-8 rounded-full bg-green-soft flex items-center justify-center text-xs font-bold text-green-deep flex-shrink-0">
+        <div className="w-8 h-8 rounded-full bg-soft border border-line flex items-center justify-center text-xs font-semibold text-ink flex-shrink-0">
           {initials(lead.name)}
         </div>
         <div className="flex-1 min-w-0">
@@ -481,7 +525,7 @@ function LeadCard({
             </span>
           )}
           {budget && (
-            <span className="text-xs bg-green-soft text-green-deep rounded-full px-2 py-0.5 font-medium">
+            <span className="text-xs bg-soft text-ink rounded-full px-2 py-0.5 tabular">
               {budget}
             </span>
           )}
@@ -493,7 +537,7 @@ function LeadCard({
         <div className="mt-2 flex items-center gap-1">
           <div className="flex-1 h-1 rounded-full bg-line">
             <div
-              className="h-1 rounded-full bg-green transition-all"
+              className={cn('h-1 rounded-full transition-all', lead.score >= 80 ? 'bg-green' : 'bg-muted')}
               style={{ width: `${lead.score}%` }}
             />
           </div>
@@ -506,6 +550,7 @@ function LeadCard({
         <span className="text-[10px] text-muted uppercase tracking-wide">{lead.source}</span>
       </div>
     </div>
+    </motion.div>
   );
 }
 
@@ -591,7 +636,7 @@ function LeadModal({
               <select
                 value={form.source}
                 onChange={e => setField('source', e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
               >
                 {SOURCES.map(s => (
                   <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
@@ -603,7 +648,7 @@ function LeadModal({
               <select
                 value={form.status}
                 onChange={e => setField('status', e.target.value as LeadStatus)}
-                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
               >
                 {COLUMNS.map(c => (
                   <option key={c.status} value={c.status}>{c.label}</option>
@@ -638,7 +683,7 @@ function LeadModal({
             <select
               value={form.property_type}
               onChange={e => setField('property_type', e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+              className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
             >
               <option value="">{t('Sin especificar')}</option>
               {PROPERTY_TYPES.map(pt => (
@@ -719,7 +764,7 @@ function LeadModal({
               onChange={e => setField('notes', e.target.value)}
               rows={3}
               maxLength={3000}
-              className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none transition-colors"
+              className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-line-strong focus:ring-2 focus:ring-line resize-none transition-colors"
             />
           </div>
 

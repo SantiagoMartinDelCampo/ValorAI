@@ -116,7 +116,7 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
           value={text}
           onChange={e => setText(e.target.value)}
           placeholder={t('Escribe un mensaje…')}
-          className="flex-1 px-3 py-2 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20"
+          className="flex-1 px-3 py-2 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line"
         />
         <button
           type="submit"

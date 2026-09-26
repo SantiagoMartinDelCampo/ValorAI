@@ -232,7 +232,7 @@ function EmptyState({ icon: Icon, title, description, href, cta }: {
       <p className="text-muted text-sm mb-6 max-w-sm mx-auto leading-relaxed">{description}</p>
       <Link
         href={href}
-        className="inline-flex items-center gap-2 bg-green text-white text-sm font-semibold px-6 py-3 rounded-full hover:bg-green-deep transition-colors"
+        className="inline-flex items-center gap-2 bg-ink text-card text-sm font-medium px-6 py-3 rounded-xl hover:opacity-90 transition-opacity"
       >
         {cta}
       </Link>

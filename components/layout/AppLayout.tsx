@@ -1,13 +1,14 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { signOut, useSession } from 'next-auth/react';
-import { LayoutDashboard, Building2, Users, Settings, Lock, Menu, TrendingUp, ArrowLeftRight, FileSearch, Zap, Share2 } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, Settings, Lock, Menu, TrendingUp, ArrowLeftRight, FileSearch, Zap, Share2, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import Logo from '@/components/ui/Logo';
 import ThemeToggle from '@/components/ui/ThemeToggle';
 import LanguageToggle from '@/components/ui/LanguageToggle';
+import CommandPalette from '@/components/ui/CommandPalette';
 
 interface NavItem {
   href: string;
@@ -38,6 +39,20 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
   const { t } = useTranslation();
   const { data: session } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [isMac, setIsMac] = useState(true);
+
+  useEffect(() => {
+    setIsMac(/Mac|iPhone|iPad/.test(navigator.platform));
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen(open => !open);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const isTrial = (session?.user as any)?.plan === 'trial' || !(session?.user as any)?.plan;
   const userName = session?.user?.name ?? session?.user?.email ?? t('Agente');
@@ -59,9 +74,9 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         href={item.href}
         onClick={onClick}
         className={cn(
-          'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-100',
+          'flex items-center gap-3 h-9 px-3 rounded-lg text-sm transition-colors duration-150',
           active
-            ? 'bg-green-soft text-green-deep'
+            ? 'bg-soft text-ink font-medium'
             : 'text-muted hover:text-ink hover:bg-soft'
         )}
       >
@@ -86,6 +101,17 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
           </Link>
         </div>
 
+        <div className="px-3 pt-3">
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="w-full h-9 flex items-center gap-2 px-3 rounded-lg border border-line bg-soft text-sm text-muted hover:border-line-strong transition-colors duration-150"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span className="flex-1 text-left">{t('Buscar…')}</span>
+            <kbd className="text-[10px] border border-line rounded px-1 py-px bg-card">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
+        </div>
+
         {/* Nav */}
         <nav className="flex-1 p-3 flex flex-col gap-0.5">
           {NAV_ITEMS.map(item => renderNavItem(item))}
@@ -97,7 +123,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             onClick={() => signOut({ callbackUrl: '/auth/login' })}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted hover:text-ink hover:bg-soft transition-colors"
           >
-            <div className="w-7 h-7 rounded-full bg-green-soft text-green-deep flex items-center justify-center text-xs font-bold flex-shrink-0">
+            <div className="w-7 h-7 rounded-full bg-soft border border-line text-ink flex items-center justify-center text-xs font-semibold flex-shrink-0">
               {initials}
             </div>
             <div className="flex-1 text-left overflow-hidden">
@@ -126,6 +152,14 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             {title}
           </h1>
 
+          <button
+            onClick={() => setPaletteOpen(true)}
+            className="md:hidden p-2 text-muted hover:text-ink"
+            aria-label={t('Buscar')}
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
           {/* Language + theme toggles */}
           <LanguageToggle />
           <ThemeToggle />
@@ -134,7 +168,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
         {/* Menú móvil (overlay) */}
         {menuOpen && (
           <div
-            className="md:hidden fixed inset-0 z-50 bg-ink/40"
+            className="md:hidden fixed inset-0 z-50 bg-black/40"
             onClick={() => setMenuOpen(false)}
           >
             <aside
@@ -150,6 +184,8 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             </aside>
           </div>
         )}
+
+        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} navItems={NAV_ITEMS} />
 
         {/* Page content */}
         <main className="flex-1 p-5 md:p-8 overflow-auto">

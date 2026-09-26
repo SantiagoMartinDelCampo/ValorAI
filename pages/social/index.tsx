@@ -147,7 +147,7 @@ export default function SocialPage() {
               <p className="text-sm text-muted mb-4">{t('Aún no has conectado ninguna cuenta.')}</p>
               {/* OAuth redirect a API route — <a> es correcto aquí */}
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a href="/api/meta/connect" className="inline-flex items-center gap-2 bg-green text-white font-semibold px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors text-sm">
+              <a href="/api/meta/connect" className="inline-flex items-center gap-2 bg-ink text-card font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity text-sm">
                 <Facebook className="w-4 h-4" /> {t('Conectar con Meta')}
               </a>
             </div>
@@ -186,7 +186,7 @@ export default function SocialPage() {
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-ink">{t('Valuación')}</label>
                     <select value={valuationId} onChange={e => onSelectValuation(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20">
+                      className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line">
                       <option value="">{t('Selecciona…')}</option>
                       {valuations.map(v => <option key={v.id} value={v.id}>{v.address}</option>)}
                     </select>
@@ -194,7 +194,7 @@ export default function SocialPage() {
                   <div className="flex flex-col gap-1.5">
                     <label className="text-sm font-medium text-ink">{t('Cuenta')}</label>
                     <select value={accountId} onChange={e => setAccountId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-green focus:ring-2 focus:ring-green/20">
+                      className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line">
                       {accounts.map(a => <option key={a.id} value={a.id}>{a.page_name ?? a.page_id}</option>)}
                     </select>
                   </div>
@@ -218,7 +218,7 @@ export default function SocialPage() {
                   rows={5}
                   maxLength={2200}
                   placeholder={t('Texto de la publicación…')}
-                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-green focus:ring-2 focus:ring-green/20 resize-none"
+                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-ink text-sm outline-none placeholder:text-muted focus:border-line-strong focus:ring-2 focus:ring-line resize-none"
                 />
 
                 {feedback && <p className={`text-xs ${feedback.startsWith('✓') ? 'text-green-deep' : 'text-red-600'}`}>{feedback}</p>}

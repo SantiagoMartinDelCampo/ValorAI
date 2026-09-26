@@ -209,7 +209,7 @@ export default function MarketPage() {
           {!showForm && (
             <button
               onClick={handleNewAnalysis}
-              className="flex items-center gap-1.5 text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors flex-shrink-0"
+              className="flex items-center gap-1.5 text-sm font-medium bg-ink text-card px-4 py-2 rounded-xl hover:opacity-90 transition-opacity flex-shrink-0"
             >
               <Plus className="w-4 h-4" />
               {t('Nuevo análisis')}
@@ -231,7 +231,7 @@ export default function MarketPage() {
                   onChange={e => setCity(e.target.value)}
                   placeholder="Guadalajara, CDMX…"
                   required
-                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-sm text-ink placeholder:text-muted focus:outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-sm text-ink placeholder:text-muted focus:outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
                 />
               </div>
 
@@ -243,7 +243,7 @@ export default function MarketPage() {
                   value={zone}
                   onChange={e => setZone(e.target.value)}
                   placeholder="Polanco, Zapopan…"
-                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-sm text-ink placeholder:text-muted focus:outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                  className="w-full px-4 py-3 rounded-lg border border-line bg-card text-sm text-ink placeholder:text-muted focus:outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
                 />
               </div>
 
@@ -253,7 +253,7 @@ export default function MarketPage() {
                 <select
                   value={propertyType}
                   onChange={e => setPropertyType(e.target.value)}
-                  className="w-full h-[46px] px-4 rounded-lg border border-line bg-card text-sm text-ink focus:outline-none focus:border-green focus:ring-2 focus:ring-green/20 transition-colors"
+                  className="w-full h-[46px] px-4 rounded-lg border border-line bg-card text-sm text-ink focus:outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
                 >
                   {PROPERTY_TYPES.map(pt => (
                     <option key={pt.value} value={pt.value}>{t(pt.label)}</option>
@@ -273,7 +273,7 @@ export default function MarketPage() {
                       className={cn(
                         'flex-1 text-sm font-medium transition-colors capitalize',
                         operation === op
-                          ? 'bg-green text-white'
+                          ? 'bg-ink text-card'
                           : 'text-muted hover:text-ink'
                       )}
                     >
@@ -287,7 +287,7 @@ export default function MarketPage() {
             <button
               type="submit"
               disabled={loading || !city.trim()}
-              className="flex items-center gap-2 bg-green text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 bg-ink text-card text-sm font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {loading ? (
                 <>

@@ -19,14 +19,14 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            'w-full px-4 py-3 rounded-lg border text-ink text-sm',
+            'w-full h-10 px-3.5 rounded-xl border text-ink text-sm',
             'placeholder:text-muted',
             'outline-none transition-colors duration-150',
-            'focus:border-green focus:ring-2 focus:ring-green/20',
+            'focus:border-line-strong focus:ring-2 focus:ring-line',
             '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none',
             error
               ? 'border-red-400 bg-red-50 focus:border-red-500 focus:ring-red-200'
-              : 'border-line bg-card hover:border-muted',
+              : 'border-line bg-card hover:border-line-strong',
             className
           )}
           {...props}

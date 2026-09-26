@@ -11,13 +11,18 @@ export function useCountUp(target: number, duration = 1500): number {
       return;
     }
 
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setValue(target);
+      return;
+    }
+
     startRef.current = null;
 
     function step(timestamp: number) {
       if (!startRef.current) startRef.current = timestamp;
       const elapsed = timestamp - startRef.current;
       const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+      const eased = 1 - Math.pow(1 - progress, 4); // easeOutQuart
       setValue(Math.round(eased * target));
       if (progress < 1) {
         rafRef.current = requestAnimationFrame(step);

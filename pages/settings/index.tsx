@@ -344,7 +344,7 @@ export default function SettingsPage() {
               )}
             </div>
             {userPlan === 'trial' ? (
-              <Link href="/pricing" className="flex-shrink-0 text-sm font-semibold bg-green text-white px-4 py-2 rounded-full hover:bg-green-deep transition-colors">
+              <Link href="/pricing" className="flex-shrink-0 text-sm font-medium bg-ink text-card px-4 py-2 rounded-xl hover:opacity-90 transition-opacity">
                 {t('Mejorar plan')}
               </Link>
             ) : (

@@ -155,8 +155,12 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
         </div>
       ) : (
         <div className="space-y-2 mb-3">
-          {comps.map(c => (
-            <div key={c.id} className="flex items-start justify-between gap-3 bg-soft rounded-xl px-4 py-3">
+          {comps.map((c, i) => (
+            <div
+              key={c.id}
+              className="flex items-start justify-between gap-3 bg-soft rounded-xl px-4 py-3 animate-fade-up"
+              style={{ animationDelay: `${Math.min(i, 6) * 70}ms` }}
+            >
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink truncate">{c.address}</p>
                 <p className="text-xs text-muted mt-0.5">
@@ -203,7 +207,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 value={form.address}
                 onChange={e => set('address', e.target.value)}
                 placeholder={t('Ej. Av. Coyoacán 1234, Del Valle')}
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div>
@@ -213,7 +217,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 onChange={e => set('price', e.target.value)}
                 placeholder={isRenta ? '18000' : '3500000'}
                 inputMode="numeric"
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div>
@@ -223,7 +227,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 onChange={e => set('sqm', e.target.value)}
                 placeholder="120"
                 inputMode="numeric"
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div>
@@ -233,7 +237,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 onChange={e => set('bedrooms', e.target.value)}
                 placeholder="3"
                 inputMode="numeric"
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div>
@@ -243,7 +247,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 onChange={e => set('bathrooms', e.target.value)}
                 placeholder="2"
                 inputMode="numeric"
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div>
@@ -251,7 +255,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
               <select
                 value={form.source}
                 onChange={e => set('source', e.target.value)}
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               >
                 {SOURCES.map(s => <option key={s} value={s}>{t(s)}</option>)}
               </select>
@@ -262,7 +266,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 value={form.url}
                 onChange={e => set('url', e.target.value)}
                 placeholder="https://..."
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
             <div className="md:col-span-2">
@@ -271,7 +275,7 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
                 value={form.notes}
                 onChange={e => set('notes', e.target.value)}
                 placeholder={t('Ej. Remodelado, mismo edificio, vendido hace 2 meses')}
-                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-green"
+                className="w-full text-sm border border-line rounded-lg px-3 py-2 bg-card text-ink focus:outline-none focus:ring-1 focus:ring-line"
               />
             </div>
           </div>

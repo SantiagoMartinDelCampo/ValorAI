@@ -226,7 +226,7 @@ export default function DashboardPage() {
         {/* Bienvenida */}
         <div className="mb-8">
           <h2 className="text-2xl font-bold text-ink tracking-tight">
-            {greeting}{firstName ? `, ${firstName}` : ''} 👋
+            {greeting}{firstName ? `, ${firstName}` : ''}
           </h2>
           <p className="text-muted text-sm mt-1">
             {t('Aquí está el resumen de tu actividad en ValorAI.')}
@@ -445,7 +445,7 @@ export default function DashboardPage() {
               <p className="text-muted text-sm">{t('Aún no has hecho valuaciones')}</p>
               <Link
                 href="/valuations/new"
-                className="mt-4 inline-flex items-center gap-2 bg-green text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-green-deep transition-colors"
+                className="mt-4 inline-flex items-center gap-2 bg-ink text-card text-sm font-medium px-5 py-2.5 rounded-xl hover:opacity-90 transition-opacity"
               >
                 {t('Valuar mi primera propiedad')}
               </Link>

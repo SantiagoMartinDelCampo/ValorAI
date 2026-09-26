@@ -479,7 +479,7 @@ Generado por ValorAI — valorai.mx`;
                     onChange={e => setPriceDraft(e.target.value)}
                     inputMode="numeric"
                     autoFocus
-                    className="text-2xl md:text-3xl font-bold text-ink border border-line rounded-lg px-3 py-2 w-56 bg-card focus:outline-none focus:ring-1 focus:ring-green tabular-nums"
+                    className="text-2xl md:text-3xl font-bold text-ink border border-line rounded-lg px-3 py-2 w-56 bg-card focus:outline-none focus:ring-1 focus:ring-line tabular-nums"
                   />
                   <button
                     onClick={handleSavePrice}
@@ -500,7 +500,7 @@ Generado por ValorAI — valorai.mx`;
               ) : (
                 <div>
                   <div className="flex items-center gap-2">
-                    <p className="text-3xl md:text-5xl font-bold text-ink tracking-tighter leading-none tabular-nums">
+                    <p className="text-4xl md:text-[56px] font-medium text-ink tracking-tight leading-none tabular-nums">
                       {formatMXN(animatedPrice)}
                     </p>
                     <button
@@ -522,54 +522,35 @@ Generado por ValorAI — valorai.mx`;
               <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', trend.color)}>
                 {t(trend.label)}
               </span>
-              <span className={cn('px-2.5 py-1 rounded-full text-xs font-medium border', confidenceBadge(valuation.confidence).color)}>
-                {confidenceBadge(valuation.confidence).label}
-              </span>
               {valuation.price_manually_edited && (
-                <span className="px-2.5 py-1 rounded-full text-xs font-medium border text-purple-700 bg-purple-50 border-purple-200">
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium border border-line text-muted">
                   {t('Ajustado por el agente')}
                 </span>
               )}
+              <ConfidenceRing value={valuation.confidence ?? 0} label={t(confidenceLabel(valuation.confidence)) || t('Confianza IA')} />
             </div>
-            <div className="flex items-center gap-3 mt-4">
-              <div className="flex-1 bg-soft rounded-lg px-4 py-3 text-center">
-                <p className="text-xs text-muted mb-1">{isRenta ? t('Renta mínima') : t('Mínimo')}</p>
-                <p className="font-bold text-ink">{formatMXN(valuation.price_low!)}</p>
-              </div>
-              <div className="text-muted text-sm">–</div>
-              <div className="flex-1 bg-soft rounded-lg px-4 py-3 text-center">
-                <p className="text-xs text-muted mb-1">{isRenta ? t('Renta máxima') : t('Máximo')}</p>
-                <p className="font-bold text-ink">{formatMXN(valuation.price_high!)}</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+
+            <PriceRange
+              low={valuation.price_low!}
+              high={valuation.price_high!}
+              estimate={valuation.price_estimate!}
+              lowLabel={isRenta ? t('Renta mínima') : t('Mínimo')}
+              highLabel={isRenta ? t('Renta máxima') : t('Máximo')}
+            />
+
+            <div className={cn('grid grid-cols-1 gap-3 mt-6', isRenta && valuation.annual_yield_pct != null && 'md:grid-cols-2')}>
               <MetricCard
                 label={isRenta ? t('Renta/m²/mes') : t('Precio por m²')}
                 value={formatMXN(valuation.price_per_sqm!)}
               />
-              {isRenta && valuation.annual_yield_pct != null ? (
+              {isRenta && valuation.annual_yield_pct != null && (
                 <MetricCard
                   label={t('Rendimiento anual')}
                   value={`${valuation.annual_yield_pct.toFixed(1)}%`}
-                  hint="Rendimiento bruto estimado"
-                />
-              ) : (
-                <MetricCard
-                  label={t('Confianza IA')}
-                  value={`${valuation.confidence ?? 0}%`}
-                  hint={t(confidenceLabel(valuation.confidence))}
+                  hint={t('Rendimiento bruto estimado')}
                 />
               )}
             </div>
-            {isRenta && valuation.annual_yield_pct != null && (
-              <div className="mt-3 pt-3 border-t border-line">
-                <MetricCard
-                  label={t('Confianza IA')}
-                  value={`${valuation.confidence ?? 0}%`}
-                  hint={t(confidenceLabel(valuation.confidence))}
-                />
-              </div>
-            )}
           </div>
         ) : (
           <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-4 text-center">
@@ -881,7 +862,7 @@ function MetricCard({ label, value, hint }: { label: string; value: string; hint
   return (
     <div className="bg-soft rounded-xl p-4">
       <p className="text-xs text-muted mb-1">{label}</p>
-      <p className="font-bold text-ink">{value}</p>
+      <p className="font-medium text-ink tabular">{value}</p>
       {hint && <p className="text-xs text-muted mt-0.5">{hint}</p>}
     </div>
   );
@@ -907,11 +888,63 @@ function confidenceLabel(c: number | null): string {
   return 'Datos limitados';
 }
 
-function confidenceBadge(c: number | null): { label: string; color: string } {
-  const v = c ?? 0;
-  if (v >= 85) return { label: `Confianza ${v}% · Alta`,  color: 'text-green-deep bg-green-soft border-green-line' };
-  if (v >= 65) return { label: `Confianza ${v}% · Media`, color: 'text-amber-700 bg-amber-50 border-amber-200' };
-  return { label: `Confianza ${v}% · Baja`, color: 'text-red-700 bg-red-50 border-red-200' };
+// Anillo que se llena al cargar; el color solo cambia cuando la confianza es baja.
+function ConfidenceRing({ value, label }: { value: number; label: string }) {
+  const animated = useCountUp(value, 1600);
+  const r = 26;
+  const circumference = 2 * Math.PI * r;
+  const stroke = value >= 85 ? 'var(--green)' : value >= 65 ? '#D97706' : '#DC2626';
+  return (
+    <div className="ml-auto flex items-center gap-3">
+      <div className="text-right hidden sm:block">
+        <p className="text-xs text-muted">{label}</p>
+      </div>
+      <div className="relative w-16 h-16 flex-shrink-0">
+        <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90" aria-hidden="true">
+          <circle cx="32" cy="32" r={r} fill="none" stroke="var(--line)" strokeWidth="5" />
+          <circle
+            cx="32" cy="32" r={r} fill="none" stroke={stroke} strokeWidth="5" strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={circumference * (1 - animated / 100)}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-ink tabular">
+          {animated}%
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// Barra de rango: se dibuja de izquierda a derecha y el marcador aterriza en el estimado.
+function PriceRange({ low, high, estimate, lowLabel, highLabel }: {
+  low: number; high: number; estimate: number; lowLabel: string; highLabel: string;
+}) {
+  const position = high > low ? Math.min(100, Math.max(0, ((estimate - low) / (high - low)) * 100)) : 50;
+  return (
+    <div className="mt-6">
+      <div className="relative h-2 rounded-full bg-soft">
+        <div
+          className="absolute inset-0 rounded-full animate-grow-x"
+          style={{ background: 'linear-gradient(90deg, rgba(16,185,129,.25), var(--green) 50%, rgba(16,185,129,.25))', animationDelay: '200ms' }}
+        />
+        <div
+          className="absolute -top-[5px] w-[18px] h-[18px] -ml-[9px] rounded-full bg-card border-[3px] border-ink shadow-sm animate-pop"
+          style={{ left: `${position}%`, animationDelay: '1.2s' }}
+        />
+      </div>
+      <div className="flex justify-between mt-3 text-sm">
+        <div>
+          <p className="text-xs text-muted">{lowLabel}</p>
+          <p className="font-medium text-ink tabular">{formatMXN(low)}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-xs text-muted">{highLabel}</p>
+          <p className="font-medium text-ink tabular">{formatMXN(high)}</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // ─── Panel de valuación predictiva ───────────────────────────────────────────

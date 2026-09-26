@@ -189,7 +189,7 @@ export default function PlacesAutocomplete({
           className={`w-full px-4 py-3 rounded-lg border bg-card text-ink text-sm outline-none placeholder:text-muted focus:ring-2 transition-colors ${
             error
               ? 'border-red-400 focus:border-red-400 focus:ring-red-200'
-              : 'border-line focus:border-green focus:ring-green/20'
+              : 'border-line focus:border-line-strong focus:ring-line'
           }`}
         />
         {hasKey && (
