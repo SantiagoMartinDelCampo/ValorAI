@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Handshake, Copy, Check } from 'lucide-react';
+import { Handshake, Copy, Check, Sparkles, RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 
 interface Script { title: string; message: string }
@@ -67,9 +67,9 @@ export default function NegotiationAssistant({ valuationId }: { valuationId: str
       <button
         onClick={generate}
         disabled={loading}
-        className="text-sm font-medium bg-ink text-card px-4 py-2 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+        className="inline-flex items-center gap-2 h-10 text-sm font-medium bg-ink text-card px-4 rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
       >
-        {loading ? t('Analizando…') : result ? t('↺ Regenerar estrategia') : t('◈ Generar estrategia')}
+        {loading ? t('Analizando…') : result ? <><RefreshCw className="w-3.5 h-3.5" /> {t('Regenerar estrategia')}</> : <><Sparkles className="w-3.5 h-3.5" /> {t('Generar estrategia')}</>}
       </button>
 
       {error && <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 mt-3">{error}</p>}

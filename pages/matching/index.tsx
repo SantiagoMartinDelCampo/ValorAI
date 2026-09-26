@@ -10,7 +10,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import { formatMXN, cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { ArrowLeftRight, Users, Building2 } from 'lucide-react';
+import { ArrowLeftRight, Users, Building2, RefreshCw } from 'lucide-react';
 import type { MatchResult } from '@/lib/types';
 
 const SCORE_COLOR = (score: number) => {
@@ -85,9 +85,9 @@ export default function MatchingPage() {
           {!loading && hasData && (
             <button
               onClick={fetchMatches}
-              className="text-sm text-muted hover:text-ink transition-colors"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-sm text-muted hover:text-ink hover:bg-soft transition-colors"
             >
-              {t('↺ Actualizar')}
+              <RefreshCw className="w-3.5 h-3.5" /> {t('Actualizar')}
             </button>
           )}
         </div>

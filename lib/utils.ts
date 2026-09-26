@@ -65,3 +65,16 @@ export function timeAgo(iso: string): string {
   if (days < 7) return `hace ${days} día${days !== 1 ? 's' : ''}`;
   return formatDate(iso);
 }
+
+const LOWERCASE_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'en', 'y', 'e', 'a', 'in', 'of', 'the', 'and']);
+
+/** "zapopan" → "Zapopan", "san pedro de la garza" → "San Pedro de la Garza". */
+export function placeName(s: string | null | undefined): string {
+  if (!s) return '';
+  return s
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, i) => (i > 0 && LOWERCASE_WORDS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(' ');
+}

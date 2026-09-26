@@ -131,11 +131,13 @@ export default function DocumentsPage() {
             { icon: FileText, step: '2', title: 'IA extrae los datos', desc: 'OCR + IA detecta campos clave en segundos' },
             { icon: CheckCircle, step: '3', title: 'Datos listos', desc: 'Superficies, valores, adeudos: todo al sistema' },
           ].map(({ icon: Icon, step, title, desc }) => (
-            <div key={step} className="bg-card border border-line rounded-2xl p-5 text-center">
-              <div className="w-8 h-8 rounded-full bg-green-soft text-green-deep flex items-center justify-center mx-auto mb-3 text-xs font-bold">{step}</div>
-              <Icon className="w-5 h-5 text-green-deep mx-auto mb-2" />
-              <p className="text-sm font-semibold text-ink mb-1">{t(title)}</p>
-              <p className="text-xs text-muted leading-relaxed">{t(desc)}</p>
+            <div key={step} className="bg-card border border-line rounded-2xl p-4 sm:p-5 flex items-start gap-3 text-left sm:block sm:text-center">
+              <div className="w-8 h-8 rounded-full bg-green-soft text-green-deep flex items-center justify-center flex-shrink-0 sm:mx-auto sm:mb-3 text-xs font-bold">{step}</div>
+              <Icon className="hidden sm:block w-5 h-5 text-green-deep mx-auto mb-2" />
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-ink mb-1">{t(title)}</p>
+                <p className="text-xs text-muted leading-relaxed">{t(desc)}</p>
+              </div>
             </div>
           ))}
         </div>

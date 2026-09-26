@@ -13,6 +13,7 @@ describe('findRule', () => {
     ['/api/valuations/abc/analyze-photos', 'ai-valuation'],
     ['/api/leads/abc/score', 'ai-other'],
     ['/api/market', 'ai-other'],
+    ['/api/documents', 'ai-other'],
     ['/api/valuations/abc/photos', 'photos'],
     ['/api/valuations', 'crud'],
     ['/api/leads/abc', 'crud'],

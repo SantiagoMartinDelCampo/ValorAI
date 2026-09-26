@@ -149,7 +149,7 @@ export default function OpportunitiesPage() {
               return (
                 <div
                   key={opp.id}
-                  className="bg-card border border-line rounded-2xl p-5 flex items-start gap-4 hover:border-green-line transition-colors"
+                  className="bg-card border border-line rounded-2xl p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-start gap-3 sm:gap-4 hover:border-line-strong transition-colors"
                 >
                   <div className={cn(
                     'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0',
@@ -173,7 +173,7 @@ export default function OpportunitiesPage() {
                   </div>
                   <Link
                     href={opp.action_href}
-                    className="flex items-center gap-1 text-sm font-semibold text-green-deep hover:text-green transition-colors flex-shrink-0 mt-1"
+                    className="flex items-center gap-1 h-9 sm:h-auto pl-[52px] sm:pl-0 text-sm font-medium text-green-deep hover:text-ink transition-colors flex-shrink-0 sm:mt-1 w-full sm:w-auto"
                   >
                     {opp.action_label}
                     <ArrowRight className="w-4 h-4" />

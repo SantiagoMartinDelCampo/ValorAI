@@ -14,12 +14,12 @@ import AppLayout from '@/components/layout/AppLayout';
 import NegotiationAssistant from '@/components/ui/NegotiationAssistant';
 import ComparablesPanel from '@/components/ui/ComparablesPanel';
 import Button from '@/components/ui/Button';
-import { formatMXN, formatDate, cn } from '@/lib/utils';
+import { formatMXN, formatDate, cn, placeName } from '@/lib/utils';
 import { useCountUp } from '@/hooks/useCountUp';
 import { getServiceClient } from '@/lib/supabase';
 import type { Valuation, PredictiveData, PredictiveMonth, PhotoAnalysis } from '@/lib/types';
 import AIRationale from '@/components/ui/AIRationale';
-import { Pencil, Check, X, Key, Tag } from 'lucide-react';
+import { Pencil, Check, X, Key, Tag, Sparkles, RefreshCw, Download, ImagePlus, Copy } from 'lucide-react';
 
 interface Props {
   valuation: Valuation;
@@ -127,7 +127,7 @@ export default function ValuationDetailPage({ valuation: initial }: Props) {
   const isRenta    = valuation.operation_type === 'renta';
   const photos: string[] = Array.isArray(valuation.photos) ? valuation.photos : [];
   const canUploadMore = photos.length < MAX_PHOTOS;
-  const defaultTitle = `${valuation.property_type.charAt(0).toUpperCase()}${valuation.property_type.slice(1)} en ${valuation.city}`;
+  const defaultTitle = `${valuation.property_type.charAt(0).toUpperCase()}${valuation.property_type.slice(1)} en ${placeName(valuation.city)}`;
   const displayTitle = valuation.title?.trim() || defaultTitle;
 
   // Count-up animation for price
@@ -405,7 +405,7 @@ Generado por ValorAI — valorai.mx`;
 
         {/* ── Breadcrumb ───────────────────────────────────────────────── */}
         <nav className="flex items-center gap-2 text-sm text-muted mb-6">
-          <Link href="/valuations" className="hover:text-ink transition-colors">{t('Valuaciones')}</Link>
+          <Link href="/valuations" className="hover:text-ink transition-colors py-2 flex-shrink-0">{t('Valuaciones')}</Link>
           <span>/</span>
           <span className="text-ink truncate min-w-0">{valuation.address}</span>
         </nav>
@@ -446,7 +446,7 @@ Generado por ValorAI — valorai.mx`;
                 <h2 className="text-2xl font-bold text-ink tracking-tight">{displayTitle}</h2>
                 <button
                   onClick={() => { setTitleDraft(valuation.title ?? ''); setEditingTitle(true); }}
-                  className="text-muted hover:text-green transition-colors flex-shrink-0"
+                  className="w-8 h-8 -m-1.5 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors flex-shrink-0"
                   title={t('Cambiar nombre')}
                 >
                   <Pencil className="w-4 h-4" />
@@ -508,7 +508,7 @@ Generado por ValorAI — valorai.mx`;
                         setPriceDraft(String(valuation.price_estimate ?? ''));
                         setEditingPrice(true);
                       }}
-                      className="text-muted hover:text-green transition-colors flex-shrink-0"
+                      className="w-8 h-8 -m-1.5 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors flex-shrink-0"
                       title={t('Ajustar precio manualmente')}
                     >
                       <Pencil className="w-4 h-4" />
@@ -573,7 +573,7 @@ Generado por ValorAI — valorai.mx`;
               Tienes {compCount} comparable{compCount > 1 ? 's' : ''}. Regenera la valuación para que la IA los use como ancla de precio.
             </p>
             <Button size="sm" variant="outline" onClick={handleRegenerate} loading={regenerating}>
-              ↺ Regenerar con comparables
+              <RefreshCw className="w-3.5 h-3.5" /> {t('Regenerar con comparables')}
             </Button>
           </div>
         )}
@@ -581,7 +581,7 @@ Generado por ValorAI — valorai.mx`;
         {/* ── Valuación predictiva ─────────────────────────────────────── */}
         {isComplete && (
           <div className="bg-card border border-line rounded-2xl p-6 mb-4">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div>
                 <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Proyección predictiva')}</p>
                 <p className="text-xs text-muted mt-0.5">{t('Análisis de valor a 6, 12 meses · 2, 3 y 5 años')}</p>
@@ -593,7 +593,7 @@ Generado por ValorAI — valorai.mx`;
                 variant="outline"
                 disabled={predicting}
               >
-                {predictiveData ? t('↺ Regenerar') : t('◈ Generar proyección')}
+                {predictiveData ? <><RefreshCw className="w-3.5 h-3.5" /> {t('Regenerar')}</> : <><Sparkles className="w-3.5 h-3.5" /> {t('Generar proyección')}</>}
               </Button>
             </div>
 
@@ -615,7 +615,7 @@ Generado por ValorAI — valorai.mx`;
 
         {/* ── MÓDULO 3: Galería de fotos ─────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-4">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
               <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Fotos de la propiedad')}</p>
               {photos.length > 0 && (
@@ -632,7 +632,7 @@ Generado por ValorAI — valorai.mx`;
                     variant="outline"
                     disabled={analyzingPhotos}
                   >
-                    {photoAnalysis ? t('↺ Re-analizar precio') : t('◈ Analizar precio con fotos')}
+                    {photoAnalysis ? <><RefreshCw className="w-3.5 h-3.5" /> {t('Re-analizar precio')}</> : <><Sparkles className="w-3.5 h-3.5" /> {t('Analizar precio con fotos')}</>}
                   </Button>
                 )}
                 <Button
@@ -642,7 +642,7 @@ Generado por ValorAI — valorai.mx`;
                   variant="outline"
                   disabled={describing}
                 >
-                  {valuation.ai_description ? t('↺ Regenerar descripción') : t('✦ Generar descripción IA')}
+                  {valuation.ai_description ? <><RefreshCw className="w-3.5 h-3.5" /> {t('Regenerar descripción')}</> : <><Sparkles className="w-3.5 h-3.5" /> {t('Generar descripción IA')}</>}
                 </Button>
               </div>
             )}
@@ -701,12 +701,12 @@ Generado por ValorAI — valorai.mx`;
               />
               {uploading ? (
                 <div className="flex items-center justify-center gap-2 text-muted">
-                  <span className="animate-spin inline-block text-green text-lg">◌</span>
+                  <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   <span className="text-sm">{t('Subiendo fotos…')}</span>
                 </div>
               ) : (
                 <>
-                  <div className="text-3xl mb-2">📷</div>
+                  <ImagePlus className="w-7 h-7 text-muted mx-auto mb-2" />
                   <p className="text-sm font-medium text-ink">
                     {photos.length === 0 ? t('Sube fotos de la propiedad') : t('Agregar más fotos')}
                   </p>
@@ -746,14 +746,14 @@ Generado por ValorAI — valorai.mx`;
           <div className="bg-card border border-line rounded-2xl p-6 mb-4">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-semibold text-muted uppercase tracking-widest">{t('Descripción para listing')}</p>
-              <span className="text-xs text-green font-medium">◈ Gemini Vision</span>
+              <span className="text-xs text-muted inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> {t('Generada con IA')}</span>
             </div>
             <p className="text-ink text-sm leading-relaxed whitespace-pre-line">{valuation.ai_description}</p>
             <button
               onClick={handleCopyDesc}
-              className="mt-3 text-xs text-muted hover:text-ink transition-colors"
+              className="mt-2 -ml-2 inline-flex items-center gap-1.5 h-9 px-2 rounded-lg text-xs text-muted hover:text-ink hover:bg-soft transition-colors"
             >
-              {descCopied ? t('✓ Copiada') : t('Copiar descripción')}
+              {descCopied ? <><Check className="w-3.5 h-3.5" /> {t('Copiada')}</> : <><Copy className="w-3.5 h-3.5" /> {t('Copiar descripción')}</>}
             </button>
           </div>
         ) : photos.length > 0 ? (
@@ -762,7 +762,7 @@ Generado por ValorAI — valorai.mx`;
               {photos.length} foto{photos.length !== 1 ? 's' : ''} lista{photos.length !== 1 ? 's' : ''} · genera la descripción con IA
             </p>
             <Button onClick={handleDescribe} loading={describing} size="sm">
-              ✦ Generar descripción con IA
+              <Sparkles className="w-3.5 h-3.5" /> {t('Generar descripción con IA')}
             </Button>
             {describeError && <p className="text-xs text-red-600 mt-2">{describeError}</p>}
           </div>
@@ -771,10 +771,10 @@ Generado por ValorAI — valorai.mx`;
         {/* ── Datos de la propiedad ─────────────────────────────────────── */}
         <div className="bg-card border border-line rounded-2xl p-6 mb-4">
           <p className="text-xs font-semibold text-muted uppercase tracking-widest mb-4">{t('Datos de la propiedad')}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-4 text-sm">
             <DataField label={t('Tipo')}       value={capitalize(valuation.property_type)} />
-            <DataField label={t('Ciudad')}     value={valuation.city} />
-            <DataField label={t('Estado')}     value={valuation.state} />
+            <DataField label={t('Ciudad')}     value={placeName(valuation.city)} />
+            <DataField label={t('Estado')}     value={placeName(valuation.state)} />
             <DataField label={t('Superficie total')} value={`${valuation.sqm_total} m²`} />
             {valuation.sqm_built && <DataField label={t('Sup. construida')} value={`${valuation.sqm_built} m²`} />}
             {valuation.bedrooms != null && <DataField label={t('Recámaras')} value={String(valuation.bedrooms)} />}
@@ -805,13 +805,13 @@ Generado por ValorAI — valorai.mx`;
         )}
 
         {/* ── Acciones ─────────────────────────────────────────────────── */}
-        <div className="flex flex-wrap items-center gap-3 pb-8">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 pb-8">
           <Button onClick={handleCopy} variant="outline" size="sm">
-            {copied ? t('✓ Copiado') : t('Copiar resumen')}
+            {copied ? <><Check className="w-3.5 h-3.5" /> {t('Copiado')}</> : <><Copy className="w-3.5 h-3.5" /> {t('Copiar resumen')}</>}
           </Button>
           {isComplete && (
             <Button onClick={handleDownloadPdf} loading={downloadingPdf} size="sm">
-              {downloadingPdf ? t('Generando PDF…') : t('↓ Descargar PDF')}
+              {downloadingPdf ? t('Generando PDF…') : <><Download className="w-3.5 h-3.5" /> {t('Descargar PDF')}</>}
             </Button>
           )}
           {isComplete && (
@@ -827,7 +827,7 @@ Generado por ValorAI — valorai.mx`;
           <button
             onClick={() => setDeleteValuationModal(true)}
             disabled={deleting}
-            className="ml-auto text-sm text-red-500 hover:text-red-700 disabled:opacity-50 transition-colors"
+            className="col-span-2 sm:col-span-1 sm:ml-auto h-9 px-3 rounded-xl text-sm text-red-500 hover:text-red-600 hover:bg-red-50 disabled:opacity-50 transition-colors"
           >
             {deleting ? t('Eliminando…') : t('Eliminar')}
           </button>
@@ -1082,7 +1082,7 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-xs font-semibold text-muted uppercase tracking-wide">{t('Valuación visual')}</span>
-        <span className="text-xs text-green font-medium">◈ Gemini Vision</span>
+        <span className="text-xs text-muted inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> {t('Generada con IA')}</span>
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">

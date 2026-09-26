@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -25,7 +26,7 @@ export default function AIRationale({ text, label = 'Ver razonamiento IA' }: Pro
           ▾
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="text-green text-[10px]">◈</span>
+          <Sparkles className="w-3 h-3 text-green-deep" />
           {t(label)}
         </span>
       </button>
@@ -33,7 +34,7 @@ export default function AIRationale({ text, label = 'Ver razonamiento IA' }: Pro
       {open && (
         <div className="mt-3 bg-soft rounded-xl p-4 border border-line">
           <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-2 flex items-center gap-1.5">
-            <span className="text-green">◈</span> {t('Razonamiento de la IA')}
+            <Sparkles className="w-3 h-3" /> {t('Razonamiento de la IA')}
           </p>
           <p className="text-sm text-ink leading-relaxed whitespace-pre-line">{text}</p>
         </div>

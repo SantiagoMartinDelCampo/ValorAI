@@ -18,7 +18,7 @@ import { useState, useEffect } from 'react';
 import AppLayout from '@/components/layout/AppLayout';
 import Skeleton from '@/components/ui/Skeleton';
 import UsageBar from '@/components/ui/UsageBar';
-import { formatMXN } from '@/lib/utils';
+import { formatMXN, placeName } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import Link from 'next/link';
 import { Building2, Users, TrendingUp, ArrowLeftRight, FileSearch, Zap, FileImage } from 'lucide-react';
@@ -313,7 +313,7 @@ export default function DashboardPage() {
             {usage && (
               <Link
                 href="/pricing"
-                className="text-xs text-green font-medium hover:text-green-deep transition-colors"
+                className="text-xs text-green-deep font-medium hover:text-ink transition-colors py-2 -my-2"
               >
                 {usage.plan === 'trial' ? t('Activar plan →') : `Plan ${usage.plan}`}
               </Link>
@@ -462,8 +462,8 @@ export default function DashboardPage() {
                     <Building2 className="w-4 h-4 text-green-deep" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-ink truncate capitalize">
-                      {t(v.property_type)} {t('en')} {v.city}
+                    <p className="text-sm font-medium text-ink truncate">
+                      {placeName(`${t(v.property_type)} ${t('en')} ${v.city}`)}
                     </p>
                     <p className="text-xs text-muted truncate">{v.address}</p>
                   </div>
@@ -478,7 +478,7 @@ export default function DashboardPage() {
               ))}
               <Link
                 href="/valuations"
-                className="text-xs text-green font-medium hover:text-green-deep transition-colors mt-1 inline-block"
+                className="text-xs text-green-deep font-medium hover:text-ink transition-colors mt-1 inline-block py-2"
               >
                 {t('Ver todas las valuaciones →')}
               </Link>
@@ -579,10 +579,10 @@ function StatCard({
   return (
     <div className="bg-card border border-line rounded-2xl p-5">
       <p className="text-xs text-muted font-medium mb-2">{label}</p>
-      <p className="text-3xl font-bold text-ink tracking-tight mb-1">{value}</p>
+      <p className="text-2xl sm:text-3xl font-medium text-ink tracking-tight mb-1 tabular">{value}</p>
       {hint && <p className="text-xs text-muted">{hint}</p>}
       {href && cta && (
-        <Link href={href} className="text-xs text-green font-medium hover:text-green-deep mt-2 inline-block">
+        <Link href={href} className="text-xs text-green-deep font-medium hover:text-ink mt-1 inline-block py-2">
           {cta}
         </Link>
       )}

@@ -291,7 +291,7 @@ export default function MarketPage() {
             >
               {loading ? (
                 <>
-                  <span className="animate-spin inline-block text-base">◌</span>
+                  <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   {t('Analizando mercado…')}
                 </>
               ) : (
@@ -403,8 +403,8 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
           {d.calibrated_with > 0 && (
             <p className="text-xs text-green font-medium mt-0.5">
               {locale === 'en'
-                ? `◈ Calibrated with ${d.calibrated_with} of your own valuation${d.calibrated_with !== 1 ? 's' : ''} in this city`
-                : `◈ Calibrado con ${d.calibrated_with} valuación${d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad`}
+                ? `Calibrated with ${d.calibrated_with} of your own valuation${d.calibrated_with !== 1 ? 's' : ''} in this city`
+                : `Calibrado con ${d.calibrated_with} valuación${d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad`}
             </p>
           )}
         </div>
