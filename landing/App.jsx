@@ -301,7 +301,7 @@ function Header() {
 
         <div style={{ display: 'none' }} className="mobile-actions">
           <ThemeToggle />
-          <button className="mobile-toggle" aria-label="Menú" onClick={() => setOpen(!open)} style={{ width: 40, height: 40, borderRadius: 8 }}>
+          <button className="mobile-toggle" aria-label="Menú" aria-expanded={open} onClick={() => setOpen(!open)} style={{ width: 40, height: 40, borderRadius: 8, color: 'var(--ink)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               {open
                 ? <><path d="M6 6 L18 18" /><path d="M18 6 L6 18" /></>
@@ -338,10 +338,6 @@ function Hero() {
       <div className="hero-glow" aria-hidden="true" />
       <div className="container hero-grid">
         <div className="hero-copy">
-          <span className="live-badge fu" style={{ animationDelay: '.1s' }}>
-            <span className="live-dot" />
-            Nuevo: valuaciones ancladas a comparables reales
-          </span>
           <h1 className="hero-title fu" style={{ animationDelay: '.2s' }}>
             Valúa cualquier propiedad en minutos. <span className="accent">No en días.</span>
           </h1>

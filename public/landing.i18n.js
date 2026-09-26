@@ -11,7 +11,6 @@
 
   // Keys are the Spanish copy with whitespace collapsed to single spaces.
   var DICT = {
-    'Nuevo: valuaciones ancladas a comparables reales': 'New: valuations anchored to real comparables',
     'Valúa cualquier propiedad en minutos.': 'Value any property in minutes.',
     'No en días.': 'Not days.',
     'Precio con IA, CRM de leads, descripciones y reportes PDF profesionales. Todo lo que un agente inmobiliario necesita, en un solo lugar.': 'AI pricing, lead CRM, listing descriptions and professional PDF reports. Everything a real estate agent needs, in one place.',
