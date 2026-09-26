@@ -18,7 +18,7 @@ export default function LanguageToggle({ className }: { className?: string }) {
       aria-label={next === 'en' ? 'Switch to English' : 'Cambiar a Español'}
       className={
         className ??
-        'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-ink hover:bg-soft transition-colors'
+        'flex items-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold text-muted hover:text-ink hover:bg-soft transition-colors'
       }
     >
       <Languages className="w-4 h-4" />

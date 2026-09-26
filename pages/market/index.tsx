@@ -68,7 +68,7 @@ const PROPERTY_TYPES = [
 
 const TREND_CONFIG = {
   alza:    { icon: TrendingUp,   color: 'text-green-deep bg-green-soft border-green-line',  label: 'Mercado en alza' },
-  estable: { icon: Minus,        color: 'text-blue-700 bg-blue-50 border-blue-200',          label: 'Mercado estable' },
+  estable: { icon: Minus,        color: 'text-ink bg-soft border-line',          label: 'Mercado estable' },
   baja:    { icon: TrendingDown, color: 'text-red-700 bg-red-50 border-red-200',             label: 'Mercado a la baja' },
 };
 
@@ -363,7 +363,7 @@ export default function MarketPage() {
                         {trend && (
                           <span className={cn(
                             'ml-2 font-medium',
-                            trend === 'alza' ? 'text-green-deep' : trend === 'baja' ? 'text-red-600' : 'text-blue-600'
+                            trend === 'alza' ? 'text-green-deep' : trend === 'baja' ? 'text-red-600' : 'text-muted'
                           )}>
                             {trend === 'alza' ? t('↗ alza') : trend === 'baja' ? t('↘ baja') : t('→ estable')}
                           </span>

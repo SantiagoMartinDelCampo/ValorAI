@@ -347,11 +347,11 @@ export default function CRMPage() {
 
       {/* Board */}
       {loading ? (
-        <div className="flex flex-col gap-3 md:flex-row md:gap-4 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory md:snap-none pb-6 -mx-5 px-5 md:-mx-1 md:px-1 scroll-px-5 md:scroll-px-0">
           {COLUMNS.map(col => (
             <div
               key={col.status}
-              className="w-full md:flex-shrink-0 md:w-64 rounded-2xl bg-soft border border-line flex flex-col"
+              className="w-[85%] max-w-[320px] flex-shrink-0 snap-start md:w-64 rounded-2xl bg-soft border border-line flex flex-col"
             >
               <div className="flex items-center gap-2 px-4 py-3">
                 <span className={cn('w-2 h-2 rounded-full', col.dot)} />
@@ -375,7 +375,7 @@ export default function CRMPage() {
         </div>
       ) : (
         <LayoutGroup>
-          <div className="flex flex-col gap-3 md:flex-row md:gap-3 md:overflow-x-auto pb-6 md:-mx-1 md:px-1">
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory md:snap-none pb-6 -mx-5 px-5 md:-mx-1 md:px-1 scroll-px-5 md:scroll-px-0">
             {COLUMNS.map(col => {
               const colLeads = leads.filter(l => l.status === col.status);
               return (
@@ -438,7 +438,7 @@ function KanbanColumn({
   return (
     <div
       className={cn(
-        'w-full md:flex-shrink-0 md:w-64 rounded-2xl bg-soft border flex flex-col transition-colors duration-150',
+        'w-[85%] max-w-[320px] flex-shrink-0 snap-start md:w-64 rounded-2xl bg-soft border flex flex-col transition-colors duration-150',
         dragOver ? 'border-line-strong' : 'border-line'
       )}
       onDragOver={e => { e.preventDefault(); setDragOver(true); }}
@@ -651,7 +651,7 @@ function LeadModal({
                 className="w-full px-3 py-2.5 rounded-lg border border-line bg-card text-ink text-sm outline-none focus:border-line-strong focus:ring-2 focus:ring-line transition-colors"
               >
                 {COLUMNS.map(c => (
-                  <option key={c.status} value={c.status}>{c.label}</option>
+                  <option key={c.status} value={c.status}>{t(c.label)}</option>
                 ))}
               </select>
             </div>

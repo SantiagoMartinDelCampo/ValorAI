@@ -324,9 +324,9 @@ export default function SettingsPage() {
                 <span className={cn(
                   'text-xs font-bold px-2.5 py-1 rounded-full border',
                   userPlan === 'trial'   && 'bg-amber-50 text-amber-700 border-amber-200',
-                  userPlan === 'starter' && 'bg-blue-50 text-blue-700 border-blue-200',
+                  userPlan === 'starter' && 'bg-soft text-ink border-line',
                   userPlan === 'pro'     && 'bg-green-soft text-green-deep border-green-line',
-                  userPlan === 'agencia' && 'bg-purple-50 text-purple-700 border-purple-200',
+                  userPlan === 'agencia' && 'bg-ink text-card border-ink',
                 )}>
                   {t(planConfig.name)}
                 </span>

@@ -12,10 +12,10 @@ export default function TermsPage() {
     <div className="min-h-screen bg-soft">
       <nav className="border-b border-line bg-white/80 dark:bg-[#161D1A] backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
-          <Link href="/" className="text-ink"><Logo height={22} /></Link>
+          <Link href="/" className="text-ink inline-flex py-2" aria-label="ValorAI"><Logo height={22} /></Link>
           <div className="flex items-center gap-3">
             <LanguageToggle />
-            <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors">{t('Entrar →')}</Link>
+            <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors py-2">{t('Entrar →')}</Link>
           </div>
         </div>
       </nav>

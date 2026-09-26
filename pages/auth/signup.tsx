@@ -83,7 +83,7 @@ export default function SignupPage() {
       <div className="w-full max-w-sm mx-auto">
         {/* Logo */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex justify-center text-ink">
+          <Link href="/" className="inline-flex justify-center text-ink py-2" aria-label="ValorAI">
             <Logo height={26} />
           </Link>
           <p className="text-muted text-sm mt-3">{t('Crea tu cuenta — gratis por 14 días')}</p>

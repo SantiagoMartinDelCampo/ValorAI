@@ -109,7 +109,7 @@ export default function PricingPage() {
       {/* Nav */}
       <nav className="border-b border-line bg-card/80 backdrop-blur-sm sticky top-0 z-10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
-          <Link href={session ? '/dashboard' : '/'} className="text-ink">
+          <Link href={session ? '/dashboard' : '/'} className="text-ink inline-flex py-2" aria-label="ValorAI">
             <Logo height={22} />
           </Link>
           <div className="flex items-center gap-4">
@@ -120,7 +120,7 @@ export default function PricingPage() {
               </Link>
             ) : (
               <>
-                <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors">{t('Iniciar sesión')}</Link>
+                <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors py-2">{t('Iniciar sesión')}</Link>
                 <Link href="/auth/signup" className="text-sm font-medium bg-ink text-card px-4 py-1.5 rounded-xl hover:opacity-90 transition-opacity">
                   {t('Empezar gratis')}
                 </Link>

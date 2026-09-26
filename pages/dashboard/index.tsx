@@ -362,7 +362,7 @@ export default function DashboardPage() {
                 {t('Venta')}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-blue-400 inline-block" />
+                <span className="w-2.5 h-2.5 rounded-sm bg-muted inline-block" />
                 {t('Renta')}
               </span>
             </div>
@@ -547,7 +547,7 @@ function WeeklyChart({ data }: { data: WeekPoint[] }) {
                 width={barW}
                 height={hRenta}
                 rx={3}
-                fill="#60a5fa"
+                fill="var(--muted)"
                 opacity={0.85}
               />
               {/* Etiqueta semana */}

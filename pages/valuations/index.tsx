@@ -178,10 +178,10 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
       {/* Icono de tipo de operación */}
       <div className={cn(
         'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0',
-        isRenta ? 'bg-blue-50 dark:bg-blue-950/40' : 'bg-green-soft'
+        isRenta ? 'bg-soft border border-line' : 'bg-green-soft'
       )}>
         {isRenta
-          ? <Key className="w-5 h-5 text-blue-600 dark:text-blue-300" />
+          ? <Key className="w-5 h-5 text-ink" />
           : <Tag className="w-5 h-5 text-green-deep" />}
       </div>
 
@@ -194,7 +194,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
           <span className={cn(
             'text-xs font-medium px-2 py-0.5 rounded-full border flex-shrink-0',
             isRenta
-              ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900/60'
+              ? 'bg-soft text-ink border-line'
               : 'bg-green-soft text-green-deep border-green-line'
           )}>
             {isRenta ? t('Renta') : t('Venta')}

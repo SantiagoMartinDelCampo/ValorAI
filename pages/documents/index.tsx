@@ -125,7 +125,7 @@ export default function DocumentsPage() {
         )}
 
         {/* How it works */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
           {[
             { icon: Upload, step: '1', title: 'Sube el documento', desc: 'PDF o imagen de escritura, predial o contrato' },
             { icon: FileText, step: '2', title: 'IA extrae los datos', desc: 'OCR + IA detecta campos clave en segundos' },

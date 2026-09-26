@@ -283,7 +283,7 @@ function Header() {
       transition: 'all 0.25s ease',
     }}>
       <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 72 }}>
-        <a href="#" aria-label="ValorAI" style={{ display: 'flex', alignItems: 'center', color: 'var(--ink)' }}>
+        <a href="#" aria-label="ValorAI" style={{ display: 'flex', alignItems: 'center', color: 'var(--ink)', padding: '10px 0' }}>
           <LogoSVG style={{ height: 22, width: 'auto' }} />
         </a>
 
@@ -1006,13 +1006,13 @@ function Footer() {
 
               {/* Contacto directo */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
-                <a href="mailto:valoraimx@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', textDecoration: 'none', transition: 'color 0.2s' }}
+                <a href="mailto:valoraimx@gmail.com" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', textDecoration: 'none', transition: 'color 0.2s', padding: '6px 0' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--ink)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--muted)'}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
                   valoraimx@gmail.com
                 </a>
-                <a href="tel:+523342097148" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', textDecoration: 'none', transition: 'color 0.2s' }}
+                <a href="tel:+523342097148" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)', textDecoration: 'none', transition: 'color 0.2s', padding: '6px 0' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--ink)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--muted)'}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6.6 10.8a15.05 15.05 0 006.6 6.6l2.2-2.2a1 1 0 011.02-.24 11.4 11.4 0 003.57.72 1 1 0 011 1V21a1 1 0 01-1 1C9.61 22 2 14.39 2 5a1 1 0 011-1h3.5a1 1 0 011 1 11.4 11.4 0 00.72 3.57 1 1 0 01-.22 1.03L6.6 10.8z"/></svg>
@@ -1045,7 +1045,7 @@ function Footer() {
                     <li key={item.label}>
                       {item.modal ? (
                         <button onClick={() => setModal(item.modal)}
-                          style={{ fontSize: 14, color: 'var(--muted)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', transition: 'color 0.2s', textAlign: 'left' }}
+                          style={{ fontSize: 14, color: 'var(--muted)', background: 'none', border: 'none', padding: '8px 0', cursor: 'pointer', transition: 'color 0.2s', textAlign: 'left' }}
                           onMouseEnter={(e) => e.currentTarget.style.color = 'var(--ink)'}
                           onMouseLeave={(e) => e.currentTarget.style.color = 'var(--muted)'}>
                           {item.label}

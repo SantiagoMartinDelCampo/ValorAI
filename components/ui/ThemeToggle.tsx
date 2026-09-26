@@ -25,7 +25,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggle}
       aria-label={dark ? t('Activar modo claro') : t('Activar modo oscuro')}
-      className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors"
+      className="w-9 h-9 flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-soft transition-colors"
     >
       {dark ? (
         /* Sol */

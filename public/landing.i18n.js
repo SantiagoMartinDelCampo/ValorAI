@@ -482,7 +482,7 @@
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Toggle language');
     btn.style.cssText =
-      'position:fixed;right:16px;bottom:16px;z-index:9999;padding:8px 12px;' +
+      'position:fixed;right:16px;bottom:16px;z-index:9999;padding:10px 14px;min-width:44px;min-height:40px;' +
       'font:600 13px system-ui,sans-serif;color:#fff;background:#047857;border:none;' +
       'border-radius:9999px;cursor:pointer;box-shadow:0 4px 14px rgba(4,120,87,.35)';
     btn.textContent = current === 'en' ? 'ES' : 'EN';

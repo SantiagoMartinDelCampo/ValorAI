@@ -46,7 +46,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm mx-auto">
         {/* Logo */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex justify-center text-ink">
+          <Link href="/" className="inline-flex justify-center text-ink py-2" aria-label="ValorAI">
             <Logo height={26} />
           </Link>
           <p className="text-muted text-sm mt-3">{t('Inicia sesión en tu cuenta')}</p>
@@ -70,7 +70,7 @@ export default function LoginPage() {
                 <label className="text-sm font-medium text-ink">{t('Contraseña')}</label>
                 <Link
                   href="/auth/forgot-password"
-                  className="text-xs text-green hover:text-green-deep font-medium"
+                  className="text-xs text-green-deep hover:text-ink font-medium py-2 -my-2"
                 >
                   {t('¿Olvidaste tu contraseña?')}
                 </Link>

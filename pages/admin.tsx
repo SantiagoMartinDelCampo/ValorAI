@@ -189,7 +189,8 @@ export default function AdminDashboard() {
           ) : signups.length === 0 ? (
             <div style={{ padding: 48, textAlign: 'center', color: '#6B7B74', fontSize: 14 }}>{t('Sin registros')}</div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #E6EAE8' }}>
                   {(locale === 'en' ? ['Email', 'Status', 'Signed up', 'Confirmed'] : ['Email', 'Estado', 'Registro', 'Confirmado']).map((h) => (
@@ -215,6 +216,7 @@ export default function AdminDashboard() {
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
 

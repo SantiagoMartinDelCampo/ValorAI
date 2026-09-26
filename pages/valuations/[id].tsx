@@ -27,7 +27,7 @@ interface Props {
 
 const TREND_CONFIG = {
   alza:    { label: 'Mercado en alza ↗', color: 'text-green-deep bg-green-soft border-green-line' },
-  estable: { label: 'Mercado estable →', color: 'text-blue-700 bg-blue-50 border-blue-200' },
+  estable: { label: 'Mercado estable →', color: 'text-ink bg-soft border-line' },
   baja:    { label: 'Mercado a la baja ↘', color: 'text-red-700 bg-red-50 border-red-200' },
 };
 
@@ -407,7 +407,7 @@ Generado por ValorAI — valorai.mx`;
         <nav className="flex items-center gap-2 text-sm text-muted mb-6">
           <Link href="/valuations" className="hover:text-ink transition-colors">{t('Valuaciones')}</Link>
           <span>/</span>
-          <span className="text-ink truncate">{valuation.address}</span>
+          <span className="text-ink truncate min-w-0">{valuation.address}</span>
         </nav>
 
         {/* ── Header ───────────────────────────────────────────────────── */}
@@ -417,7 +417,7 @@ Generado por ValorAI — valorai.mx`;
               <span className={cn(
                 'text-xs font-bold px-2.5 py-0.5 rounded-full border inline-flex items-center gap-1',
                 isRenta
-                  ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900'
+                  ? 'bg-soft text-ink border-line'
                   : 'bg-green-soft text-green-deep border-green-line'
               )}>
                 {isRenta ? <><Key className="w-3 h-3" /> Renta</> : <><Tag className="w-3 h-3" /> Venta</>}

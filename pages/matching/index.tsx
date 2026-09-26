@@ -15,7 +15,7 @@ import type { MatchResult } from '@/lib/types';
 
 const SCORE_COLOR = (score: number) => {
   if (score >= 80) return 'text-green-deep bg-green-soft border-green-line';
-  if (score >= 60) return 'text-blue-700 bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:text-blue-300 dark:border-blue-900';
+  if (score >= 60) return 'text-ink bg-soft border-line';
   if (score >= 40) return 'text-amber-700 bg-amber-50 border-amber-200';
   return 'text-muted bg-soft border-line';
 };

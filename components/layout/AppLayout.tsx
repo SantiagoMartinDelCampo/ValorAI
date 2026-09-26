@@ -93,7 +93,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
     <div className="min-h-screen bg-soft flex">
 
       {/* ─── Sidebar ─────────────────────────────────────────────── */}
-      <aside className="hidden md:flex flex-col w-56 bg-card border-r border-line flex-shrink-0">
+      <aside className="hidden md:flex flex-col w-56 bg-card border-r border-line flex-shrink-0 sticky top-0 h-screen overflow-y-auto">
         {/* Logo */}
         <div className="h-16 flex items-center px-5 border-b border-line">
           <Link href="/dashboard" className="text-ink">
@@ -138,7 +138,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Top bar */}
-        <header className="h-16 bg-card border-b border-line flex items-center px-5 md:px-8 gap-4">
+        <header className="h-16 bg-card border-b border-line flex items-center px-3 sm:px-5 md:px-8 gap-1 sm:gap-2 md:gap-4 sticky top-0 z-30">
           {/* Hamburger (móvil) */}
           <button
             className="md:hidden p-2 text-muted hover:text-ink"
