@@ -14,6 +14,24 @@ interface FollowUpParams {
   subject: string;
   body: string;
   agentName?: string | null;
+  /** Correo del agente: las respuestas del cliente llegan directo a él. */
+  replyTo?: string | null;
+}
+
+export function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** 'ValorAI <a@b.com>' + 'Ana' → 'Ana vía ValorAI <a@b.com>' (el dominio remitente sigue siendo el verificado). */
+export function senderWithName(from: string, name?: string | null): string {
+  const address = from.match(/<([^>]+)>/)?.[1] ?? from;
+  const clean = name?.replace(/[<>",\n\r]/g, '').trim();
+  return clean ? `${clean} vía ValorAI <${address}>` : from;
 }
 
 const FROM = process.env.EMAIL_FROM ?? 'ValorAI <valoraimx@gmail.com>';
@@ -65,12 +83,13 @@ export async function sendFirstValuationEmail(email: string, { userName, address
   return data;
 }
 
-export async function sendFollowUpEmail(email: string, { subject, body, agentName }: FollowUpParams) {
+export async function sendFollowUpEmail(email: string, { subject, body, agentName, replyTo }: FollowUpParams) {
   const { data, error } = await resend.emails.send({
-    from: FROM,
+    from: senderWithName(FROM, agentName),
     to: email,
     subject,
     html: followUpHtml({ body, agentName }),
+    ...(replyTo ? { replyTo } : {}),
   });
   if (error) throw new Error(error.message);
   return data;
@@ -80,7 +99,7 @@ function followUpHtml({ body, agentName }: { body: string; agentName?: string | 
   const paragraphs = String(body)
     .split('\n')
     .filter(Boolean)
-    .map((p) => `<p style="margin:0 0 16px;font-size:16px;color:#0A0F0D;line-height:1.6">${p}</p>`)
+    .map((p) => `<p style="margin:0 0 16px;font-size:16px;color:#0A0F0D;line-height:1.6">${escapeHtml(p)}</p>`)
     .join('');
   return `<!DOCTYPE html>
 <html lang="es">
@@ -91,7 +110,7 @@ function followUpHtml({ body, agentName }: { body: string; agentName?: string | 
       <table width="560" cellpadding="0" cellspacing="0" style="background:#fff;border:1px solid #E6EAE8;border-radius:16px;overflow:hidden">
         <tr><td style="padding:40px">
           ${paragraphs}
-          <p style="margin:24px 0 0;font-size:13px;color:#6B7B74">${agentName ? agentName + ' · ' : ''}vía ValorAI</p>
+          <p style="margin:24px 0 0;font-size:13px;color:#6B7B74">${agentName ? escapeHtml(agentName) + ' · ' : ''}vía ValorAI</p>
         </td></tr>
       </table>
     </td></tr>

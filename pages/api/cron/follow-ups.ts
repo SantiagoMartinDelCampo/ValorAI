@@ -10,8 +10,9 @@
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getServiceClient } from '@/lib/supabase';
-import { FOLLOWUP_SEQUENCE, renderStep } from '@/lib/followups';
+import { FOLLOWUP_SEQUENCE } from '@/lib/followups';
 import { sendFollowUpEmail } from '@/lib/email';
+import { composeFollowUp, type FollowUpAgent } from '@/lib/followups-ai';
 import { safeEqual } from '@/lib/secure-compare';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -35,13 +36,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(500).json({ error: 'Error al cargar follow-ups' });
   }
 
-  const agentCache: Record<string, string | null> = {};
+  const agentCache: Record<string, (FollowUpAgent & { email?: string | null }) | null> = {};
   let sent = 0, skipped = 0, failed = 0;
 
   for (const job of jobs ?? []) {
     const { data: lead } = await db
       .from('leads')
-      .select('name, email, status')
+      .select('name, email, status, source, property_type, budget_min, budget_max, notes')
       .eq('id', job.lead_id)
       .single();
 
@@ -54,14 +55,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     if (!(job.user_id in agentCache)) {
-      const { data: u } = await db.from('users').select('name').eq('id', job.user_id).single();
-      agentCache[job.user_id] = u?.name ?? null;
+      const { data: u } = await db.from('users').select('name, email, phone, company').eq('id', job.user_id).single();
+      agentCache[job.user_id] = u ?? null;
     }
 
-    const { subject, body } = renderStep(step, { name: lead.name, agentName: agentCache[job.user_id] });
+    const agent = agentCache[job.user_id] ?? {};
+    const { subject, body } = await composeFollowUp(step, job.step_index, lead, agent);
 
     try {
-      await sendFollowUpEmail(lead.email, { subject, body, agentName: agentCache[job.user_id] });
+      await sendFollowUpEmail(lead.email, { subject, body, agentName: agent.name, replyTo: agent.email });
       await db.from('follow_up_jobs').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', job.id);
       sent++;
     } catch (e) {
