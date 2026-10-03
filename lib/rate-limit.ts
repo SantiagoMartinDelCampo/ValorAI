@@ -41,7 +41,7 @@ export const RATE_LIMITS: RateLimitRule[] = [
   },
   {
     id: 'ai-other',
-    pattern: /^\/api\/(market|documents|leads\/[^/]+\/score)$/,
+    pattern: /^\/api\/(market|documents|social\/generate|leads\/[^/]+\/score)$/,
     limit: 10,
     windowMs: MIN,
   },

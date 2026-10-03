@@ -10,7 +10,7 @@ import { useRouter } from 'next/router';
 import AppLayout from '@/components/layout/AppLayout';
 import Button from '@/components/ui/Button';
 import { useTranslation } from '@/lib/i18n';
-import { Share2, Facebook, Instagram, Trash2, ExternalLink } from 'lucide-react';
+import { Share2, Facebook, Instagram, Trash2, ExternalLink, Sparkles } from 'lucide-react';
 
 interface Account { id: string; page_id: string; page_name: string | null; ig_user_id: string | null; created_at: string }
 interface Valuation { id: string; address: string; status: string; ai_description: string | null; photos: string[] }
@@ -39,7 +39,29 @@ export default function SocialPage() {
   const [platforms, setPlatforms] = useState<{ facebook: boolean; instagram: boolean }>({ facebook: true, instagram: false });
   const [message, setMessage] = useState('');
   const [publishing, setPublishing] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [feedback, setFeedback] = useState('');
+
+  async function generateCopy() {
+    if (!valuationId) { setFeedback(t('Selecciona una valuación primero')); return; }
+    const platform = platforms.instagram && !platforms.facebook ? 'instagram' : 'facebook';
+    setGenerating(true);
+    setFeedback('');
+    try {
+      const res = await fetch('/api/social/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ valuationId, platform }),
+      });
+      const json = await res.json();
+      if (json.ok) setMessage(json.message);
+      else setFeedback(json.error ?? t('No se pudo generar el texto. Intenta de nuevo.'));
+    } catch {
+      setFeedback(t('No se pudo generar el texto. Intenta de nuevo.'));
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   const banner = router.query.connected ? 'connected' : (router.query.error as string | undefined);
 
@@ -223,7 +245,12 @@ export default function SocialPage() {
 
                 {feedback && <p className={`text-xs ${feedback.startsWith('✓') ? 'text-green-deep' : 'text-red-600'}`}>{feedback}</p>}
 
-                <Button onClick={publish} loading={publishing} size="sm">{t('Publicar ahora')}</Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={generateCopy} loading={generating} variant="outline" size="sm">
+                    <Sparkles className="w-3.5 h-3.5" /> {message.trim() ? t('Regenerar texto') : t('Generar texto con IA')}
+                  </Button>
+                  <Button onClick={publish} loading={publishing} size="sm">{t('Publicar ahora')}</Button>
+                </div>
               </div>
             )}
           </div>
