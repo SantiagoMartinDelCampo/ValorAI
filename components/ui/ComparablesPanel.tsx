@@ -8,6 +8,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Plus, Trash2, ExternalLink, Info } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import ComparableSuggestions from '@/components/ui/ComparableSuggestions';
 import { formatMXN } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import type { Comparable } from '@/lib/types';
@@ -19,6 +20,7 @@ interface Props {
   onCountChange?: (count: number) => void;
 }
 
+const MAX_COMPARABLES = 10;
 const SOURCES = ['Inmuebles24', 'Lamudi', 'Propiedades.com', 'Venta propia', 'MLS local', 'Otro'];
 
 const EMPTY_FORM = {
@@ -129,14 +131,22 @@ export default function ComparablesPanel({ valuationId, isRenta, onCountChange }
 
   return (
     <div className="bg-card border border-line rounded-2xl p-6 mb-4">
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
         <p className="text-xs font-semibold text-muted uppercase tracking-widest">
           {t('Comparables de mercado')}
         </p>
         {!showForm && (
-          <Button size="sm" variant="outline" onClick={() => setShowForm(true)}>
-            <Plus className="w-4 h-4 mr-1" /> {t('Agregar')}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <ComparableSuggestions
+              valuationId={valuationId}
+              isRenta={isRenta}
+              slotsLeft={Math.max(0, MAX_COMPARABLES - comps.length)}
+              onAdded={load}
+            />
+            <Button size="sm" variant="outline" onClick={() => setShowForm(true)}>
+              <Plus className="w-4 h-4 mr-1" /> {t('Agregar')}
+            </Button>
+          </div>
         )}
       </div>
       <p className="text-xs text-muted mb-4 flex items-start gap-1.5">

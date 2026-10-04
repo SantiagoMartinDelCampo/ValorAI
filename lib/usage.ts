@@ -221,6 +221,21 @@ export async function checkAndIncrementUsage(
 }
 
 /**
+ * Devuelve una unidad de cuota cuando la operación falló (best-effort, nunca baja de 0).
+ */
+export async function refundUsage(userId: string, type: UsageType): Promise<void> {
+  try {
+    const db = getServiceClient();
+    const field = resolveField(type);
+    const { data: user } = await db.from('users').select(field).eq('id', userId).single();
+    const used = Number((user as Record<string, unknown> | null)?.[field] ?? 0);
+    if (used > 0) await db.from('users').update({ [field]: used - 1 }).eq('id', userId).eq(field, used);
+  } catch (err) {
+    console.error('[usage:refund]', err instanceof Error ? err.message : err);
+  }
+}
+
+/**
  * Devuelve el uso actual del usuario sin incrementar (para el dashboard).
  */
 export async function getCurrentUsage(userId: string): Promise<UsageSnapshot> {

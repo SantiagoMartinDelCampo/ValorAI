@@ -35,7 +35,7 @@ export const RATE_LIMITS: RateLimitRule[] = [
   // IA costosa
   {
     id: 'ai-valuation',
-    pattern: /^\/api\/valuations\/[^/]+\/(estimate|describe|predict|negotiate|analyze-photos)$/,
+    pattern: /^\/api\/valuations\/[^/]+\/(estimate|describe|predict|negotiate|analyze-photos|comparables\/suggest)$/,
     limit: 5,
     windowMs: MIN,
   },
