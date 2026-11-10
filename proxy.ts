@@ -1,5 +1,5 @@
 /**
- * middleware.ts
+ * proxy.ts
  *
  * 1. Autenticación — protege las páginas de la app (ver PROTECTED_ROUTES).
  *    Los API routes verifican sesión internamente (getApiSession).
@@ -36,7 +36,7 @@ function clientIp(req: NextRequest) {
 }
 
 export default withAuth(
-  async function middleware(req: NextRequest) {
+  async function proxy(req: NextRequest) {
     const result = req.nextUrl.pathname.startsWith('/api/')
       ? await checkRateLimit(clientIp(req), req.nextUrl.pathname)
       : null;
