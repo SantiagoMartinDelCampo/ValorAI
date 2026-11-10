@@ -1,10 +1,9 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getServiceClient } from '@/lib/supabase';
 import { sendWelcomeEmail, sendAdminNotification } from '@/lib/email';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }

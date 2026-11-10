@@ -10,12 +10,12 @@ interface WaMessage {
   created_at: string;
 }
 
-function timeLabel(iso: string, locale: string = 'es') {
-  return new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+function timeLabel(iso: string) {
+  return new Date(iso).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
 export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone: string }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<WaMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [text, setText] = useState('');
@@ -101,7 +101,7 @@ export default function WhatsAppChat({ leadId, phone }: { leadId: string; phone:
             >
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
               <span className={`block text-[10px] mt-1 ${m.direction === 'out' ? 'text-white/70' : 'text-muted'}`}>
-                {timeLabel(m.created_at, locale)}{m.direction === 'out' ? ` · ${m.status}` : ''}
+                {timeLabel(m.created_at)}{m.direction === 'out' ? ` · ${m.status}` : ''}
               </span>
             </div>
           ))

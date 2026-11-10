@@ -15,7 +15,7 @@ const themeScript = `
 
 export default function Document() {
   return (
-    <Html>
+    <Html lang="es">
       <Head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

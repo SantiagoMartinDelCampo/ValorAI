@@ -30,7 +30,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export default function MatchingPage() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [matches, setMatches] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<{ leads_count: number; valuations_count: number; matches_count: number; has_data: boolean } | null>(null);
@@ -128,9 +128,7 @@ export default function MatchingPage() {
             </div>
             <h3 className="text-lg font-semibold text-ink mb-2">{t('Sin matches compatibles')}</h3>
             <p className="text-muted text-sm max-w-sm mx-auto leading-relaxed">
-              {locale === 'en'
-                ? `You have ${meta?.leads_count} lead${meta?.leads_count !== 1 ? 's' : ''} and ${meta?.valuations_count} valuation${meta?.valuations_count !== 1 ? 's' : ''}, but the budgets and property types don't match closely enough.`
-                : `Tienes ${meta?.leads_count} lead${meta?.leads_count !== 1 ? 's' : ''} y ${meta?.valuations_count} valuacion${meta?.valuations_count !== 1 ? 'es' : ''}, pero los presupuestos y tipos de propiedad no coinciden suficientemente.`}
+              {`Tienes ${meta?.leads_count} lead${meta?.leads_count !== 1 ? 's' : ''} y ${meta?.valuations_count} valuacion${meta?.valuations_count !== 1 ? 'es' : ''}, pero los presupuestos y tipos de propiedad no coinciden suficientemente.`}
             </p>
           </div>
         ) : (

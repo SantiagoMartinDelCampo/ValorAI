@@ -26,7 +26,7 @@ const ERROR_MSGS: Record<string, string> = {
 
 export default function SocialPage() {
   const router = useRouter();
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [configured, setConfigured] = useState(true);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [valuations, setValuations] = useState<Valuation[]>([]);
@@ -267,7 +267,7 @@ export default function SocialPage() {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-ink line-clamp-2">{p.message}</p>
                     <p className="text-xs text-muted mt-0.5">
-                      {new Date(p.created_at).toLocaleString(locale === 'en' ? 'en-US' : 'es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {new Date(p.created_at).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                       {p.status === 'failed' && <span className="text-red-600"> · {t('falló')}: {p.error}</span>}
                     </p>
                   </div>

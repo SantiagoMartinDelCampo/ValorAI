@@ -3,12 +3,11 @@
  * GET — Devuelve el snapshot de uso actual del usuario autenticado.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getApiSession } from '@/lib/api-auth';
 import { getCurrentUsage } from '@/lib/usage';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'GET') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

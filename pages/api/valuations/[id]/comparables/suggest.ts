@@ -9,7 +9,7 @@
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getApiSession } from '@/lib/api-auth';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { searchComparables } from '@/lib/comparables-search';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage, refundUsage } from '@/lib/usage';
@@ -19,7 +19,6 @@ import type { Valuation } from '@/lib/types';
 export const config = { maxDuration: 120 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

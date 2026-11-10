@@ -9,7 +9,7 @@
  * - Solo cuentas con contraseña (no las de Google) reciben el enlace
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { z } from 'zod';
 import { randomBytes } from 'crypto';
 import { getServiceClient } from '@/lib/supabase';
@@ -25,7 +25,6 @@ const GENERIC_OK = {
 };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

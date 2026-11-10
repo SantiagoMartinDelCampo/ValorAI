@@ -11,7 +11,7 @@
  * - Mismo secreto y expiración (30 días) que la sesión web
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { encode } from 'next-auth/jwt';
@@ -25,7 +25,6 @@ const Schema = z.object({
 const MAX_AGE = 30 * 24 * 60 * 60; // 30 días, igual que la web
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

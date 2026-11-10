@@ -3,7 +3,6 @@ import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Logo from '@/components/ui/Logo';
-import LanguageToggle from '@/components/ui/LanguageToggle';
 import { PLANS } from '@/lib/stripe';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -113,7 +112,6 @@ export default function PricingPage() {
             <Logo height={22} />
           </Link>
           <div className="flex items-center gap-4">
-            <LanguageToggle />
             {session ? (
               <Link href="/dashboard" className="text-sm font-medium text-ink hover:text-green transition-colors flex items-center gap-1.5">
                 {t('Ir al dashboard')} <ArrowRight className="w-3.5 h-3.5" />

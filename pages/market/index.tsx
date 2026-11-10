@@ -94,7 +94,7 @@ function savedToAnalysis(s: SavedAnalysis): MarketAnalysis {
 }
 
 export default function MarketPage() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [city,          setCity]          = useState('');
   const [zone,          setZone]          = useState('');
   const [propertyType,  setPropertyType]  = useState('casa');
@@ -359,7 +359,7 @@ export default function MarketPage() {
                         <span className="ml-1.5 text-xs font-normal text-muted capitalize">— {t(s.operation)}</span>
                       </p>
                       <p className="text-xs text-muted mt-0.5">
-                        {new Date(s.created_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(s.created_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}
                         {trend && (
                           <span className={cn(
                             'ml-2 font-medium',
@@ -385,7 +385,7 @@ export default function MarketPage() {
 
 // ─── Resultados ───────────────────────────────────────────────────────────────
 function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: boolean }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const trendCfg = TREND_CONFIG[d.trend] ?? TREND_CONFIG.estable;
   const TrendIcon = trendCfg.icon;
   const priceSuffix = isRenta ? t('/mes') : '';
@@ -402,9 +402,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
           </h3>
           {d.calibrated_with > 0 && (
             <p className="text-xs text-green font-medium mt-0.5">
-              {locale === 'en'
-                ? `Calibrated with ${d.calibrated_with} of your own valuation${d.calibrated_with !== 1 ? 's' : ''} in this city`
-                : `Calibrado con ${d.calibrated_with} valuación${d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad`}
+              {`Calibrado con ${d.calibrated_with} valuación${d.calibrated_with !== 1 ? 'es' : ''} propias en esta ciudad`}
             </p>
           )}
         </div>
@@ -545,7 +543,7 @@ function MarketResults({ data: d, isRenta }: { data: MarketAnalysis; isRenta: bo
 
       {d.data_note && (
         <p className="text-xs text-muted leading-relaxed">
-          {d.data_note} · Generado {new Date(d.generated_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
+          {d.data_note} · Generado {new Date(d.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })}
         </p>
       )}
     </div>
