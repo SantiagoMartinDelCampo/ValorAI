@@ -31,7 +31,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const parsed = Schema.safeParse(req.body);
   if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.errors[0]?.message ?? 'Datos inválidos' });
+    return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Datos inválidos' });
   }
   const { valuationId, accountId, platforms, message } = parsed.data;
   const db = getServiceClient();

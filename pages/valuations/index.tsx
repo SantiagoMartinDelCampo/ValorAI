@@ -27,8 +27,6 @@ export default function ValuationsPage() {
   const [loading, setLoading]       = useState(true);
   const [filter, setFilter]         = useState<'all' | 'venta' | 'renta'>('all');
 
-  useEffect(() => { fetchValuations(); }, []);
-
   async function fetchValuations() {
     setLoading(true);
     try {
@@ -41,6 +39,8 @@ export default function ValuationsPage() {
       setLoading(false);
     }
   }
+
+  useEffect(() => { fetchValuations(); }, []);
 
   const filtered = filter === 'all'
     ? valuations

@@ -20,7 +20,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const result = RegisterSchema.safeParse(req.body);
   if (!result.success) {
     return res.status(400).json({
-      error: result.error.errors[0]?.message ?? 'Datos inválidos',
+      error: result.error.issues[0]?.message ?? 'Datos inválidos',
     });
   }
 

@@ -96,7 +96,7 @@ export default function PricingPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? t('Error al procesar pago'));
-      window.location.href = data.url;
+      window.location.assign(data.url);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('Error desconocido'));
       setLoading(null);
