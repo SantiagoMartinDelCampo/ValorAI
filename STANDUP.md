@@ -1,148 +1,49 @@
-# Standup Diario — ValorAI MVP
-**Fecha:** 5 de junio 2026
+# Estado — ValorAI
+**Actualizado:** 10 de noviembre 2026
 
 ---
 
-## ✅ Lo que está LISTO
+## Salud del repo
 
-### Módulo 1 — Autenticación (100%)
-- Login / Signup con email + password
-- NextAuth.js + Supabase Adapter
-- Middleware de protección de rutas + rate limiting por IP
-
-### Módulo 2 — Valuación con IA (100%)
-- Formulario completo en `/valuations/new` con Google Places Autocomplete
-- API POST/GET/PATCH/DELETE para valuaciones
-- Integración con Gemini 2.5 Flash → JSON estructurado
-- Límites de uso por plan con contadores atómicos
-
-### Módulo 3 — Descripción automática con Gemini Vision (100%)
-- Upload de fotos multipart → Supabase Storage
-- POST `/api/valuations/[id]/describe` → descripción listing con IA
-
-### Módulo 4 — CRM Kanban (100%)
-- Board 6 columnas + drag & drop + modal
-- API leads CRUD completa
-
-### Módulo 5 — Google Places Autocomplete (100%)
-- Componente reutilizable con graceful degradation si no hay key
-
-### Módulo 6 — Stripe Payments (100%)
-- Checkout Session, Webhook, Customer Portal
-- Página de precios pública `/pricing`
-- 4 planes: Trial / Starter / Pro / Agencia
-
-### Módulo 7 — PDF Export (100%)
-- GET `/api/valuations/[id]/pdf` → genera y descarga PDF con @react-pdf/renderer
-- Botón "↓ Descargar PDF" en página de detalle
-
-### Módulo 8 — Dashboard Analytics + Fixes (100%)
-- 4 KPIs (valuaciones/mes, leads activos, valuación promedio, descripciones IA)
-- Gráfica semanal SVG de valuaciones (últimas 8 semanas, split venta/renta)
-- Fix localStorage → Supabase para onboarding_dismissed
-- Settings conectado a /api/profile
-
-### Módulo 9 — Usage Bar + Email primera valuación (100%) ← CONSTRUIDO HOY
-
-| Archivo | Descripción |
+| Área | Estado |
 |---|---|
-| `pages/dashboard/index.tsx` | Sección "Tu uso este mes" con UsageBar (valuaciones, descripciones, PDFs) cargada desde `/api/usage` |
-| `lib/email.js` | Añadida `sendFirstValuationEmail()` con template HTML completo (precio, CTA a valuación, tip de fotos) |
-| `pages/api/valuations/[id]/estimate.ts` | Hook post-valuación: envía email al primer `status = complete` (fire-and-forget, marca `first_valuation_email_sent = true` atómicamente) |
-| `supabase/migration_first_valuation_email.sql` | `ALTER TABLE users ADD COLUMN IF NOT EXISTS first_valuation_email_sent BOOLEAN DEFAULT FALSE` |
-
-**Cambios principales:**
-1. **Usage Bar en Dashboard** — El dashboard ahora muestra una sección "Tu uso este mes" con barras de progreso para Valuaciones, Descripciones IA y PDFs (si el plan lo incluye). Los datos vienen de `/api/usage` (ya existía) y se renderizan con el componente `UsageBar` (ya existía). Solo faltaba la integración.
-2. **Email de primera valuación** — Cuando un usuario completa su primera valuación, recibe un email con el precio estimado, un CTA a ver el reporte completo, y un tip para subir fotos. La columna `first_valuation_email_sent` previene duplicados incluso en race conditions.
+| Rama | Solo `main`, sincronizada con GitHub |
+| CI (GitHub Actions) | ✅ Verde — `npm ci`, typecheck, lint, tests, build |
+| Tests | ✅ 49/49 (`lib/__tests__`) |
+| Typecheck / lint | ✅ Sin errores ni advertencias |
+| Dependencias | ⚠️ 18 vulnerabilidades en producción (4 críticas) — ver abajo |
+| Producción | ⚠️ `valorai.mx` y `app.valorai.mx` sin registros DNS: no responden |
 
 ---
 
-## 🔨 Archivos creados/modificados hoy
+## Funcionalidad construida
 
-```
-CREADOS:
-  supabase/migration_first_valuation_email.sql  ← Agrega first_valuation_email_sent a users
+- **Auth:** email + password con NextAuth y Supabase; Bearer token para la app móvil
+- **Valuación con IA:** Gemini, comparables sugeridos por IA con búsqueda web y aprobación del agente
+- **Descripciones con Gemini Vision** y OCR
+- **CRM Kanban** con lead scoring por IA
+- **Follow-ups:** motor automático por email, redactado por IA según el lead (cron diario `/api/cron/follow-ups`)
+- **WhatsApp + Meta:** mensajería, publicación en redes con copy por plataforma, push a la app móvil
+- **Asistente de negociación**
+- **PDF del reporte:** datos del agente, comparables y proyección
+- **Stripe:** checkout, webhook, portal; planes Trial / Starter / Pro / Agencia
+- **i18n:** español/inglés en app, landing y contenido generado
+- **Rediseño 2.0:** landing prerenderizada y app con un acento, ⌘K y modo oscuro
+- **Seguridad:** RLS en todas las tablas, rutas protegidas, rate limit (Upstash)
 
-MODIFICADOS:
-  pages/dashboard/index.tsx                     ← UsageBar integrado (uso del plan)
-  lib/email.js                                  ← sendFirstValuationEmail() + template HTML
-  pages/api/valuations/[id]/estimate.ts         ← Hook de email post-primera-valuación
-  STANDUP.md                                    ← este archivo
-```
-
----
-
-## 🚧 Variables de entorno requeridas
-
-```
-# Core
-NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
-NEXTAUTH_SECRET=
-NEXTAUTH_URL=                # también usada como base URL en el email de primera valuación
-RESEND_API_KEY=
-ADMIN_SECRET=
-ADMIN_EMAIL=
-
-# Gemini
-GOOGLE_AI_API_KEY=           # ver lib/gemini.ts
-
-# Stripe
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-STRIPE_PRICE_STARTER=
-STRIPE_PRICE_PRO=
-STRIPE_PRICE_AGENCIA=
-
-# Google Places (opcional)
-NEXT_PUBLIC_GOOGLE_PLACES_API_KEY=
-```
+Variables de entorno: ver `.env.local.example`.
 
 ---
 
-## Estado del MVP
+## Pendientes, por prioridad
 
-| Módulo | Estado |
-|---|---|
-| Landing page + waitlist | ✅ |
-| Autenticación | ✅ |
-| Valuación con IA (Gemini 2.5 Flash) | ✅ |
-| Descripción automática (Gemini Vision) | ✅ |
-| CRM Kanban | ✅ |
-| Google Places Autocomplete | ✅ |
-| Stripe Payments | ✅ |
-| PDF Export | ✅ |
-| Dashboard Analytics + API Perfil | ✅ |
-| Usage Bar + Email primera valuación | ✅ |
+### 1. Producción no está en línea
+El dominio `valorai.mx` está registrado pero no tiene registros DNS, y el proyecto no aparece en la cuenta de Vercel de Santiago. Confirmar en qué cuenta está desplegado (¿la de Nathan?) y apuntar el DNS.
 
-**MVP al 100% — listo para deploy.**
+### 2. Vulnerabilidades críticas
+- **`next` 14.2.35:** RCE sin autenticación en Image Optimization (se usa `next/image` en `pages/valuations/[id].tsx`), SSRF y bypass de middleware con i18n. Next 14 ya no recibe parches: el arreglo requiere migrar de versión mayor.
+- **`next-auth` / `@auth/core` / `@auth/supabase-adapter`:** bypass de normalización de email. Arreglo sin cambio de versión mayor (`npm audit fix`).
+- **`zod` 3:** el arreglo es zod 4 (cambio de versión mayor).
 
----
-
-## 🎯 Lo que sigue mañana
-
-### Prioridad 1 — Deploy a Vercel (BLOQUEANTE — requiere acción de Nathan)
-
-Antes de deployar, ejecutar en Supabase SQL Editor (en orden):
-1. `supabase/schema.sql`
-2. `supabase/migration_stripe.sql`
-3. `supabase/migration_renta.sql`
-4. `supabase/migration_usage_limits.sql`
-5. `supabase/migration_profile.sql`
-6. `supabase/migration_first_valuation_email.sql` ← nueva
-
-Pasos de deploy:
-1. `git push` a GitHub (crear repo si no existe)
-2. Conectar en https://vercel.com/new
-3. Agregar todas las variables de entorno en Vercel
-4. Configurar webhook de Stripe con URL de producción: `https://app.valorai.mx/api/stripe/webhook`
-
-### Prioridad 2 — Tests de humo post-deploy
-- Registro → login → primera valuación → verificar email recibido
-- Verificar que Usage Bar muestra contadores correctos
-- Probar flujo de Stripe en modo test
-
-### Prioridad 3 — Onboarding email al registro (opcional)
-- El email de bienvenida actual (`sendWelcomeEmail`) está pensado para la waitlist
-- Crear un email de bienvenida específico para registro en la app (distinto tono: "ya tienes acceso")
+### 3. Migración de stack
+Next 14 → 15/16 y ESLint 8 → 9, en una rama propia con PR.
