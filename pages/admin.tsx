@@ -29,7 +29,7 @@ const fmt = (iso: string) =>
   });
 
 export default function AdminDashboard() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [token, setToken] = useState('');
   const [authed, setAuthed] = useState(false);
   const [signups, setSignups] = useState<Signup[]>([]);
@@ -193,7 +193,7 @@ export default function AdminDashboard() {
             <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #E6EAE8' }}>
-                  {(locale === 'en' ? ['Email', 'Status', 'Signed up', 'Confirmed'] : ['Email', 'Estado', 'Registro', 'Confirmado']).map((h) => (
+                  {['Email', 'Estado', 'Registro', 'Confirmado'].map((h) => (
                     <th key={h} style={{ padding: '12px 24px', textAlign: 'left', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6B7B74' }}>{t(h)}</th>
                   ))}
                 </tr>

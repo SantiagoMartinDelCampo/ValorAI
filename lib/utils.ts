@@ -16,18 +16,18 @@ export function formatMXN(amount: number): string {
   }).format(amount);
 }
 
-/** Formatea fecha según el idioma de la UI */
-export function formatDate(iso: string, locale: string = 'es'): string {
-  return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', {
+/** Formatea fecha (es-MX) */
+export function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-MX', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
 
-/** Formatea fecha con hora según el idioma de la UI */
-export function formatDateTime(iso: string, locale: string = 'es'): string {
-  return new Date(iso).toLocaleString(locale === 'en' ? 'en-US' : 'es-MX', {
+/** Formatea fecha con hora (es-MX) */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('es-MX', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',

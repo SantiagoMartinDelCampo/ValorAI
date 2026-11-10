@@ -11,21 +11,19 @@
  *   -10 pts — lead está en estado 'perdido' o 'cerrado'
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
-import { translate } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import type { MatchResult } from '@/lib/types';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: tt('Método no permitido') });
+    return res.status(405).json({ error: t('Método no permitido') });
   }
 
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
-    return res.status(401).json({ error: tt('No autenticado') });
+    return res.status(401).json({ error: t('No autenticado') });
   }
 
   const db = getServiceClient();
@@ -50,12 +48,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (leadsRes.error) {
     console.error('[matching] leads error:', leadsRes.error.message);
-    return res.status(500).json({ error: tt('Error al cargar leads') });
+    return res.status(500).json({ error: t('Error al cargar leads') });
   }
 
   if (valuationsRes.error) {
     console.error('[matching] valuations error:', valuationsRes.error.message);
-    return res.status(500).json({ error: tt('Error al cargar valuaciones') });
+    return res.status(500).json({ error: t('Error al cargar valuaciones') });
   }
 
   const leads = leadsRes.data ?? [];
@@ -74,9 +72,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   const matches: MatchResult[] = [];
-
-  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
-  const t = (s: string, vars?: Record<string, string | number>) => translate(locale, s, vars);
 
   for (const lead of leads) {
     for (const val of valuations) {

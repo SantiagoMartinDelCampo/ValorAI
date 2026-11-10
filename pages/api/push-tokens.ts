@@ -6,7 +6,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 import { getApiSession } from '@/lib/api-auth';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { isExpoPushToken } from '@/lib/push';
 import { getServiceClient } from '@/lib/supabase';
 
@@ -16,7 +16,6 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST' && req.method !== 'DELETE') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

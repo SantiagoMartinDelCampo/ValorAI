@@ -17,7 +17,7 @@ import type { PlanKey, UsageSnapshot } from '@/lib/usage';
 export default function SettingsPage() {
   const { data: session, update } = useSession();
   const router = useRouter();
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
 
   // ── Perfil ────────────────────────────────────────────────────────────────
   const [name,    setName]    = useState('');
@@ -336,7 +336,7 @@ export default function SettingsPage() {
               </div>
               {usage?.resetAt && userPlan !== 'trial' && (
                 <p className="text-xs text-muted">
-                  {t('Uso reinicia el {fecha}', { fecha: new Date(usage.resetAt).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long' }) })}
+                  {t('Uso reinicia el {fecha}', { fecha: new Date(usage.resetAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) })}
                 </p>
               )}
               {userPlan === 'trial' && (

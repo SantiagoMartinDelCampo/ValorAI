@@ -31,7 +31,7 @@ function money(n: number | null | undefined) {
   return n ? `$${Math.round(n).toLocaleString('es-MX')} MXN` : null;
 }
 
-export function buildSocialPrompt(v: Valuation, platform: SocialPlatform, locale: 'es' | 'en' = 'es'): string {
+export function buildSocialPrompt(v: Valuation, platform: SocialPlatform): string {
   const facts = [
     `Operación: ${v.operation_type === 'renta' ? 'Renta' : 'Venta'}`,
     `Tipo: ${v.property_type}`,
@@ -51,7 +51,7 @@ export function buildSocialPrompt(v: Valuation, platform: SocialPlatform, locale
   return `${SYSTEM_PROMPT}
 
 PLATAFORMA — ${PLATFORM_STYLE[platform]}
-${locale === 'en' ? 'IMPORTANT: write the post in ENGLISH.\n' : ''}
+
 DATOS DE LA PROPIEDAD:
 ${facts.join('\n')}
 

@@ -50,7 +50,7 @@ const FILTERS = [
 ];
 
 export default function OpportunitiesPage() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [opps, setOpps] = useState<Opportunity[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -106,10 +106,8 @@ export default function OpportunitiesPage() {
           <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
             <p className="text-sm text-muted">
               <span className="font-semibold text-ink">{opps.length}</span>{' '}
-              {locale === 'en'
-                ? `opportunit${opps.length !== 1 ? 'ies' : 'y'} detected`
-                : `oportunidad${opps.length !== 1 ? 'es' : ''} detectada${opps.length !== 1 ? 's' : ''}`}
-              {altas > 0 && <> · <span className="font-semibold text-red-600">{locale === 'en' ? `${altas} high priority` : `${altas} de prioridad alta`}</span></>}
+              {`oportunidad${opps.length !== 1 ? 'es' : ''} detectada${opps.length !== 1 ? 's' : ''}`}
+              {altas > 0 && <> · <span className="font-semibold text-red-600">{`${altas} de prioridad alta`}</span></>}
             </p>
             <div className="flex gap-1.5">
               {FILTERS.map(f => (

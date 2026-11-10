@@ -22,7 +22,7 @@ const TREND_ICONS: Record<string, string> = {
 };
 
 export default function ValuationsPage() {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const [valuations, setValuations] = useState<Valuation[]>([]);
   const [loading, setLoading]       = useState(true);
   const [filter, setFilter]         = useState<'all' | 'venta' | 'renta'>('all');
@@ -60,8 +60,6 @@ export default function ValuationsPage() {
             <p className="text-muted text-sm mt-1">
               {loading ? (
                 <Skeleton className="h-3 w-32 inline-block" />
-              ) : locale === 'en' ? (
-                `${valuations.length} valuation${valuations.length !== 1 ? 's' : ''} in total`
               ) : (
                 `${valuations.length} valuacion${valuations.length !== 1 ? 'es' : ''} en total`
               )}
@@ -165,7 +163,7 @@ function ValuationRowSkeleton() {
 
 // ─── Fila de valuación ────────────────────────────────────────────────────────
 function ValuationRow({ valuation: v }: { valuation: Valuation }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const isRenta    = v.operation_type === 'renta';
   const isComplete = v.status === 'complete';
   const trend      = v.market_trend ? TREND_ICONS[v.market_trend] : '';
@@ -201,7 +199,7 @@ function ValuationRow({ valuation: v }: { valuation: Valuation }) {
           </span>
         </div>
         <p className="text-xs text-muted truncate">{v.address}</p>
-        <p className="text-xs text-muted mt-0.5">{formatDate(v.created_at, locale)}</p>
+        <p className="text-xs text-muted mt-0.5">{formatDate(v.created_at)}</p>
       </div>
 
       {/* Precio */}

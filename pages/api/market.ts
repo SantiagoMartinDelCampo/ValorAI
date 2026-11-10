@@ -5,7 +5,7 @@
  * POST — Genera y guarda un análisis de mercado con Gemini 2.5 Flash.
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -63,12 +63,6 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
-  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
-  const langNote = locale === 'en'
-    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
-    : '';
-
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: tt('No autenticado') });
@@ -155,7 +149,7 @@ Tipo de propiedad: ${property_type}
 Tipo de operación: ${operation}
 ${calibrationSection}
 
-Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_type} en ${operation}:${langNote}`;
+Genera el análisis completo de mercado para ${zoneLabel}${city}, ${property_type} en ${operation}:`;
 
   try {
     const analysis = await generateJson(getValuationModel, prompt, { label: 'market' });

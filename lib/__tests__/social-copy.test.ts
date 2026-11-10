@@ -33,10 +33,6 @@ describe('buildSocialPrompt', () => {
     expect(ig).toContain('$4,500,000');
     expect(ig).toMatch(/hashtags/i);
   });
-
-  it('pide inglés cuando corresponde', () => {
-    expect(buildSocialPrompt(valuation, 'facebook', 'en')).toContain('ENGLISH');
-  });
 });
 
 describe('cleanSocialCopy', () => {

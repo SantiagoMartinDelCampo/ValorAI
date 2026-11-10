@@ -8,7 +8,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from 'zod';
 import { getApiSession } from '@/lib/api-auth';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { generateText, getTextModel } from '@/lib/gemini';
 import { buildSocialPrompt, cleanSocialCopy } from '@/lib/social-copy';
 import { getServiceClient } from '@/lib/supabase';
@@ -20,7 +20,6 @@ const Schema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }
@@ -48,12 +47,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(404).json({ error: tt('Valuación no encontrada') });
   }
 
-  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
-
   try {
     const raw = await generateText(
       getTextModel,
-      buildSocialPrompt(valuation as Valuation, parsed.data.platform, locale),
+      buildSocialPrompt(valuation as Valuation, parsed.data.platform),
       { label: 'social-copy', attempts: 2 },
     );
     const message = cleanSocialCopy(raw);

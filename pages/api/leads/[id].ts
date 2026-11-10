@@ -5,7 +5,7 @@
  * DELETE → elimina el lead
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getApiSession } from '@/lib/api-auth';
 import { z } from 'zod';
 import { getServiceClient } from '@/lib/supabase';
@@ -24,7 +24,6 @@ const PatchSchema = z.object({
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   const session = await getApiSession(req, res);
   if (!session?.user?.id) {
     return res.status(401).json({ error: tt('No autenticado') });

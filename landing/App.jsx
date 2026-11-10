@@ -76,9 +76,9 @@ function HeroWindow() {
             <div className="hw-row">
               <div>
                 <div className="hw-meta">Valor estimado</div>
-                <div className="hw-price" data-i18n-skip="">{formatMXN(4850000 * t)}</div>
+                <div className="hw-price">{formatMXN(4850000 * t)}</div>
               </div>
-              <div className="hw-ring" data-i18n-skip="">
+              <div className="hw-ring">
                 <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
                   <circle cx="32" cy="32" r="28" fill="none" stroke="var(--line)" strokeWidth="4" />
                   <circle className="ring-fill" cx="32" cy="32" r="28" fill="none" stroke="var(--green)" strokeWidth="4" strokeLinecap="round" strokeDasharray="176" strokeDashoffset={176 - 162 * t} />
@@ -120,27 +120,21 @@ function HeroToast() {
 }
 
 // ─── BENTO: DEMOS ANIMADAS ──────────────────────────────────────────────────
-const TYPED_COPY = {
-  es: 'Luminosa casa en Coyoacán con jardín privado, cocina integral y acabados de cantera. A dos calles del Jardín Centenario, ideal para familias que buscan tranquilidad sin alejarse de la ciudad.',
-  en: 'Bright house in Coyoacán with a private garden, fitted kitchen and quarry-stone finishes. Two blocks from Jardín Centenario, ideal for families seeking calm without leaving the city.',
-};
+const TYPED_COPY = 'Luminosa casa en Coyoacán con jardín privado, cocina integral y acabados de cantera. A dos calles del Jardín Centenario, ideal para familias que buscan tranquilidad sin alejarse de la ciudad.';
 
-// El texto se escribe letra por letra; el idioma se lee del <html lang> que fija landing.i18n.js.
+// El texto se escribe letra por letra.
 function TypewriterDemo() {
   const [n, setN] = useState(0);
-  const [lang, setLang] = useState('es');
   useEffect(() => {
-    const full = () => TYPED_COPY[document.documentElement.lang === 'en' ? 'en' : 'es'];
-    if (prefersReducedMotion()) { setN(full().length); return; }
+    if (prefersReducedMotion()) { setN(TYPED_COPY.length); return; }
     const id = setInterval(() => {
-      setLang(document.documentElement.lang === 'en' ? 'en' : 'es');
-      setN((prev) => (prev > full().length + 60 ? 0 : prev + 1));
+      setN((prev) => (prev > TYPED_COPY.length + 60 ? 0 : prev + 1));
     }, 38);
     return () => clearInterval(id);
   }, []);
-  const text = TYPED_COPY[lang];
+  const text = TYPED_COPY;
   return (
-    <div className="demo-panel demo-type" aria-label={text} data-i18n-skip="">
+    <div className="demo-panel demo-type" aria-label={text}>
       <div className="demo-label">Descripción · generando</div>
       <span aria-hidden="true">{text.slice(0, n)}</span><span className="caret" aria-hidden="true" />
     </div>

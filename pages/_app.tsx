@@ -2,7 +2,6 @@ import type { AppProps } from 'next/app';
 import { SessionProvider } from 'next-auth/react';
 import { Inter } from 'next/font/google';
 import { useRouter } from 'next/router';
-import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
 import '@/styles/globals.css';
@@ -15,19 +14,6 @@ const inter = Inter({
 
 export default function App({ Component, pageProps: { session, ...pageProps } }: AppProps) {
   const router = useRouter();
-
-  // Con localeDetection:false Next ignora la cookie NEXT_LOCALE, así que
-  // restauramos el idioma guardado (toggle de la app o de la landing) al montar.
-  useEffect(() => {
-    let saved: string | null = document.cookie.match(/(?:^|;\s*)NEXT_LOCALE=(\w+)/)?.[1] ?? null;
-    if (!saved) {
-      try { saved = localStorage.getItem('valorai-lang'); } catch {}
-    }
-    if ((saved === 'es' || saved === 'en') && saved !== router.locale) {
-      router.replace(router.asPath, router.asPath, { locale: saved });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <>

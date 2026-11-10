@@ -11,7 +11,7 @@
  * - Requiere que la valuación esté en status 'complete'
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -83,12 +83,6 @@ ESQUEMA DE RESPUESTA:
 }`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
-  const locale = req.cookies['NEXT_LOCALE'] === 'en' ? 'en' : 'es';
-  const langNote = locale === 'en'
-    ? '\n\nIMPORTANT: Write every text field of your response in ENGLISH (numbers and JSON keys unchanged).'
-    : '';
-
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }
@@ -154,7 +148,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // repara JSON truncado y cae a modelo de fallback si hace falta.
     const prediction = await generateJson(
       getPredictiveModel,
-      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}${langNote}`,
+      `${SYSTEM_PROMPT}\n\nANALIZA ESTA PROPIEDAD Y GENERA LA PROYECCIÓN:\n\n${propertyDesc}`,
       { label: 'predict' }
     );
 

@@ -3,7 +3,6 @@
  */
 import Link from 'next/link';
 import Logo from '@/components/ui/Logo';
-import LanguageToggle from '@/components/ui/LanguageToggle';
 import { useTranslation } from '@/lib/i18n';
 
 export default function TermsPage() {
@@ -14,7 +13,6 @@ export default function TermsPage() {
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="text-ink inline-flex py-2" aria-label="ValorAI"><Logo height={22} /></Link>
           <div className="flex items-center gap-3">
-            <LanguageToggle />
             <Link href="/auth/login" className="text-sm text-muted hover:text-ink transition-colors py-2">{t('Entrar →')}</Link>
           </div>
         </div>

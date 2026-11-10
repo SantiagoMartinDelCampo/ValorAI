@@ -7,7 +7,6 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import Logo from '@/components/ui/Logo';
 import ThemeToggle from '@/components/ui/ThemeToggle';
-import LanguageToggle from '@/components/ui/LanguageToggle';
 import CommandPalette from '@/components/ui/CommandPalette';
 
 interface NavItem {
@@ -160,8 +159,7 @@ export default function AppLayout({ children, title }: AppLayoutProps) {
             <Search className="w-5 h-5" />
           </button>
 
-          {/* Language + theme toggles */}
-          <LanguageToggle />
+          {/* Theme toggle */}
           <ThemeToggle />
         </header>
 

@@ -12,7 +12,7 @@
  * - Validación de magic numbers pendiente en photos.ts
  */
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { getReqT } from '@/lib/api-locale';
+import { t as tt } from '@/lib/i18n';
 import { getApiSession } from '@/lib/api-auth';
 import { getServiceClient } from '@/lib/supabase';
 import { checkAndIncrementUsage } from '@/lib/usage';
@@ -32,7 +32,6 @@ ESTILO:
 IMPORTANTE: Solo describe lo que puedes ver claramente en las fotos. No inventes.`;
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  const tt = getReqT(req);
   if (req.method !== 'POST') {
     return res.status(405).json({ error: tt('Método no permitido') });
   }

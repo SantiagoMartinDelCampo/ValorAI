@@ -47,7 +47,7 @@ function ConfirmModal({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
@@ -79,7 +79,7 @@ function ConfirmModal({
 }
 
 export default function ValuationDetailPage({ valuation: initial }: Props) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const [valuation, setValuation] = useState(initial);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -453,7 +453,7 @@ Generado por ValorAI — valorai.mx`;
                 </button>
               </div>
             )}
-            <p className="text-muted text-sm mt-1">{valuation.address} · {formatDate(valuation.created_at, locale)}</p>
+            <p className="text-muted text-sm mt-1">{valuation.address} · {formatDate(valuation.created_at)}</p>
           </div>
           <span className={cn(
             'px-3 py-1 rounded-full text-xs font-semibold border flex-shrink-0',
@@ -956,7 +956,7 @@ function HorizonCard({ label, month, isRenta, muted = false }: {
   isRenta: boolean;
   muted?: boolean;
 }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const isPositive = month.change_pct >= 0;
   return (
     <div className={cn('rounded-xl p-4', muted ? 'bg-soft/60 border border-dashed border-line' : 'bg-soft')}>
@@ -985,7 +985,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
   basePrice: number;
   isRenta: boolean;
 }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   return (
     <div className="space-y-4">
       {/* Corto plazo */}
@@ -1066,7 +1066,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
       {data.rationale && <AIRationale text={data.rationale} label={t('Ver metodología y supuestos')} />}
 
       <p className="text-xs text-muted">
-        Generado {new Date(data.generated_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en {formatMXN(basePrice)}
+        Generado {new Date(data.generated_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })} · Basado en {formatMXN(basePrice)}
       </p>
     </div>
   );
@@ -1074,7 +1074,7 @@ function PredictivePanel({ data, basePrice, isRenta }: {
 
 // ─── Panel de análisis por fotos ──────────────────────────────────────────────
 function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const adjustSign = a.adjustment_pct > 0 ? '+' : '';
   const hasAdjustment = Math.abs(a.adjustment_pct) >= 0.5;
 
@@ -1137,7 +1137,7 @@ function PhotoAnalysisPanel({ analysis: a }: { analysis: PhotoAnalysis }) {
       {a.rationale && <AIRationale text={a.rationale} label={t('Ver análisis detallado')} />}
 
       <p className="text-xs text-muted mt-3">
-        Analizadas {a.photos_analyzed} foto{a.photos_analyzed !== 1 ? 's' : ''} · {new Date(a.analyzed_at).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'long' })}
+        Analizadas {a.photos_analyzed} foto{a.photos_analyzed !== 1 ? 's' : ''} · {new Date(a.analyzed_at).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}
       </p>
     </div>
   );

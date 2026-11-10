@@ -27,7 +27,7 @@
 - **Asistente de negociación**
 - **PDF del reporte:** datos del agente, comparables y proyección
 - **Stripe:** checkout, webhook, portal; planes Trial / Starter / Pro / Agencia
-- **i18n:** español/inglés en app, landing y contenido generado
+- **Idioma:** solo español (el inglés se retiró en noviembre 2026)
 - **Rediseño 2.0:** landing prerenderizada y app con un acento, ⌘K y modo oscuro
 - **Seguridad:** RLS en todas las tablas, rutas protegidas, rate limit (Upstash)
 
